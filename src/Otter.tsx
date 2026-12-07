@@ -1,46 +1,101 @@
-import { useId } from 'react';
-/** The reference's original 3D art, rendered through a cropped viewport. */
-export default function Otter({
-  working = false,
-  laptop = false,
-  className = '',
-}: {
-  working?: boolean;
-  laptop?: boolean;
-  className?: string;
-}) {
-  const id = useId().replace(/:/g, '');
-  if (laptop)
-    return (
-      <svg
-        viewBox="0 0 185 126"
-        className={`otter hero-art ${className}`}
-        role="img"
-        aria-label="Rái cá 3D đang làm việc"
-      >
-        <image href="./art/padtracker-reference.png" x="-338" y="-92" width="1536" height="1024" />
-      </svg>
-    );
+/**
+ * The otter mascot, cut from the design art into two layers (scripts/cut-otter.py) so it can
+ * move: the head (with headphones) sits behind the body and paws and tilts around the neck.
+ *
+ *   idle     breathes slowly and dozes, with a drifting "z"
+ *   working  bobs its head to the music; notes rise from the headphones
+ *   happy    a little hop with sparkles (a task was just finished)
+ *
+ * Motion is CSS only (transforms), and stops under prefers-reduced-motion.
+ */
+export type OtterMood = 'idle' | 'working' | 'happy';
+
+function Note({ className }: { className: string }) {
   return (
-    <svg
-      viewBox="0 0 230 145"
-      className={`otter ${working ? 'working' : ''} ${className}`}
-      role="img"
-      aria-label="Rái cá 3D đeo tai nghe"
-    >
-      <defs>
-        <clipPath id={id}>
-          <path d="M16 105C16 92 27 82 39 77C31 68 36 47 46 37C50 35 55 34 58 34C65 16 88 10 111 10C146 10 173 28 178 56C187 60 191 82 185 97C203 98 216 109 219 126L220 141C211 129 199 124 188 119C176 115 164 115 152 117C147 124 127 125 112 120L98 115C81 119 61 118 50 113C40 108 25 105 16 105Z" />
-        </clipPath>
-      </defs>
-      <image
-        href="./art/padtracker-reference.png"
-        x="-908"
-        y="-738"
-        width="1536"
-        height="1024"
-        clipPath={`url(#${id})`}
+    <svg className={`otter-note ${className}`} viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M9.5 17.5a3 3 0 1 1-2-2.83V5.2l11-2.2v12.5a3 3 0 1 1-2-2.83V7.4l-7 1.4z"
+        fill="currentColor"
       />
     </svg>
+  );
+}
+
+function Sparkle({ className }: { className: string }) {
+  return (
+    <svg className={`otter-spark ${className}`} viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M12 2c.7 5 2.9 7.3 8 8-5.1.7-7.3 3-8 8-.7-5-2.9-7.3-8-8 5.1-.7 7.3-3 8-8z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
+
+export default function Otter({
+  mood = 'idle',
+  working,
+  laptop = false,
+  effects = true,
+  className = '',
+}: {
+  mood?: OtterMood;
+  /** Shorthand for mood="working" (or idle). */
+  working?: boolean;
+  /** The otter-at-the-laptop scene of the focus card. */
+  laptop?: boolean;
+  /** Notes, "z" and sparkles around the otter. */
+  effects?: boolean;
+  className?: string;
+}) {
+  const m: OtterMood = working === undefined ? mood : working ? 'working' : 'idle';
+  if (laptop)
+    return (
+      <div className={`hero-scene ${m} ${className}`} role="img" aria-label="Rái cá đang làm việc">
+        <img src="./art/otter/hero.png" alt="" draggable={false} />
+        {effects && m === 'working' && (
+          <div className="otter-fx" aria-hidden="true">
+            <Note className="n1" />
+            <Note className="n2" />
+            <Note className="n3" />
+          </div>
+        )}
+      </div>
+    );
+  return (
+    <div
+      className={`otter-rig ${m} ${className}`}
+      role="img"
+      aria-label={m === 'working' ? 'Rái cá đang nghe nhạc' : 'Rái cá đeo tai nghe'}
+    >
+      <div className="otter-breath">
+        <img className="otter-head" src="./art/otter/pet-head.png" alt="" draggable={false} />
+        <img className="otter-body" src="./art/otter/pet-body.png" alt="" draggable={false} />
+      </div>
+      {effects && (
+        <div className="otter-fx" aria-hidden="true">
+          {m === 'working' && (
+            <>
+              <Note className="n1" />
+              <Note className="n2" />
+              <Note className="n3" />
+            </>
+          )}
+          {m === 'idle' && (
+            <>
+              <i className="otter-z z1">z</i>
+              <i className="otter-z z2">z</i>
+            </>
+          )}
+          {m === 'happy' && (
+            <>
+              <Sparkle className="s1" />
+              <Sparkle className="s2" />
+              <Sparkle className="s3" />
+            </>
+          )}
+        </div>
+      )}
+    </div>
   );
 }

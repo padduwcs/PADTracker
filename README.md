@@ -90,14 +90,16 @@ Các bảng:
 Sửa / xóa việc trong kho không thay đổi bản sao hay lịch sử. Các phiên gắn với công việc trong ngày; những công việc bị loại khỏi danh sách vẫn được giữ để bảo toàn lịch sử.
 
 - Tiến trình chính quản lý đồng hồ; renderer chỉ hiển thị chênh lệch timestamp. Không cộng giây bằng `setInterval`.
-- Ghi checkpoint mỗi **5 giây**, và ghi ngay khi chuyển việc, pause, complete hay thoát bình thường. Mỗi thao tác cập nhật nằm trong transaction SQLite. Dữ liệu được flush ra tệp tạm rồi rename, có bản `.bak` của lần ghi trước.
-- Khi khởi động lại, các phiên dừng ở checkpoint cuối; không khởi chạy lại đồng hồ và không cộng thời gian offline. Khi mất điện / kết thúc tiến trình đột ngột, có thể mất tối đa khoảng 5 giây cuối.
+- Khi đồng hồ chạy, thời gian được cập nhật trong bộ nhớ mỗi 5 giây và ghi ra đĩa mỗi **30 giây**; mọi thao tác (chuyển việc, pause, complete, sửa, thoát bình thường, máy ngủ) ghi ngay. Mỗi thao tác nằm trong transaction SQLite. Dữ liệu được flush ra tệp tạm rồi rename, nên tệp không bao giờ bị ghi dở.
+- Mỗi ngày dùng app, bản dữ liệu của lần ghi trước được chép vào thư mục `backups/` cạnh tệp dữ liệu (`padtracker-YYYY-MM-DD.sqlite`), giữ 7 ngày gần nhất.
+- Khi khởi động lại, các phiên dừng ở checkpoint cuối; không khởi chạy lại đồng hồ và không cộng thời gian offline. Khi mất điện / kết thúc tiến trình đột ngột, có thể mất tối đa khoảng 30 giây cuối.
+- Schema có số phiên bản (`metadata.schema`). Dữ liệu hoặc bản sao lưu cũ hơn được nâng cấp tự động qua các bước trong `migrations` (`electron/store.ts`); dữ liệu do bản mới hơn tạo ra thì bị từ chối mà không sửa tệp.
 - Khi Windows sleep hoặc khóa màn hình, đồng hồ tạm dừng. Sau khi resume / mở khóa, người dùng chủ động nhấn tiếp tục. Không tự cộng thời gian không hoạt động.
 - Nếu nhịp kiểm tra bị gián đoạn quá **20 giây** hoặc đồng hồ hệ thống lùi, dừng ở checkpoint cuối để tránh tính nhầm. Điều này cũng có thể loại bỏ một ít thời gian làm việc khi máy bị treo lâu.
 - Phiên chạy qua nửa đêm được tách ở ranh giới ngày địa phương; công việc đang chạy tiếp tục ở ngày mới. Các việc chưa làm khác không tự sao chép sang ngày mới.
 - Timestamp lưu theo epoch milliseconds; ngày công việc theo múi giờ hệ điều hành tại thời điểm ghi. Đổi múi giờ không phân loại lại lịch sử cũ.
 - Sao lưu chủ động tạm dừng đồng hồ. Khôi phục kiểm tra SQLite và schema, yêu cầu xác nhận thay dữ liệu, đồng thời giữ bản trước khi khôi phục trong tệp `.before-restore-<timestamp>.sqlite`.
-- Nếu dữ liệu hỏng, ứng dụng thông báo và không tự xóa. Thoát ứng dụng rồi phục hồi từ bản sao lưu hoặc `.bak`. Nên sao lưu định kỳ bằng nút trong Cài đặt.
+- Nếu dữ liệu hỏng, ứng dụng thông báo và không tự xóa. Thoát ứng dụng rồi phục hồi từ bản sao lưu hoặc một bản trong `backups/`. Nên sao lưu định kỳ bằng nút trong Cài đặt.
 
 ## Kiến trúc
 

@@ -232,8 +232,10 @@ try {
       state.tasks.find((t) => t.id === coding.id).elapsed >= 1000,
     'Pausing keeps the task open and its time recorded',
   );
-  await page.locator('.focus-menu > .icon-button').click();
-  await page.getByRole('menuitem', { name: 'Đánh dấu hoàn thành', exact: true }).click();
+  await page
+    .locator('.focus-controls')
+    .getByRole('button', { name: 'Hoàn thành Lập trình', exact: true })
+    .click();
   await expect
     .poll(() =>
       page.evaluate(
@@ -242,7 +244,7 @@ try {
       ),
     )
     .toBe(true);
-  check(true, 'Complete the focused task from its menu');
+  check(true, 'Complete the focused task from the focus card');
   await page
     .getByRole('navigation')
     .getByRole('button', { name: 'Kho công việc', exact: true })
@@ -284,7 +286,7 @@ try {
   if (await page.locator('.toast .icon-button').count())
     await page.locator('.toast .icon-button').click();
   await page.getByRole('navigation').getByRole('button', { name: 'Lịch sử', exact: true }).click();
-  await expect(page.locator('.history-task')).toHaveCount(2);
+  await expect(page.locator('.history-task:not(.idle)')).toHaveCount(2);
   await page.locator('.history-task-summary').first().click();
   await expect(page.locator('.session-list')).toBeVisible();
   await page.locator('.history-task-summary').first().click();
@@ -388,13 +390,13 @@ try {
     )
     .toBe(true);
   await page.getByRole('navigation').getByRole('button', { name: 'Lịch sử', exact: true }).click();
-  await expect(page.locator('.history-task')).toHaveCount(2);
+  await expect(page.locator('.history-task:not(.idle)')).toHaveCount(2);
   check(true, 'Removing the focused task preserves its recorded history');
   await page.getByRole('navigation').getByRole('button', { name: 'Hôm nay', exact: true }).click();
   await page.getByRole('button', { name: 'Thêm Đọc sách vào hôm nay', exact: true }).click();
   await page.getByRole('button', { name: 'Thêm Đọc sách vào hôm nay', exact: true }).click();
   await expect(page.locator('.daily-row .part-tag')).toHaveCount(2);
-  await expect(page.locator('.library-count')).toContainText(['2']);
+  await expect(page.locator('.library-count')).toContainText(['×2']);
   state = await page.evaluate(() => window.pad.getState());
   check(
     state.tasks.filter((t) => t.name === 'Đọc sách' && !t.removed).length === 2,

@@ -1,22 +1,36 @@
 import { useState, useEffect, useMemo } from 'react';
 import { ChevronLeft, ChevronRight, ArrowUp, ArrowDown } from 'lucide-react';
 import { BarChart, Bar, XAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
+import type { Period } from '../App';
 import { dateKey, dayDate, durationText, type Snapshot } from '../../shared/model';
 import { previousRange, rangeFor, statistics } from '../../shared/stats';
 import { Select, TaskIcon } from '../components/ui';
 
+const weekday = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+/** "7 – 13/12/2026", "1/12/2026", "28/11 – 4/12/2026". */
+function rangeText(start: string, end: string) {
+  const a = dayDate(start);
+  const b = dayDate(end);
+  const full = (d: Date) => `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;
+  if (start === end) return full(a);
+  if (a.getFullYear() !== b.getFullYear()) return `${full(a)} – ${full(b)}`;
+  if (a.getMonth() !== b.getMonth()) return `${a.getDate()}/${a.getMonth() + 1} – ${full(b)}`;
+  return `${a.getDate()} – ${full(b)}`;
+}
+
 export default function StatsPage({
   state,
   now,
+  period,
   initialLibrary,
   clearInitial,
 }: {
   state: Snapshot;
   now: number;
+  period: Period;
   initialLibrary: string;
   clearInitial: () => void;
 }) {
-  const [period, setPeriod] = useState<'day' | 'week' | 'month' | 'all'>('week');
   const [anchor, setAnchor] = useState(state.today);
   const [library, setLibrary] = useState(initialLibrary);
   useEffect(() => {
@@ -49,11 +63,33 @@ export default function StatsPage({
       : previous
         ? Math.round(((data.total - previous) / previous) * 100)
         : null;
+  // A single day shows the week leading up to it, with that day picked out.
+  const barSource = useMemo(() => {
+    if (period !== 'day') return data.bars;
+    const start = dayDate(anchor);
+    start.setDate(start.getDate() - 6);
+    return statistics(state, { start: dateKey(start), end: anchor }, now, library).bars;
+  }, [period, data, state, anchor, now, library]);
+  const focus = period === 'day' ? anchor : state.today;
   // Days with nothing recorded keep a short grey bar, so the week still reads as a week.
-  const peak = Math.max(0, ...data.bars.map((b) => b.value));
-  const bars = data.bars.map((b) => ({
+  const peak = Math.max(0, ...barSource.map((b) => b.value));
+  const bars = barSource.map((b) => ({
     ...b,
-    rest: b.value ? 0 : peak ? peak * 0.14 : 1,
+    label:
+      period === 'day' || period === 'week'
+        ? weekday[dayDate(b.date).getDay()]
+        : period === 'month'
+          ? String(dayDate(b.date).getDate())
+          : b.label,
+    full:
+      b.date.length === 10
+        ? dayDate(b.date).toLocaleDateString('vi-VN', {
+            weekday: 'long',
+            day: 'numeric',
+            month: 'numeric',
+          })
+        : b.label,
+    rest: b.value ? 0 : peak ? peak * 0.12 : 1,
   }));
   function move(direction: number) {
     const d = dayDate(anchor);
@@ -65,27 +101,6 @@ export default function StatsPage({
   }
   return (
     <div className="stats-page">
-      <div className="stats-toolbar">
-        <div className="segmented">
-          {(
-            [
-              ['day', 'Ngày'],
-              ['week', 'Tuần'],
-              ['month', 'Tháng'],
-              ['all', 'Tất cả'],
-            ] as const
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              className={period === key ? 'active' : ''}
-              aria-pressed={period === key}
-              onClick={() => setPeriod(key)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
       <div className="stats-filters">
         <div className="stats-range">
           <button
@@ -96,10 +111,7 @@ export default function StatsPage({
           >
             <ChevronLeft size={15} />
           </button>
-          <span>
-            {dayDate(range.start).toLocaleDateString('vi-VN')}
-            {range.start !== range.end && ` – ${dayDate(range.end).toLocaleDateString('vi-VN')}`}
-          </span>
+          <span className="num">{rangeText(range.start, range.end)}</span>
           <button
             className="icon-button"
             aria-label="Khoảng sau"
@@ -125,7 +137,7 @@ export default function StatsPage({
           <div className="chart-heading">
             <h2>Tổng thời gian</h2>
           </div>
-          <strong className="stats-total">{durationText(data.total)}</strong>
+          <strong className="stats-total num">{durationText(data.total)}</strong>
           <p className="stats-sub">
             {change !== null && (
               <span className={`stats-change ${change < 0 ? 'down' : 'up'}`}>
@@ -140,21 +152,26 @@ export default function StatsPage({
                 <defs>
                   <linearGradient id="barGradient" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0" stopColor="#8cc4bd" />
-                    <stop offset="1" stopColor="#347f7a" />
+                    <stop offset="1" stopColor="#3a837d" />
+                  </linearGradient>
+                  <linearGradient id="barFocus" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stopColor="#ffbe9c" />
+                    <stop offset="1" stopColor="#ee8758" />
                   </linearGradient>
                 </defs>
                 <XAxis
                   dataKey="label"
                   axisLine={false}
                   tickLine={false}
-                  tick={{ fill: 'var(--muted)', fontSize: 10 }}
+                  interval="preserveStartEnd"
+                  tick={{ fill: 'var(--muted)', fontSize: 11, fontFamily: 'inherit' }}
                 />
                 <Tooltip
                   cursor={{ fill: 'transparent' }}
                   content={({ active, payload, label }) =>
                     active && payload?.length ? (
                       <div className="chart-tooltip">
-                        <span>{label}</span>
+                        <span>{String(payload[0].payload.full ?? label)}</span>
                         <strong>{durationText(Number(payload[0].payload.value))}</strong>
                       </div>
                     ) : null
@@ -163,17 +180,23 @@ export default function StatsPage({
                 <Bar
                   dataKey="value"
                   stackId="day"
-                  fill="url(#barGradient)"
-                  radius={[6, 6, 3, 3]}
-                  maxBarSize={38}
+                  radius={[7, 7, 3, 3]}
+                  maxBarSize={34}
                   isAnimationActive={false}
-                />
+                >
+                  {bars.map((b) => (
+                    <Cell
+                      key={b.date}
+                      fill={b.date === focus ? 'url(#barFocus)' : 'url(#barGradient)'}
+                    />
+                  ))}
+                </Bar>
                 <Bar
                   dataKey="rest"
                   stackId="day"
                   fill="var(--track)"
-                  radius={[6, 6, 3, 3]}
-                  maxBarSize={38}
+                  radius={[7, 7, 3, 3]}
+                  maxBarSize={34}
                   isAnimationActive={false}
                 />
               </BarChart>
@@ -191,7 +214,7 @@ export default function StatsPage({
                   <defs>
                     {data.groups.map((g, i) => (
                       <linearGradient id={`pie-${i}`} key={g.id} x1="0" y1="0" x2="1" y2="1">
-                        <stop offset="0" stopColor={g.color} stopOpacity=".8" />
+                        <stop offset="0" stopColor={g.color} stopOpacity=".78" />
                         <stop offset="1" stopColor={g.color} />
                       </linearGradient>
                     ))}
@@ -202,7 +225,9 @@ export default function StatsPage({
                     innerRadius="69%"
                     outerRadius="91%"
                     stroke="var(--panel)"
-                    strokeWidth={data.groups.length > 1 ? 1.3 : 0}
+                    strokeWidth={data.groups.length > 1 ? 2 : 0}
+                    cornerRadius={4}
+                    paddingAngle={data.groups.length > 1 ? 1 : 0}
                     isAnimationActive={false}
                   >
                     {data.total ? (
@@ -238,7 +263,7 @@ export default function StatsPage({
                   <div key={g.id}>
                     <i style={{ background: g.color }} />
                     <span>{g.name}</span>
-                    <strong>{Math.round((g.value / data.total) * 100)}%</strong>
+                    <strong className="num">{Math.round((g.value / data.total) * 100)}%</strong>
                   </div>
                 ))
               ) : (
@@ -264,12 +289,14 @@ export default function StatsPage({
               {data.groups.map((g) => (
                 <tr key={g.id}>
                   <td>
-                    <TaskIcon task={g} small />
-                    {g.name}
+                    <span className="table-task">
+                      <TaskIcon task={g} small />
+                      {g.name}
+                    </span>
                   </td>
-                  <td>{durationText(g.value)}</td>
-                  <td>{g.sessions}</td>
-                  <td>{g.completed}</td>
+                  <td className="num">{durationText(g.value)}</td>
+                  <td className="num">{g.sessions}</td>
+                  <td className="num">{g.completed}</td>
                 </tr>
               ))}
             </tbody>

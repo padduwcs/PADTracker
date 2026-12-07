@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, ExternalLink, Minus, Plus, X } from 'lucide-react';
 import { PET_SCALE_MAX, PET_SCALE_MIN, PET_SCALE_STEP, type Snapshot } from '../../shared/model';
 import type { Run } from '../types';
-import Otter from '../Otter';
+import Otter, { type OtterMood } from '../Otter';
 import { CurrentTask, QuickList, quickTasks } from './QuickPanel';
 
 /** Pointer travel (px) after which a press on the otter becomes a drag instead of a click. */
@@ -22,9 +22,26 @@ export default function Pet({
   dismiss: () => void;
 }) {
   const [expanded, setExpanded] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const [happy, setHappy] = useState(false);
   const press = useRef<{ x: number; y: number; dragging: boolean } | null>(null);
   const { tasks, current } = quickTasks(state);
   const scale = state.settings.petScale;
+  // A little hop whenever one more of today's tasks is finished.
+  const done = state.tasks.filter(
+    (t) => t.date === state.today && !t.removed && t.completed,
+  ).length;
+  const lastDone = useRef(done);
+  useEffect(() => {
+    if (done > lastDone.current) {
+      setHappy(true);
+      const t = setTimeout(() => setHappy(false), 2400);
+      lastDone.current = done;
+      return () => clearTimeout(t);
+    }
+    lastDone.current = done;
+  }, [done]);
+  const mood: OtterMood = happy ? 'happy' : state.active ? 'working' : 'idle';
   useEffect(() => {
     window.pad.petResize(expanded);
   }, [expanded]);
@@ -35,12 +52,13 @@ export default function Pet({
   function endPress() {
     const p = press.current;
     press.current = null;
+    setDragging(false);
     if (p?.dragging) void window.pad.petDrag('end');
     return p;
   }
   return (
     <div
-      className={`desktop-pet ${expanded ? 'expanded' : ''}`}
+      className={`desktop-pet ${expanded ? 'expanded' : ''} ${dragging ? 'is-dragging' : ''}`}
       style={{ zoom: scale }}
       onWheel={(e) => {
         if (e.ctrlKey) resize(scale + (e.deltaY < 0 ? PET_SCALE_STEP : -PET_SCALE_STEP));
@@ -88,6 +106,7 @@ export default function Pet({
             if (!p || p.dragging) return;
             if (Math.hypot(e.screenX - p.x, e.screenY - p.y) > DRAG_THRESHOLD) {
               p.dragging = true;
+              setDragging(true);
               void window.pad.petDrag('start');
             }
           }}
@@ -103,7 +122,7 @@ export default function Pet({
             }
           }}
         >
-          <Otter working={!!state.active} />
+          <Otter mood={mood} />
         </button>
         <div className="pet-cushion" aria-hidden="true" />
       </div>

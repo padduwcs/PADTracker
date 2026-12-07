@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import {
-  Search,
-  X,
+  Check,
   MoreHorizontal,
   Pencil,
   ChartNoAxesColumnIncreasing,
@@ -18,6 +17,8 @@ import { addFromLibrary, removeOnePart } from '../libraryParts';
 
 export default function LibraryPage({
   state,
+  search,
+  clearSearch,
   run,
   edit,
   confirm,
@@ -25,13 +26,14 @@ export default function LibraryPage({
   onStats,
 }: {
   state: Snapshot;
+  search: string;
+  clearSearch: () => void;
   run: Run;
   edit: (e: Editor) => void;
   confirm: Confirm;
   notify: (text: string, undo?: () => void) => void;
   onStats: (id: string) => void;
 }) {
-  const [search, setSearch] = useState('');
   const [archived, setArchived] = useState(false);
   const [menu, setMenu] = useState('');
   async function add(id: string, name: string) {
@@ -48,19 +50,6 @@ export default function LibraryPage({
   );
   return (
     <div className="library-page">
-      <label className="search-box library-search">
-        <Search size={16} />
-        <input
-          placeholder="Tìm công việc…"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-        {search && (
-          <button aria-label="Xóa tìm kiếm" onClick={() => setSearch('')}>
-            <X size={14} />
-          </button>
-        )}
-      </label>
       <div className="library-grid">
         {items.map((t) => {
           const count = state.tasks.filter(
@@ -148,19 +137,18 @@ export default function LibraryPage({
                   else await add(t.id, t.name);
                 }}
               >
-                <span className="library-icon">
-                  <TaskIcon task={t} />
-                  {count > 0 && !archived && (
-                    <i className="library-count" title={`Đã thêm ${count} lần hôm nay`}>
-                      {count}
-                    </i>
-                  )}
-                </span>
+                <TaskIcon task={t} />
                 <h3>{t.name}</h3>
                 <p>
-                  <Clock3 size={11} />
-                  {t.duration ? durationText(t.duration * 60000) : 'Linh hoạt'}
+                  <Clock3 size={12} />
+                  {t.duration ? `Mặc định ${durationText(t.duration * 60000)}` : 'Linh hoạt'}
                 </p>
+                {count > 0 && !archived && (
+                  <i className="card-added" title={`Đã thêm ${count} lần vào hôm nay`}>
+                    <Check size={11} strokeWidth={3} />
+                    {count > 1 ? `Hôm nay ×${count}` : 'Đã thêm'}
+                  </i>
+                )}
               </button>
             </article>
           );
@@ -168,19 +156,28 @@ export default function LibraryPage({
       </div>
       {!items.length && (
         <div className="small-empty">
-          {search
-            ? 'Không tìm thấy công việc.'
-            : archived
-              ? 'Chưa có công việc lưu trữ.'
-              : 'Nhấn + để tạo công việc đầu tiên.'}
+          {search ? (
+            <>
+              Không tìm thấy “{search}”.{' '}
+              <button className="text-button" onClick={clearSearch}>
+                Xóa tìm kiếm
+              </button>
+            </>
+          ) : archived ? (
+            'Chưa có công việc lưu trữ.'
+          ) : (
+            'Nhấn + để tạo công việc đầu tiên.'
+          )}
         </div>
       )}
-      <button className="archive-link" onClick={() => setArchived(!archived)}>
-        <Archive size={13} />
-        {archived
-          ? 'Quay lại kho công việc'
-          : `Đã lưu trữ (${state.library.filter((t) => t.archived).length})`}
-      </button>
+      {(archived || state.library.some((t) => t.archived)) && (
+        <button className="archive-link" onClick={() => setArchived(!archived)}>
+          <Archive size={13} />
+          {archived
+            ? 'Quay lại kho công việc'
+            : `Đã lưu trữ (${state.library.filter((t) => t.archived).length})`}
+        </button>
+      )}
     </div>
   );
 }

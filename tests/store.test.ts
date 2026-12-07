@@ -128,7 +128,8 @@ describe('actual-time timer', () => {
   it('never adds offline time after abrupt termination', async () => {
     const id = add();
     store.execute({ type: 'timer.start', id });
-    advance(10000);
+    // Running time reaches the disk every 30 s: a crash loses at most that, never adds time.
+    advance(40000);
     const checkpoint = readFileSync(join(dir, 'test.sqlite'));
     store.close();
     // Copy the live heartbeat image rather than the gracefully closed image.
@@ -137,7 +138,42 @@ describe('actual-time timer', () => {
     time += 86400000;
     store = await TrackerStore.open(join(dir, 'test.sqlite'), undefined, () => time);
     expect(store.snapshot().active).toBeNull();
-    expect(store.snapshot().tasks[0].elapsed).toBe(10000);
+    expect(store.snapshot().tasks[0].elapsed).toBe(30000);
+  });
+  it('writes running time at most every 30 seconds, and at once on any command', () => {
+    const id = add();
+    store.execute({ type: 'timer.start', id });
+    const file = join(dir, 'test.sqlite');
+    const before = readFileSync(file);
+    advance(25000);
+    expect(readFileSync(file).equals(before)).toBe(true);
+    store.pause();
+    expect(readFileSync(file).equals(before)).toBe(false);
+    expect(store.snapshot().tasks[0].elapsed).toBe(25000);
+  });
+  it('keeps one copy of the data per day, the last seven', () => {
+    for (let day = 0; day < 10; day++) {
+      add();
+      time += 86400000;
+    }
+    add();
+    const backups = readdirSync(join(dir, 'backups')).sort();
+    expect(backups).toHaveLength(7);
+    expect(backups.at(-1)).toBe(`padtracker-${dateKey(time)}.sqlite`);
+  });
+  it('refuses data written by a newer version and keeps the file untouched', async () => {
+    const initSqlJs = (await import('sql.js')).default;
+    const SQL = await initSqlJs();
+    const file = join(dir, 'test.sqlite');
+    store.close();
+    const db = new SQL.Database(readFileSync(file));
+    db.run("UPDATE metadata SET value='99' WHERE key='schema'");
+    const { writeFileSync } = await import('node:fs');
+    const newer = db.export();
+    writeFileSync(file, newer);
+    await expect(TrackerStore.open(file, undefined, () => time)).rejects.toThrow(/mới hơn/);
+    expect(readFileSync(file).equals(Buffer.from(newer))).toBe(true);
+    store = await TrackerStore.open(join(dir, 'other.sqlite'), undefined, () => time);
   });
   it('pauses safely after a backward system-clock change', () => {
     const id = add();

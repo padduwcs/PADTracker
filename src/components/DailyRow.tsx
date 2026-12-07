@@ -45,7 +45,7 @@ export default function DailyRow({
         {...attributes}
         onKeyDown={listeners?.onKeyDown as React.KeyboardEventHandler | undefined}
       >
-        <GripVertical size={16} />
+        <GripVertical size={14} />
       </button>
       <TaskIcon task={task} small />
       <div className="daily-row-body">
@@ -53,7 +53,7 @@ export default function DailyRow({
           <button className="task-name-button" onClick={edit}>
             <TaskName task={task} state={state} />
           </button>
-          <span className="row-time">
+          <span className="row-time num">
             {hoursMinutes(time)}{' '}
             <small>/ {task.duration ? hoursMinutes(task.duration * 60000) : '—'}</small>
           </span>

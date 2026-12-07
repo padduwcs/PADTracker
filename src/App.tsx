@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, lazy, Suspense } from 'react';
+import { useEffect, useState, useCallback, lazy, Suspense, type ReactNode } from 'react';
 import {
   CalendarDays,
   BriefcaseBusiness,
@@ -11,8 +11,8 @@ import {
   Square,
   Download,
   ChevronLeft,
-  ChevronRight,
   Check,
+  Search,
 } from 'lucide-react';
 import { dateKey, dayDate, type Snapshot, type Command } from '../shared/model';
 import type { Editor } from './types';
@@ -28,6 +28,7 @@ import { Dialog } from './components/ui';
 const StatsPage = lazy(() => import('./pages/StatsPage'));
 
 type Page = 'today' | 'library' | 'history' | 'stats' | 'settings';
+export type Period = 'day' | 'week' | 'month' | 'all';
 const titles = {
   today: 'Hôm nay',
   library: 'Kho công việc',
@@ -42,6 +43,12 @@ const icons = {
   stats: ChartNoAxesColumnIncreasing,
   settings: SettingsIcon,
 };
+const periods: [Period, string][] = [
+  ['day', 'Ngày'],
+  ['week', 'Tuần'],
+  ['month', 'Tháng'],
+  ['all', 'Tất cả'],
+];
 
 export default function App() {
   const [state, setState] = useState<Snapshot | null>(null);
@@ -50,6 +57,8 @@ export default function App() {
   const [now, setNow] = useState(Date.now());
   const [page, setPage] = useState<Page>('today');
   const [statsLibrary, setStatsLibrary] = useState('');
+  const [period, setPeriod] = useState<Period>('week');
+  const [search, setSearch] = useState('');
   const [historyDay, setHistoryDay] = useState(dateKey());
   const [editor, setEditor] = useState<Editor | null>(null);
   const [confirm, setConfirm] = useState<{
@@ -87,7 +96,6 @@ export default function App() {
   }, []);
   useEffect(() => {
     document.documentElement.dataset.theme = state?.settings.theme || 'light';
-    document.body.classList.toggle('pet-mode', floating);
     document.documentElement.classList.toggle('pet-mode', floating);
   }, [state?.settings.theme, floating]);
   useEffect(() => {
@@ -142,6 +150,95 @@ export default function App() {
     .filter((t) => t.date === state.today && !t.removed)
     .sort((a, b) => a.position - b.position);
   const HeadingIcon = icons[page];
+  function openHistory(day: string) {
+    setHistoryDay(day);
+    setPage('history');
+  }
+  let actions: ReactNode = null;
+  if (page === 'today') {
+    const yesterday = dayDate(state.today);
+    yesterday.setDate(yesterday.getDate() - 1);
+    actions = (
+      <div className="date-nav">
+        <button
+          className="icon-button"
+          aria-label="Xem ngày hôm qua"
+          title="Xem ngày hôm qua trong Lịch sử"
+          onClick={() => openHistory(dateKey(yesterday))}
+        >
+          <ChevronLeft size={16} />
+        </button>
+        <button
+          className="chip-button date-pill"
+          title="Mở Lịch sử"
+          onClick={() => openHistory(state.today)}
+        >
+          {dayDate(state.today).toLocaleDateString('vi-VN', {
+            weekday: 'long',
+            day: 'numeric',
+            month: 'numeric',
+          })}
+        </button>
+      </div>
+    );
+  } else if (page === 'library')
+    actions = (
+      <>
+        <label className="search-box">
+          <Search size={15} />
+          <input
+            placeholder="Tìm công việc…"
+            aria-label="Tìm công việc"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          {search && (
+            <button aria-label="Xóa tìm kiếm" onClick={() => setSearch('')}>
+              <X size={13} />
+            </button>
+          )}
+        </label>
+        <button
+          className="round-button primary"
+          aria-label="Tạo công việc"
+          title="Tạo công việc mới"
+          onClick={() => setEditor({ scope: 'library' })}
+        >
+          <Plus size={18} />
+        </button>
+      </>
+    );
+  else if (page === 'history')
+    actions = (
+      <button className="soft-button" disabled={busy} onClick={() => fileAction('exportCsv')}>
+        <Download size={15} />
+        Xuất CSV
+      </button>
+    );
+  else if (page === 'stats')
+    actions = (
+      <div className="segmented" role="group" aria-label="Khoảng thời gian">
+        {periods.map(([key, label]) => (
+          <button
+            key={key}
+            className={period === key ? 'active' : ''}
+            aria-pressed={period === key}
+            onClick={() => setPeriod(key)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+    );
+  const header = (
+    <header className="page-header">
+      <h1>
+        <HeadingIcon size={22} strokeWidth={1.9} />
+        {titles[page]}
+      </h1>
+      <div className="header-actions">{actions}</div>
+    </header>
+  );
   return (
     <div className={`app-shell page-${page}`}>
       <aside className="sidebar">
@@ -161,11 +258,14 @@ export default function App() {
               <button
                 key={key}
                 onClick={() => setPage(key)}
+                aria-current={page === key ? 'page' : undefined}
                 className={`nav-item ${page === key ? 'selected' : ''}`}
               >
-                <Icon size={19} />
+                <Icon size={18} strokeWidth={1.8} />
                 <span>{titles[key]}</span>
-                {key === 'today' && state.active && <i className="live-dot" />}
+                {key === 'today' && state.active && (
+                  <i className="live-dot" title="Đồng hồ đang chạy" />
+                )}
               </button>
             );
           })}
@@ -187,6 +287,7 @@ export default function App() {
             <button
               className="window-close"
               aria-label="Đóng vào khay hệ thống"
+              title="Ẩn xuống khay hệ thống (đồng hồ vẫn chạy)"
               onClick={() => window.pad.window('close')}
             >
               <X size={16} />
@@ -194,70 +295,9 @@ export default function App() {
           </div>
         </div>
         <main>
-          <header className="page-header">
-            <div>
-              <h1>
-                <HeadingIcon />
-                {titles[page]}
-              </h1>
-            </div>
-            <div className="header-right">
-              {page === 'today' ? (
-                <div className="date-nav">
-                  <button
-                    className="icon-button"
-                    aria-label="Xem ngày hôm qua"
-                    title="Xem ngày hôm qua"
-                    onClick={() => {
-                      const d = dayDate(state.today);
-                      d.setDate(d.getDate() - 1);
-                      setHistoryDay(dateKey(d));
-                      setPage('history');
-                    }}
-                  >
-                    <ChevronLeft size={16} />
-                  </button>
-                  <button
-                    className="date-pill"
-                    title="Mở lịch sử"
-                    onClick={() => {
-                      setHistoryDay(state.today);
-                      setPage('history');
-                    }}
-                  >
-                    {dayDate(state.today).toLocaleDateString('vi-VN', {
-                      weekday: 'long',
-                      day: 'numeric',
-                      month: 'short',
-                    })}
-                  </button>
-                  <button className="icon-button" aria-label="Ngày sau" disabled>
-                    <ChevronRight size={16} />
-                  </button>
-                </div>
-              ) : page === 'library' ? (
-                <button
-                  className="primary-button header-add"
-                  aria-label="Tạo công việc"
-                  title="Tạo công việc"
-                  onClick={() => setEditor({ scope: 'library' })}
-                >
-                  <Plus size={18} />
-                </button>
-              ) : page === 'history' ? (
-                <button
-                  className="soft-button"
-                  disabled={busy}
-                  onClick={() => fileAction('exportCsv')}
-                >
-                  <Download size={16} />
-                  Xuất lịch sử
-                </button>
-              ) : null}
-            </div>
-          </header>
-          {page === 'today' && (
+          {page === 'today' ? (
             <Today
+              header={header}
               state={state}
               now={now}
               tasks={todayTasks}
@@ -265,37 +305,82 @@ export default function App() {
               edit={setEditor}
               confirm={setConfirm}
             />
-          )}
-          {page === 'library' && (
-            <LibraryPage
-              state={state}
-              run={run}
-              edit={setEditor}
-              confirm={setConfirm}
-              notify={(text, undo) => setToast({ text, undo })}
-              onStats={(id) => {
-                setStatsLibrary(id);
-                setPage('stats');
-              }}
-            />
-          )}
-          {page === 'history' && (
-            <HistoryPage state={state} now={now} selected={historyDay} select={setHistoryDay} />
-          )}
-          {page === 'stats' && (
-            <Suspense fallback={<div className="small-empty">Đang mở thống kê…</div>}>
-              <StatsPage
-                state={state}
-                now={now}
-                initialLibrary={statsLibrary}
-                clearInitial={() => setStatsLibrary('')}
-              />
-            </Suspense>
-          )}
-          {page === 'settings' && (
-            <SettingsPage state={state} run={run} busy={busy} fileAction={fileAction} />
+          ) : (
+            <div className="page">
+              {header}
+              {page === 'library' && (
+                <LibraryPage
+                  state={state}
+                  search={search}
+                  clearSearch={() => setSearch('')}
+                  run={run}
+                  edit={setEditor}
+                  confirm={setConfirm}
+                  notify={(text, undo) => setToast({ text, undo })}
+                  onStats={(id) => {
+                    setStatsLibrary(id);
+                    setPage('stats');
+                  }}
+                />
+              )}
+              {page === 'history' && (
+                <HistoryPage state={state} now={now} selected={historyDay} select={setHistoryDay} />
+              )}
+              {page === 'stats' && (
+                <Suspense fallback={<div className="small-empty">Đang mở thống kê…</div>}>
+                  <StatsPage
+                    state={state}
+                    now={now}
+                    period={period}
+                    initialLibrary={statsLibrary}
+                    clearInitial={() => setStatsLibrary('')}
+                  />
+                </Suspense>
+              )}
+              {page === 'settings' && (
+                <SettingsPage state={state} run={run} busy={busy} fileAction={fileAction} />
+              )}
+            </div>
           )}
         </main>
+        <div className="toast-layer">
+          {error && (
+            <div className="error-toast" role="alert">
+              <span>{error}</span>
+              <button
+                className="icon-button"
+                aria-label="Đóng thông báo"
+                onClick={() => setError('')}
+              >
+                <X size={16} />
+              </button>
+            </div>
+          )}
+          {toast && (
+            <div className="toast" role="status">
+              <Check size={16} />
+              <span>{toast.text}</span>
+              {toast.undo && (
+                <button
+                  className="toast-undo"
+                  onClick={() => {
+                    toast.undo?.();
+                    setToast(null);
+                  }}
+                >
+                  Hoàn tác
+                </button>
+              )}
+              <button
+                className="icon-button"
+                aria-label="Đóng thông báo"
+                onClick={() => setToast(null)}
+              >
+                <X size={14} />
+              </button>
+            </div>
+          )}
+        </div>
       </div>
       {editor && (
         <TaskEditor
@@ -317,7 +402,7 @@ export default function App() {
         />
       )}
       {confirm && (
-        <Dialog title={confirm.title} close={() => setConfirm(null)}>
+        <Dialog title={confirm.title} close={() => setConfirm(null)} small>
           <p className="dialog-description">{confirm.detail}</p>
           <div className="dialog-actions">
             <button className="soft-button" onClick={() => setConfirm(null)}>
@@ -334,38 +419,6 @@ export default function App() {
             </button>
           </div>
         </Dialog>
-      )}
-      {error && (
-        <div className="error-toast" role="alert">
-          <span>{error}</span>
-          <button className="icon-button" aria-label="Đóng thông báo" onClick={() => setError('')}>
-            <X size={17} />
-          </button>
-        </div>
-      )}
-      {toast && (
-        <div className="toast" role="status">
-          <Check size={17} />
-          {toast.text}
-          {toast.undo && (
-            <button
-              className="toast-undo"
-              onClick={() => {
-                toast.undo?.();
-                setToast(null);
-              }}
-            >
-              Hoàn tác
-            </button>
-          )}
-          <button
-            className="icon-button"
-            aria-label="Đóng thông báo"
-            onClick={() => setToast(null)}
-          >
-            <X size={15} />
-          </button>
-        </div>
       )}
     </div>
   );

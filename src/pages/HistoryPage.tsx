@@ -12,11 +12,15 @@ import {
   durationText,
   elapsed,
   wholeSeconds,
+  type DailyTask,
   type Snapshot,
 } from '../../shared/model';
 import { longDate } from '../format';
 import { TaskIcon, EmptyState } from '../components/ui';
 import { TaskName } from '../components/QuickPanel';
+
+const time = (ms: number) =>
+  new Date(ms).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
 
 export default function HistoryPage({
   state,
@@ -36,27 +40,56 @@ export default function HistoryPage({
   });
   const [expanded, setExpanded] = useState('');
   // Whole seconds everywhere, so a row never reads "0 giây" while still drawing a bar.
-  const spent = (t: (typeof state.tasks)[number]) => wholeSeconds(elapsed(t, state, now));
-  const tasks = state.tasks.filter((t) => t.date === selected && (spent(t) > 0 || t.completed));
+  const spent = (t: DailyTask) => wholeSeconds(elapsed(t, state, now));
+  // The day's plan (tasks not taken out) and anything that recorded time, worked ones first.
+  const tasks = state.tasks
+    .filter((t) => t.date === selected && (!t.removed || spent(t) > 0))
+    .sort((a, b) => Number(spent(b) > 0) - Number(spent(a) > 0) || a.position - b.position);
   const total = tasks.reduce((s, t) => s + spent(t), 0);
+  const sessions = tasks.reduce((s, t) => s + t.sessionCount, 0);
+  const planned = tasks.filter((t) => !t.removed);
   const days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
   const offset = (month.getDay() + 6) % 7;
-  const recorded = new Set(state.tasks.filter((t) => t.elapsed >= 1000).map((t) => t.date));
-  function changeMonth(delta: number) {
-    setMonth(new Date(month.getFullYear(), month.getMonth() + delta, 1));
+  // Time per day, for the calendar's shading (relative to the busiest day of the month).
+  const perDay = new Map<string, number>();
+  for (const t of state.tasks) perDay.set(t.date, (perDay.get(t.date) || 0) + spent(t));
+  const monthKey = dateKey(month).slice(0, 7);
+  const peak = Math.max(
+    1,
+    ...[...perDay].filter(([d]) => d.startsWith(monthKey)).map(([, v]) => v),
+  );
+  function go(date: Date) {
+    select(dateKey(date));
+    setExpanded('');
+    if (date.getMonth() !== month.getMonth() || date.getFullYear() !== month.getFullYear())
+      setMonth(new Date(date.getFullYear(), date.getMonth(), 1));
+  }
+  function step(delta: number) {
+    const d = dayDate(selected);
+    d.setDate(d.getDate() + delta);
+    go(d);
   }
   return (
     <div className="history-layout">
       <section className="panel calendar-panel">
         <div className="calendar-header">
-          <button className="icon-button" aria-label="Tháng trước" onClick={() => changeMonth(-1)}>
-            <ChevronLeft size={17} />
+          <button
+            className="icon-button"
+            aria-label="Tháng trước"
+            onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}
+          >
+            <ChevronLeft size={16} />
           </button>
           <strong>
             Tháng {month.getMonth() + 1}, {month.getFullYear()}
           </strong>
-          <button className="icon-button" aria-label="Tháng sau" onClick={() => changeMonth(1)}>
-            <ChevronRight size={17} />
+          <button
+            className="icon-button"
+            aria-label="Tháng sau"
+            disabled={dateKey(new Date(month.getFullYear(), month.getMonth() + 1, 1)) > state.today}
+            onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}
+          >
+            <ChevronRight size={16} />
           </button>
         </div>
         <div className="calendar-week">
@@ -70,152 +103,150 @@ export default function HistoryPage({
           ))}
           {Array.from({ length: days }, (_, i) => {
             const date = dateKey(new Date(month.getFullYear(), month.getMonth(), i + 1));
+            const value = perDay.get(date) || 0;
+            const level = value ? Math.min(4, Math.ceil((value / peak) * 4)) : 0;
             return (
               <button
                 className={`${date === selected ? 'selected' : ''} ${date === state.today ? 'is-today' : ''}`}
+                data-level={level}
                 disabled={date > state.today}
-                onClick={() => {
-                  select(date);
-                  setExpanded('');
-                }}
+                onClick={() => go(dayDate(date))}
                 key={date}
-                aria-label={`Xem ngày ${i + 1} tháng ${month.getMonth() + 1}`}
+                title={value ? durationText(value) : undefined}
+                aria-label={`Ngày ${i + 1} tháng ${month.getMonth() + 1}${value ? `, ${durationText(value)}` : ''}`}
                 aria-pressed={date === selected}
               >
                 {i + 1}
-                {recorded.has(date) && <i />}
               </button>
             );
           })}
         </div>
-        <div className="calendar-legend">
-          <span />
-          Có thời gian được ghi nhận
+        <div className="calendar-footer">
+          <span className="calendar-legend" aria-hidden="true">
+            Ít
+            {[1, 2, 3, 4].map((l) => (
+              <i key={l} data-level={l} />
+            ))}
+            Nhiều
+          </span>
+          <button
+            className="text-button"
+            disabled={selected === state.today}
+            onClick={() => go(dayDate(state.today))}
+          >
+            Về hôm nay
+          </button>
         </div>
-        <button
-          className="soft-button today-calendar"
-          onClick={() => {
-            select(state.today);
-            const d = dayDate(state.today);
-            d.setDate(1);
-            setMonth(d);
-          }}
-        >
-          Về hôm nay
-        </button>
       </section>
       <section className="panel history-details">
         <div className="history-detail-heading">
-          <div className="history-day-control">
-            <button
-              className="icon-button"
-              aria-label="Ngày trước"
-              onClick={() => {
-                const d = dayDate(selected);
-                d.setDate(d.getDate() - 1);
-                select(dateKey(d));
-                if (d.getMonth() !== month.getMonth())
-                  setMonth(new Date(d.getFullYear(), d.getMonth(), 1));
-              }}
-            >
-              <ChevronLeft size={16} />
-            </button>
-            <div>
-              <h2>{longDate(selected)}</h2>
-              <span>
-                {tasks.length} công việc · {tasks.reduce((s, t) => s + t.sessionCount, 0)} phiên
-                thực hiện
-              </span>
-            </div>
-            <button
-              className="icon-button"
-              aria-label="Ngày sau"
-              disabled={selected >= state.today}
-              onClick={() => {
-                const d = dayDate(selected);
-                d.setDate(d.getDate() + 1);
-                select(dateKey(d));
-                if (d.getMonth() !== month.getMonth())
-                  setMonth(new Date(d.getFullYear(), d.getMonth(), 1));
-              }}
-            >
-              <ChevronRight size={16} />
-            </button>
-          </div>
-          <div className="history-total">
+          <button className="icon-button" aria-label="Ngày trước" onClick={() => step(-1)}>
+            <ChevronLeft size={16} />
+          </button>
+          <h2>
+            {longDate(selected)}
+            {selected === state.today && <span className="today-tag">Hôm nay</span>}
+          </h2>
+          <button
+            className="icon-button"
+            aria-label="Ngày sau"
+            disabled={selected >= state.today}
+            onClick={() => step(1)}
+          >
+            <ChevronRight size={16} />
+          </button>
+        </div>
+        <div className="day-summary">
+          <div>
             <span>Tổng thời gian</span>
-            <strong>{durationText(total)}</strong>
+            <strong className="num">{durationText(total)}</strong>
+          </div>
+          <div>
+            <span>Số phiên</span>
+            <strong className="num">{sessions}</strong>
+          </div>
+          <div>
+            <span>Hoàn thành</span>
+            <strong className="num">
+              {planned.filter((t) => t.completed).length} / {planned.length}
+            </strong>
           </div>
         </div>
         {!tasks.length ? (
-          <EmptyState icon={<HistoryIcon size={29} />} title="Ngày này chưa có dữ liệu" />
+          <EmptyState
+            icon={<HistoryIcon size={26} />}
+            title="Ngày này chưa có dữ liệu"
+            text="Chọn một ngày có màu trên lịch để xem lại."
+          />
         ) : (
           <div className="history-task-list">
-            {tasks.map((t) => (
-              <div key={t.id} className="history-task">
-                <button
-                  className="history-task-summary"
-                  onClick={() => setExpanded(expanded === t.id ? '' : t.id)}
-                >
-                  <TaskIcon task={t} small />
-                  <div>
-                    <strong>
-                      <TaskName task={t} state={state} />
-                      {t.completed && <Check size={13} />}
-                    </strong>
-                    <div className="task-progress">
-                      <span
-                        style={{
-                          width: `${total ? (spent(t) / total) * 100 : 0}%`,
-                          background: t.color,
-                        }}
-                      />
-                    </div>
-                  </div>
-                  <span>{durationText(spent(t))}</span>
-                  <ChevronDown className={expanded === t.id ? 'rotated' : ''} size={16} />
-                </button>
-                {expanded === t.id && (
-                  <div className="session-list">
-                    <div className="session-label">CÁC PHIÊN THỰC HIỆN</div>
-                    {state.sessions
-                      .filter(
-                        (s) =>
-                          s.taskId === t.id &&
-                          (s.endedAt > s.startedAt || state.active?.sessionId === s.id),
-                      )
-                      .map((s, i) => (
-                        <div key={s.id}>
-                          <span>Phiên {i + 1}</span>
-                          <span>
-                            {new Date(s.startedAt).toLocaleTimeString('vi-VN', {
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            })}{' '}
-                            –{' '}
-                            {state.active?.sessionId === s.id
-                              ? 'Đang chạy'
-                              : new Date(s.endedAt).toLocaleTimeString('vi-VN', {
-                                  hour: '2-digit',
-                                  minute: '2-digit',
-                                })}
+            {tasks.map((t) => {
+              const value = spent(t);
+              const plan = t.duration * 60000;
+              return (
+                <div key={t.id} className={`history-task ${value ? '' : 'idle'}`}>
+                  <button
+                    className="history-task-summary"
+                    aria-expanded={expanded === t.id}
+                    onClick={() => setExpanded(expanded === t.id ? '' : t.id)}
+                  >
+                    <TaskIcon task={t} small />
+                    <div className="history-task-main">
+                      <strong>
+                        <TaskName task={t} state={state} />
+                        {t.completed && (
+                          <span className="done-mark" title="Đã hoàn thành">
+                            <Check size={11} strokeWidth={3} />
                           </span>
-                          <strong>
-                            {durationText(
-                              s.endedAt -
-                                s.startedAt +
-                                (state.active?.sessionId === s.id
-                                  ? Math.max(0, now - state.active.since)
-                                  : 0),
-                            )}
-                          </strong>
-                        </div>
-                      ))}
-                    {!t.sessionCount && <p>Chưa có phiên thời gian hoàn tất.</p>}
-                  </div>
-                )}
-              </div>
-            ))}
+                        )}
+                      </strong>
+                      <div className="task-progress">
+                        <span
+                          style={{
+                            width: `${plan ? Math.min(100, (value / plan) * 100) : value ? 100 : 0}%`,
+                            background: t.color,
+                          }}
+                        />
+                      </div>
+                    </div>
+                    <span className="history-time num">
+                      {value ? durationText(value) : 'Chưa làm'}
+                      {!!plan && <small>/ {durationText(plan)}</small>}
+                    </span>
+                    <ChevronDown className={expanded === t.id ? 'rotated' : ''} size={15} />
+                  </button>
+                  {expanded === t.id && (
+                    <div className="session-list">
+                      {state.sessions
+                        .filter(
+                          (s) =>
+                            s.taskId === t.id &&
+                            (s.endedAt > s.startedAt || state.active?.sessionId === s.id),
+                        )
+                        .map((s, i) => {
+                          const live = state.active?.sessionId === s.id;
+                          return (
+                            <div key={s.id}>
+                              <span>Phiên {i + 1}</span>
+                              <span className="num">
+                                {time(s.startedAt)} – {live ? 'đang chạy' : time(s.endedAt)}
+                              </span>
+                              <strong className="num">
+                                {durationText(
+                                  s.endedAt -
+                                    s.startedAt +
+                                    (live ? Math.max(0, now - state.active!.since) : 0),
+                                )}
+                              </strong>
+                            </div>
+                          );
+                        })}
+                      {!t.sessionCount && !value && <p>Chưa có phiên nào.</p>}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         )}
       </section>
