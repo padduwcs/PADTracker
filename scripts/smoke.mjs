@@ -96,7 +96,7 @@ try {
   check(true, 'Current task remains editable from its compact focus-card menu');
   await page.locator('.add-daily').click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByPlaceholder('Bạn muốn dành thời gian cho điều gì?').fill('Việc phát sinh');
+  await dialog.getByLabel('Tên công việc').fill('Việc phát sinh');
   await dialog.getByRole('button', { name: '30 phút', exact: true }).click();
   await dialog.getByRole('button', { name: 'Thêm công việc', exact: true }).click();
   await expect
@@ -126,7 +126,9 @@ try {
     ),
     'Pet background is transparent',
   );
-  await expect.poll(() => pet.locator('.pet-task-name>span').innerText()).toBe('Học tiếng Anh');
+  await expect
+    .poll(() => pet.locator('.current-task-text > span').innerText())
+    .toBe('Học tiếng Anh');
   await new Promise((resolve) => setTimeout(resolve, 1100));
   await pet.getByRole('button', { name: 'Tạm dừng', exact: true }).click();
   await expect
@@ -139,6 +141,34 @@ try {
     .poll(() => page.evaluate(async () => (await window.pad.getState()).active?.taskId))
     .toBe(coding.id);
   check(true, 'Switch back from the expanded pet panel');
+  const petBounds = () =>
+    app.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows()
+        .find((w) => w.webContents.getURL().includes('pet=1'))
+        .getBounds(),
+    );
+  const before130 = await petBounds();
+  await pet.getByRole('button', { name: 'Phóng to pet', exact: true }).click();
+  // 330 px × 1.1; Windows may round by a pixel at fractional display scaling.
+  await expect.poll(async () => Math.abs((await petBounds()).width - 363) <= 2).toBe(true);
+  await expect
+    .poll(() => page.evaluate(async () => (await window.pad.getState()).settings.petScale))
+    .toBe(1.1);
+  await pet.getByRole('button', { name: 'Thu nhỏ pet', exact: true }).click();
+  await expect
+    .poll(async () => Math.abs((await petBounds()).width - before130.width) <= 2)
+    .toBe(true);
+  check(true, 'Pet can be made larger and smaller from its hover toolbar');
+  await pet.evaluate(async () => {
+    await window.pad.petDrag('start');
+    await window.pad.petDrag('end');
+  });
+  const dropped = await petBounds();
+  const saved = (await page.evaluate(() => window.pad.getState())).settings;
+  check(
+    saved.petX === dropped.x && saved.petY !== null,
+    'Ending a pet drag saves where the pet was dropped',
+  );
   await page.locator('.toast .icon-button').click();
   await page.mouse.move(450, 30);
   await page.screenshot({ path: join(output, '02-today-working.png') });
@@ -153,7 +183,7 @@ try {
     w.showInactive();
   });
   await expect
-    .poll(() => flyout.locator('.quick-current-name > span').innerText())
+    .poll(() => flyout.locator('.current-task-text > span').innerText())
     .toBe('Lập trình');
   await flyout.screenshot({ path: join(output, '03b-tray-flyout.png'), omitBackground: true });
   check(true, 'Notification-area flyout shows the running task and today');
@@ -218,10 +248,7 @@ try {
   await page.mouse.move(450, 30);
   await page.screenshot({ path: join(output, '04-library.png') });
   await page.getByRole('button', { name: 'Tạo công việc', exact: true }).click();
-  await page
-    .getByRole('dialog')
-    .getByPlaceholder('Bạn muốn dành thời gian cho điều gì?')
-    .fill('Dự án cá nhân');
+  await page.getByRole('dialog').getByLabel('Tên công việc').fill('Dự án cá nhân');
   await page
     .getByRole('dialog')
     .getByRole('button', { name: 'Thêm công việc', exact: true })
@@ -305,7 +332,11 @@ try {
     .toBe(true);
   check(true, 'Settings fits the minimum supported desktop window');
   await page.screenshot({ path: join(output, '09-minimum-window.png') });
-  await page.getByRole('switch', { name: 'Hiện pet trên màn hình' }).click();
+  await pet.getByRole('button', { name: 'Ẩn pet', exact: true }).click();
+  await expect(page.getByRole('switch', { name: 'Hiện pet trên màn hình' })).toHaveAttribute(
+    'aria-checked',
+    'false',
+  );
   check(
     await app.evaluate(
       ({ BrowserWindow }) =>
@@ -313,7 +344,7 @@ try {
           .find((w) => w.webContents.getURL().includes('pet=1'))
           .isVisible(),
     ),
-    'Settings can hide the independent pet window',
+    'The pet hides from its own × button, and Settings reflects it',
   );
   state = await page.evaluate(() => window.pad.getState());
   const savedTime = state.tasks.reduce((s, t) => s + t.elapsed, 0);
@@ -334,6 +365,18 @@ try {
   await page.getByRole('navigation').getByRole('button', { name: 'Lịch sử', exact: true }).click();
   await expect(page.locator('.history-task')).toHaveCount(2);
   check(true, 'Removing the focused task preserves its recorded history');
+  await page.getByRole('navigation').getByRole('button', { name: 'Hôm nay', exact: true }).click();
+  await page.getByRole('button', { name: 'Thêm Đọc sách vào hôm nay', exact: true }).click();
+  await page.getByRole('button', { name: 'Thêm Đọc sách vào hôm nay', exact: true }).click();
+  await expect(page.locator('.daily-row .part-tag')).toHaveCount(2);
+  await expect(page.locator('.library-count')).toContainText(['2']);
+  state = await page.evaluate(() => window.pad.getState());
+  check(
+    state.tasks.filter((t) => t.name === 'Đọc sách' && !t.removed).length === 2,
+    'A library task can be added to today several times as separate parts',
+  );
+  await page.mouse.move(450, 30);
+  await page.screenshot({ path: join(output, '10-today-parts.png') });
   await app.close();
   app = null;
   launched = await launch();

@@ -52,7 +52,7 @@ export default function TaskEditor({
         editor.task
           ? 'Chỉnh sửa công việc'
           : editor.scope === 'library'
-            ? 'Một công việc mới'
+            ? 'Tạo công việc trong kho'
             : 'Thêm việc cho hôm nay'
       }
       close={close}
@@ -70,8 +70,8 @@ export default function TaskEditor({
       >
         <p className="dialog-description">
           {editor.scope === 'library'
-            ? 'Lưu một việc bạn muốn quay lại, bất cứ ngày nào.'
-            : 'Chỉ dành cho ngày hôm nay. Không thêm vào kho công việc.'}
+            ? 'Lưu vào kho để dùng lại ở các ngày sau.'
+            : 'Chỉ thêm vào hôm nay, không lưu vào kho.'}
         </p>
         <div className="editor-name">
           <TaskIcon task={{ icon, color }} />
@@ -82,7 +82,7 @@ export default function TaskEditor({
               required
               maxLength={100}
               value={name}
-              placeholder="Bạn muốn dành thời gian cho điều gì?"
+              placeholder="Ví dụ: Viết báo cáo"
               onChange={(e) => setName(e.target.value)}
             />
           </label>

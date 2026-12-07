@@ -1,5 +1,12 @@
 import { Play, Pause, Square, ExternalLink } from 'lucide-react';
-import { clock, elapsed, type DailyTask, type Snapshot } from '../../shared/model';
+import {
+  clock,
+  elapsed,
+  hoursMinutes,
+  partNumber,
+  type DailyTask,
+  type Snapshot,
+} from '../../shared/model';
 import type { Run } from '../types';
 import { TaskIcon } from './ui';
 
@@ -15,38 +22,133 @@ export function quickTasks(state: Snapshot) {
   return { tasks, current };
 }
 
-/** The other tasks of today, each one click away from starting. */
+/** "Học tiếng Anh" or, when it was added several times today, "Học tiếng Anh · lần 2". */
+export function TaskName({ task, state }: { task: DailyTask; state: Snapshot }) {
+  const part = partNumber(task, state.tasks);
+  return (
+    <>
+      {task.name}
+      {part > 0 && <em className="part-tag">lần {part}</em>}
+    </>
+  );
+}
+
+/** Time spent against the plan, as text and as a bar in the task's colour. */
+export function TaskProgress({
+  task,
+  state,
+  now,
+  showTime = true,
+}: {
+  task: DailyTask;
+  state: Snapshot;
+  now: number;
+  showTime?: boolean;
+}) {
+  const spent = elapsed(task, state, now);
+  const planned = task.duration * 60000;
+  const share = planned ? Math.min(1, spent / planned) : 0;
+  return (
+    <div className="mini-progress">
+      <div className="task-progress">
+        <span style={{ width: `${share * 100}%`, background: task.color }} />
+      </div>
+      {showTime && (
+        <small>
+          {hoursMinutes(spent)} / {planned ? hoursMinutes(planned) : '—'}
+        </small>
+      )}
+    </div>
+  );
+}
+
+/** The running (or next) task with its clock, progress, pause/resume and stop. */
+export function CurrentTask({
+  state,
+  now,
+  run,
+  current,
+  className,
+  onName,
+}: {
+  state: Snapshot;
+  now: number;
+  run: Run;
+  current: DailyTask | undefined;
+  className: string;
+  onName?: () => void;
+}) {
+  const running = !!current && state.active?.taskId === current.id;
+  return (
+    <div className={`current-task ${className}`}>
+      {current ? <TaskIcon task={current} small /> : <span className="current-empty-icon" />}
+      <button className="current-task-text" onClick={onName} tabIndex={onName ? 0 : -1}>
+        <span>{current ? <TaskName task={current} state={state} /> : 'Chưa có việc nào'}</span>
+        <strong>{current ? clock(elapsed(current, state, now)) : '00:00:00'}</strong>
+        {current && <TaskProgress task={current} state={state} now={now} showTime={false} />}
+      </button>
+      <button
+        className="timer-button orange"
+        disabled={!current}
+        aria-label={running ? 'Tạm dừng' : 'Bắt đầu'}
+        onClick={() =>
+          current &&
+          run(running ? { type: 'timer.pause' } : { type: 'timer.start', id: current.id })
+        }
+      >
+        {running ? <Pause size={16} fill="currentColor" /> : <Play size={15} fill="currentColor" />}
+      </button>
+      <button
+        className="timer-button cream"
+        disabled={!running}
+        aria-label="Dừng"
+        title="Dừng tính giờ"
+        onClick={() => run({ type: 'timer.stop' })}
+      >
+        <Square size={12} fill="currentColor" />
+      </button>
+    </div>
+  );
+}
+
+/** Today's other unfinished tasks with their progress, each one click away from starting. */
 export function QuickList({
+  state,
+  now,
   tasks,
   current,
   run,
 }: {
+  state: Snapshot;
+  now: number;
   tasks: DailyTask[];
   current: DailyTask | undefined;
   run: Run;
 }) {
+  const others = tasks.filter((t) => t.id !== current?.id);
   return (
     <div className="pet-quick-list">
-      {tasks
-        .filter((t) => t.id !== current?.id)
-        .map((t) => (
-          <div key={t.id}>
-            <TaskIcon task={t} small />
-            <strong>{t.name}</strong>
-            <button
-              className="row-play"
-              aria-label={`Bắt đầu ${t.name}`}
-              onClick={() => run({ type: 'timer.start', id: t.id })}
-            >
-              <Play size={11} fill="currentColor" />
-            </button>
+      {others.map((t) => (
+        <div key={t.id}>
+          <TaskIcon task={t} small />
+          <div className="quick-row-body">
+            <strong>
+              <TaskName task={t} state={state} />
+            </strong>
+            <TaskProgress task={t} state={state} now={now} />
           </div>
-        ))}
-      {tasks.length <= 1 && (
+          <button
+            className="row-play"
+            aria-label={`Bắt đầu ${t.name}`}
+            onClick={() => run({ type: 'timer.start', id: t.id })}
+          >
+            <Play size={11} fill="currentColor" />
+          </button>
+        </div>
+      ))}
+      {!others.length && (
         <p className="pet-empty">
-          {tasks.length
-            ? 'Cứ tập trung vào một việc thôi.'
-            : 'Thêm công việc trong PADTracker nhé.'}
+          {tasks.length ? 'Không còn việc nào khác chưa xong.' : 'Hôm nay chưa có việc nào.'}
         </p>
       )}
     </div>
@@ -70,38 +172,8 @@ export default function QuickPanel({
   const { tasks, current } = quickTasks(state);
   return (
     <div className="quick-panel">
-      <div className="quick-current">
-        <TaskIcon task={current || { icon: '🌱', color: '#4d9993' }} small />
-        <div className="quick-current-name">
-          <span>{current?.name || 'Một ngày thật nhẹ nhàng'}</span>
-          <strong>{current ? clock(elapsed(current, state, now)) : 'Chọn việc để bắt đầu'}</strong>
-        </div>
-        <button
-          className="timer-button orange"
-          disabled={!current}
-          aria-label={state.active ? 'Tạm dừng' : 'Bắt đầu'}
-          onClick={() =>
-            current &&
-            run(state.active ? { type: 'timer.pause' } : { type: 'timer.start', id: current.id })
-          }
-        >
-          {state.active ? (
-            <Pause size={17} fill="currentColor" />
-          ) : (
-            <Play size={16} fill="currentColor" />
-          )}
-        </button>
-        <button
-          className="timer-button cream"
-          disabled={!state.active}
-          aria-label="Dừng"
-          title="Dừng tính giờ"
-          onClick={() => run({ type: 'timer.stop' })}
-        >
-          <Square size={12} fill="currentColor" />
-        </button>
-      </div>
-      <QuickList tasks={tasks} current={current} run={run} />
+      <CurrentTask state={state} now={now} run={run} current={current} className="quick-current" />
+      <QuickList state={state} now={now} tasks={tasks} current={current} run={run} />
       <button className="soft-button quick-open" onClick={() => window.pad.window('open')}>
         <ExternalLink size={15} />
         Mở PADTracker

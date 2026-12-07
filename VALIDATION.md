@@ -13,6 +13,18 @@ Nút vuông thành **Dừng** (không còn đánh dấu hoàn thành), vòng ti�
 
 Lần cập nhật này chưa đóng gói lại và chưa chạy lại bộ kiểm thử trên bản executable. Bảng nhanh được kiểm thử bằng cách hiện cửa sổ trực tiếp; thao tác bấm thật vào biểu tượng khay và vị trí trên các thanh taskbar đặt ở cạnh khác cần thử trên máy sử dụng.
 
+## Cập nhật 08/12/2026 (2) — pet, việc nhiều phần, dọn giao diện
+
+Pet kéo được ở cả thân rái cá (tiến trình chính di chuyển cửa sổ theo con trỏ), có thanh `−` `+` `×` khi rê chuột, kích thước 70–150 %, danh sách việc chưa xong có tiến độ. Một việc trong kho thêm được nhiều lần vào cùng ngày. Nút trên dòng công việc và nhãn trong kho không còn chồng lên nhau. Câu chữ trang trí được thay bằng nội dung cụ thể.
+
+| Kiểm tra                                           | Kết quả   |
+| -------------------------------------------------- | --------- |
+| TypeScript, Vite production, Prettier              | Đạt       |
+| Unit / integration SQLite, timer và thống kê       | 22/22 đạt |
+| Kiểm thử đầu cuối trên Electron development binary | 32/32 đạt |
+
+Kéo pet được thử thêm bằng con trỏ thật (đặt qua Windows API) ở tỉ lệ màn hình 125 %: cửa sổ đi đúng theo con trỏ, kích thước không đổi sau nhiều lần kéo, vị trí được lưu. Chưa đóng gói lại bản executable.
+
 ## Bản 1.1.0 ban đầu
 
 Ngày kiểm tra: 07/12/2026, múi giờ Asia/Bangkok. Môi trường: Windows x64, Node.js 24.18.1, Electron 45.6.1.

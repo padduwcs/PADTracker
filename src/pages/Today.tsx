@@ -116,7 +116,7 @@ export default function Today({
               <LibraryDrag
                 key={t.id}
                 task={t}
-                added={tasks.some((d) => d.libraryId === t.id)}
+                count={tasks.filter((d) => d.libraryId === t.id).length}
                 onAdd={() => run({ type: 'daily.add', libraryId: t.id })}
               />
             ))}
@@ -190,7 +190,7 @@ export default function Today({
                         {current.name}
                       </button>
                     ) : (
-                      'Hôm nay của bạn'
+                      'Chưa có việc nào'
                     )}
                   </h2>
                   {current ? (
@@ -227,7 +227,7 @@ export default function Today({
                     </>
                   ) : (
                     <>
-                      <p>Chọn công việc để bắt đầu.</p>
+                      <p>Thêm việc mới hoặc kéo từ kho bên trái.</p>
                       <button className="hero-add" onClick={() => edit({ scope: 'daily' })}>
                         <Plus size={15} />
                         Thêm công việc
@@ -267,7 +267,7 @@ export default function Today({
                 ) : (
                   <div className="empty-workspace">
                     <Plus size={24} />
-                    <p>Kéo công việc từ kho vào đây.</p>
+                    <p>Kéo việc từ kho vào đây</p>
                     <button className="text-button" onClick={() => edit({ scope: 'daily' })}>
                       Hoặc thêm công việc mới
                     </button>
@@ -334,40 +334,39 @@ function DailyDrop({ children }: { children: React.ReactNode }) {
     </div>
   );
 }
+/** A library task in Today's side list: drag it in, or press + (again for another part). */
 function LibraryDrag({
   task,
-  added,
+  count,
   onAdd,
 }: {
   task: LibraryTask;
-  added: boolean;
+  count: number;
   onAdd: () => void;
 }) {
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
-    id: `lib:${task.id}`,
-    disabled: added,
-  });
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: `lib:${task.id}` });
   return (
     <div
       ref={setNodeRef}
-      className={`library-mini ${added ? 'added' : ''} ${isDragging ? 'dragging' : ''}`}
-      onClick={() => {
-        if (!added) onAdd();
-      }}
+      className={`library-mini ${count ? 'added' : ''} ${isDragging ? 'dragging' : ''}`}
     >
       <div className="library-drag-handle" {...listeners} {...attributes}>
-        <TaskIcon task={task} small />
+        <span className="library-icon">
+          <TaskIcon task={task} small />
+          {count > 0 && (
+            <i className="library-count" title={`Đã thêm ${count} lần hôm nay`}>
+              {count}
+            </i>
+          )}
+        </span>
         <span>{task.name}</span>
       </div>
       <button
-        aria-label={added ? `${task.name} đã có trong hôm nay` : `Thêm ${task.name} vào hôm nay`}
-        disabled={added}
-        onClick={(e) => {
-          e.stopPropagation();
-          onAdd();
-        }}
+        aria-label={`Thêm ${task.name} vào hôm nay`}
+        title={count ? 'Thêm một lần nữa' : 'Thêm vào hôm nay'}
+        onClick={onAdd}
       >
-        {added ? <Check size={13} /> : <Plus size={14} />}
+        <Plus size={14} />
       </button>
     </div>
   );

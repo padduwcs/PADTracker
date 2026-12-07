@@ -5,7 +5,6 @@ import {
   ChevronDown,
   History as HistoryIcon,
   Check,
-  ShieldCheck,
 } from 'lucide-react';
 import {
   dateKey,
@@ -17,6 +16,7 @@ import {
 } from '../../shared/model';
 import { longDate } from '../format';
 import { TaskIcon, EmptyState } from '../components/ui';
+import { TaskName } from '../components/QuickPanel';
 
 export default function HistoryPage({
   state,
@@ -150,8 +150,8 @@ export default function HistoryPage({
         {!tasks.length ? (
           <EmptyState
             icon={<HistoryIcon size={29} />}
-            title="Một khoảng trống cũng thật dễ chịu"
-            text="Chưa có thời gian nào được ghi nhận trong ngày này."
+            title="Chưa có dữ liệu"
+            text="Ngày này chưa ghi nhận thời gian nào."
           />
         ) : (
           <div className="history-task-list">
@@ -164,7 +164,7 @@ export default function HistoryPage({
                   <TaskIcon task={t} small />
                   <div>
                     <strong>
-                      {t.name}
+                      <TaskName task={t} state={state} />
                       {t.completed && <Check size={13} />}
                     </strong>
                     <div className="task-progress">
@@ -222,10 +222,6 @@ export default function HistoryPage({
             ))}
           </div>
         )}
-        <div className="history-bottom">
-          <ShieldCheck size={15} />
-          <span>Ghi nhận thực tế, lưu an toàn trên máy của bạn.</span>
-        </div>
       </section>
     </div>
   );

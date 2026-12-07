@@ -13,5 +13,6 @@ const bridge: Bridge = {
   restore: () => ipcRenderer.invoke('restore'),
   exportCsv: () => ipcRenderer.invoke('export:csv'),
   petResize: (expanded) => ipcRenderer.invoke('pet:resize', expanded),
+  petDrag: (phase) => ipcRenderer.invoke('pet:drag', phase),
 };
 contextBridge.exposeInMainWorld('pad', bridge);
