@@ -1,0 +1,221 @@
+import { _electron as electron, expect } from '@playwright/test';
+import { mkdtempSync, mkdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { resolve, join } from 'node:path';
+
+const dataDir = mkdtempSync(join(tmpdir(), 'padtracker-e2e-'));
+const output = resolve('test-results');
+mkdirSync(output, { recursive: true });
+const env = { ...process.env, PAD_TEST_DATA: dataDir };
+delete env.ELECTRON_RUN_AS_NODE;
+delete env.PAD_DEV_SERVER_URL;
+let app;
+let assertions = 0;
+const errors = [];
+const check = (condition, description) => {
+  if (!condition) throw new Error(description);
+  assertions++;
+  console.log(`✓ ${description}`);
+};
+async function launch() {
+  const instance = await electron.launch({
+    executablePath: process.env.PAD_TEST_EXECUTABLE || undefined,
+    args: process.env.PAD_TEST_EXECUTABLE ? [] : [resolve('.')],
+    env,
+    timeout: 30000,
+  });
+  instance.on('window', (page) => {
+    page.on('pageerror', (error) => errors.push(error.message));
+  });
+  const page = await instance.firstWindow();
+  await page.waitForSelector('.app-shell', { timeout: 20000 });
+  return { instance, page };
+}
+try {
+  let launched = await launch();
+  app = launched.instance;
+  let page = launched.page;
+  await page.screenshot({ path: join(output, '01-today-empty.png') });
+  check(
+    await page.getByRole('heading', { name: 'Hôm nay', exact: true }).isVisible(),
+    'Today renders in a sandboxed Electron window',
+  );
+  const libName = await page.locator('.library-drag-handle').first().innerText();
+  const source = await page.locator('.library-drag-handle').first().boundingBox();
+  const target = await page.locator('.today-drop').boundingBox();
+  await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(source.x + 20, source.y + 8, { steps: 5 });
+  await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 15 });
+  await page.mouse.up();
+  await expect(page.locator('.daily-row')).toHaveCount(1);
+  check(true, `Drag library task into Today (${libName.split('\n')[0]})`);
+  await page.getByRole('button', { name: 'Thêm Học tiếng Anh vào hôm nay', exact: true }).click();
+  await expect(page.locator('.daily-row')).toHaveCount(2);
+  check(true, 'Add another reusable task without removing it from the library');
+  await page.getByRole('button', { name: 'Thêm công việc', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByPlaceholder('Bạn muốn dành thời gian cho điều gì?').fill('Việc phát sinh');
+  await dialog.getByRole('button', { name: '30 phút', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Thêm công việc', exact: true }).click();
+  await expect(page.locator('.daily-row')).toHaveCount(3);
+  check(true, 'Create a standalone daily task with a custom duration');
+  await page.getByRole('button', { name: 'Bắt đầu Lập trình', exact: true }).click();
+  await expect
+    .poll(() => page.evaluate(async () => (await window.pad.getState()).active?.taskId))
+    .toBeTruthy();
+  await new Promise((resolve) => setTimeout(resolve, 1250));
+  let before = await page.evaluate(() => window.pad.getState());
+  const coding = before.tasks.find((t) => t.name === 'Lập trình');
+  await page.getByRole('button', { name: 'Bắt đầu Học tiếng Anh', exact: true }).click();
+  let state = await page.evaluate(() => window.pad.getState());
+  check(
+    state.active?.taskId !== coding.id &&
+      state.tasks.find((t) => t.id === coding.id).elapsed >= 1000,
+    'Switch task and preserve accumulated actual time',
+  );
+  const pet = app.windows().find((w) => w.url().includes('pet=1'));
+  if (!pet) throw new Error('Pet did not open');
+  await pet.waitForSelector('.desktop-pet');
+  check(
+    await pet.evaluate(
+      () => getComputedStyle(document.documentElement).backgroundColor === 'rgba(0, 0, 0, 0)',
+    ),
+    'Pet background is transparent',
+  );
+  await expect.poll(() => pet.locator('.pet-task-name>span').innerText()).toBe('Học tiếng Anh');
+  await pet.getByRole('button', { name: 'Tạm dừng', exact: true }).click();
+  await expect
+    .poll(() => page.evaluate(async () => (await window.pad.getState()).active))
+    .toBeNull();
+  check(true, 'Pet and main window share one timer in real time');
+  await pet.getByRole('button', { name: 'Mở bảng điều khiển pet', exact: true }).click();
+  await pet.getByRole('button', { name: 'Bắt đầu Lập trình', exact: true }).click();
+  await expect
+    .poll(() => page.evaluate(async () => (await window.pad.getState()).active?.taskId))
+    .toBe(coding.id);
+  check(true, 'Switch back from the expanded pet panel');
+  await page.screenshot({ path: join(output, '02-today-working.png') });
+  await pet.screenshot({ path: join(output, '03-desktop-pet.png'), omitBackground: true });
+  await page.getByRole('button', { name: 'Đóng vào khay hệ thống', exact: true }).click();
+  check(
+    await app.evaluate(
+      ({ BrowserWindow }) =>
+        !BrowserWindow.getAllWindows()
+          .find((w) => !w.webContents.getURL().includes('pet=1'))
+          .isVisible(),
+    ),
+    'Closing main window keeps application and pet running',
+  );
+  await pet.getByRole('button', { name: 'Mở PADTracker', exact: true }).click();
+  await expect
+    .poll(() =>
+      app.evaluate(({ BrowserWindow }) =>
+        BrowserWindow.getAllWindows()
+          .find((w) => !w.webContents.getURL().includes('pet=1'))
+          .isVisible(),
+      ),
+    )
+    .toBe(true);
+  check(true, 'Reopen the main window from the pet');
+  await page.getByRole('button', { name: 'Hoàn thành Lập trình', exact: true }).click();
+  await expect
+    .poll(() => page.evaluate(async () => (await window.pad.getState()).active))
+    .toBeNull();
+  await page
+    .getByRole('navigation')
+    .getByRole('button', { name: 'Kho công việc', exact: true })
+    .click();
+  await page.getByRole('button', { name: 'Tạo công việc', exact: true }).click();
+  await page
+    .getByRole('dialog')
+    .getByPlaceholder('Bạn muốn dành thời gian cho điều gì?')
+    .fill('Dự án cá nhân');
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Thêm công việc', exact: true })
+    .click();
+  await expect(page.locator('.library-card')).toHaveCount(9);
+  check(true, 'Create a reusable library task');
+  await page.getByPlaceholder('Tìm công việc…').fill('Dự án');
+  await expect(page.locator('.library-card')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Xóa tìm kiếm' }).click();
+  check(true, 'Library search filters real tasks');
+  await page.screenshot({ path: join(output, '04-library.png') });
+  await page.getByRole('navigation').getByRole('button', { name: 'Lịch sử', exact: true }).click();
+  await expect(page.locator('.history-task')).toHaveCount(2);
+  await page.locator('.history-task-summary').first().click();
+  await expect(page.locator('.session-list')).toBeVisible();
+  await page.screenshot({ path: join(output, '05-history.png') });
+  check(true, 'History displays recorded sessions and completion');
+  await page.getByRole('navigation').getByRole('button', { name: 'Thống kê', exact: true }).click();
+  await expect(page.locator('.stats-table tbody tr')).toHaveCount(2);
+  await page.screenshot({ path: join(output, '06-statistics.png') });
+  check(true, 'Statistics uses actual recorded sessions');
+  await page.getByRole('navigation').getByRole('button', { name: 'Cài đặt', exact: true }).click();
+  await page.getByRole('button', { name: 'Tối', exact: true }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.screenshot({ path: join(output, '07-settings-dark.png') });
+  await page.getByRole('button', { name: 'Sáng', exact: true }).click();
+  await page.screenshot({ path: join(output, '08-settings-light.png') });
+  await app.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows()
+      .find((w) => !w.webContents.getURL().includes('pet=1'))
+      .setSize(1000, 700),
+  );
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          document.querySelector('main').scrollWidth <=
+          document.querySelector('main').clientWidth + 1,
+      ),
+    )
+    .toBe(true);
+  check(true, 'Settings fits the minimum supported desktop window');
+  await page.screenshot({ path: join(output, '09-minimum-window.png') });
+  await page.getByRole('switch', { name: 'Hiện pet trên màn hình' }).click();
+  check(
+    await app.evaluate(
+      ({ BrowserWindow }) =>
+        !BrowserWindow.getAllWindows()
+          .find((w) => w.webContents.getURL().includes('pet=1'))
+          .isVisible(),
+    ),
+    'Settings can hide the independent pet window',
+  );
+  state = await page.evaluate(() => window.pad.getState());
+  const savedTime = state.tasks.reduce((s, t) => s + t.elapsed, 0);
+  check(savedTime > 0, 'Recorded time exists before restart');
+  await app.close();
+  app = null;
+  launched = await launch();
+  app = launched.instance;
+  page = launched.page;
+  state = await page.evaluate(() => window.pad.getState());
+  check(
+    state.tasks.reduce((s, t) => s + t.elapsed, 0) === savedTime &&
+      state.active === null &&
+      !state.settings.petVisible &&
+      state.library.length === 9,
+    'Restart retains tasks, sessions, settings and excludes offline time',
+  );
+  check(errors.length === 0, `No renderer exceptions (${errors.join('; ')})`);
+  console.log(`\n${assertions} end-to-end checks passed. Screenshots: ${output}`);
+} catch (error) {
+  if (app)
+    await app
+      .windows()
+      .find((w) => !w.url().includes('pet=1'))
+      ?.screenshot({ path: join(output, 'failure.png') })
+      .catch(() => {});
+  console.error(error);
+  process.exitCode = 1;
+} finally {
+  if (app) await app.close();
+  try {
+    rmSync(dataDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  } catch {
+    console.log(`Temporary test data: ${dataDir}`);
+  }
+}

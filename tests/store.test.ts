@@ -1,0 +1,258 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { mkdtempSync, rmSync, readFileSync, readdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { TrackerStore } from '../electron/store';
+import { dateKey, elapsed, type Snapshot } from '../shared/model';
+import { rangeFor, statistics } from '../shared/stats';
+
+let dir: string;
+let store: TrackerStore;
+let time: number;
+const task = { name: 'Kiểm thử', icon: '💻', color: '#4d9993', duration: 1 };
+function add() {
+  store.execute({ type: 'daily.add', task });
+  return store.snapshot().tasks.at(-1)!.id;
+}
+function advance(ms: number) {
+  while (ms > 0) {
+    const step = Math.min(ms, 5000);
+    time += step;
+    store.tick();
+    ms -= step;
+  }
+}
+beforeEach(async () => {
+  dir = mkdtempSync(join(tmpdir(), 'padtracker-unit-'));
+  time = new Date(2026, 11, 7, 10).getTime();
+  store = await TrackerStore.open(join(dir, 'test.sqlite'), undefined, () => time);
+});
+afterEach(() => {
+  store.close();
+  rmSync(dir, { recursive: true, force: true });
+});
+describe('actual-time timer', () => {
+  it('accumulates several sessions and never includes paused time', () => {
+    const id = add();
+    store.execute({ type: 'timer.start', id });
+    advance(30000);
+    store.pause();
+    advance(600000);
+    store.execute({ type: 'timer.start', id });
+    advance(45000);
+    store.pause();
+    const state = store.snapshot();
+    expect(state.tasks[0].elapsed).toBe(75000);
+    expect(state.tasks[0].sessionCount).toBe(2);
+    expect(state.active).toBeNull();
+    expect(state.currentTaskId).toBe(id);
+  });
+  it('switches atomically and makes starting the same task idempotent', () => {
+    const a = add();
+    const b = add();
+    store.execute({ type: 'timer.start', id: a });
+    advance(7000);
+    store.execute({ type: 'timer.start', id: a });
+    advance(3000);
+    store.execute({ type: 'timer.start', id: b });
+    advance(11000);
+    store.pause();
+    const state = store.snapshot();
+    expect(state.tasks.find((t) => t.id === a)?.elapsed).toBe(10000);
+    expect(state.tasks.find((t) => t.id === b)?.elapsed).toBe(11000);
+    expect(state.sessions).toHaveLength(2);
+  });
+  it('counts actual milliseconds between heartbeats without double counting', () => {
+    const id = add();
+    store.execute({ type: 'timer.start', id });
+    time += 1234;
+    let state = store.snapshot();
+    expect(elapsed(state.tasks[0], state, time)).toBe(1234);
+    store.tick();
+    state = store.snapshot();
+    expect(elapsed(state.tasks[0], state, time)).toBe(1234);
+    time += 766;
+    store.pause();
+    expect(store.snapshot().tasks[0].elapsed).toBe(2000);
+  });
+  it('does not complete automatically at the planned duration', () => {
+    const id = add();
+    store.execute({ type: 'timer.start', id });
+    advance(120000);
+    const state = store.snapshot();
+    expect(state.active?.taskId).toBe(id);
+    expect(state.tasks[0].completed).toBe(false);
+    expect(state.tasks[0].elapsed).toBe(120000);
+    store.execute({ type: 'daily.complete', id, completed: true });
+    expect(store.snapshot().active).toBeNull();
+    expect(() => store.execute({ type: 'timer.start', id })).toThrow();
+  });
+  it('ignores suspend or a long event-loop gap and remains paused on resume', () => {
+    const id = add();
+    store.execute({ type: 'timer.start', id });
+    advance(10000);
+    time += 3600000;
+    store.tick();
+    advance(10000);
+    expect(store.snapshot().tasks[0].elapsed).toBe(10000);
+    expect(store.snapshot().active).toBeNull();
+  });
+  it('never adds offline time after abrupt termination', async () => {
+    const id = add();
+    store.execute({ type: 'timer.start', id });
+    advance(10000);
+    const checkpoint = readFileSync(join(dir, 'test.sqlite'));
+    store.close();
+    // Copy the live heartbeat image rather than the gracefully closed image.
+    const { writeFileSync } = await import('node:fs');
+    writeFileSync(join(dir, 'test.sqlite'), checkpoint);
+    time += 86400000;
+    store = await TrackerStore.open(join(dir, 'test.sqlite'), undefined, () => time);
+    expect(store.snapshot().active).toBeNull();
+    expect(store.snapshot().tasks[0].elapsed).toBe(10000);
+  });
+  it('pauses safely after a backward system-clock change', () => {
+    const id = add();
+    store.execute({ type: 'timer.start', id });
+    advance(10000);
+    time -= 60000;
+    store.tick();
+    expect(store.snapshot().active).toBeNull();
+    expect(store.snapshot().tasks[0].elapsed).toBe(10000);
+  });
+  it('splits a live session across local midnight without loss or overlap', () => {
+    time = new Date(2026, 11, 7, 23, 59, 55).getTime();
+    store.tick();
+    const id = add();
+    store.execute({ type: 'timer.start', id });
+    advance(15000);
+    store.pause();
+    const state = store.snapshot();
+    expect(state.tasks).toHaveLength(2);
+    expect(state.tasks.map((t) => t.date)).toEqual(['2026-12-07', '2026-12-08']);
+    expect(state.tasks.map((t) => t.elapsed)).toEqual([5000, 10000]);
+    expect(state.sessions[0].endedAt).toBe(state.sessions[1].startedAt);
+  });
+});
+describe('storage and tasks', () => {
+  it('keeps daily snapshots and history when a library task is edited or deleted', () => {
+    const lib = store.snapshot().library[0];
+    store.execute({ type: 'daily.add', libraryId: lib.id });
+    const id = store.snapshot().tasks[0].id;
+    store.execute({ type: 'timer.start', id });
+    advance(10000);
+    store.pause();
+    store.execute({ type: 'library.save', id: lib.id, task: { ...task, name: 'Đổi tên' } });
+    store.execute({ type: 'library.delete', id: lib.id });
+    store.execute({ type: 'daily.remove', id });
+    const state = store.snapshot();
+    expect(state.tasks[0].name).toBe(lib.name);
+    expect(state.tasks[0].elapsed).toBe(10000);
+    expect(state.tasks[0].removed).toBe(true);
+    expect(statistics(state, { start: state.today, end: state.today }, time).total).toBe(10000);
+  });
+  it('supports a standalone daily task, reordering and different planned durations', () => {
+    const a = add();
+    const b = add();
+    store.execute({ type: 'daily.reorder', ids: [b, a] });
+    store.execute({ type: 'daily.edit', id: b, task: { ...task, duration: 120 } });
+    const state = store.snapshot();
+    expect(state.tasks[0].id).toBe(b);
+    expect(state.tasks[0].duration).toBe(120);
+    expect(state.tasks[0].libraryId).toBeNull();
+    expect(state.library).toHaveLength(8);
+  });
+  it('prevents duplicate daily copies of a library task and validates input', () => {
+    const id = store.snapshot().library[0].id;
+    store.execute({ type: 'daily.add', libraryId: id });
+    expect(() => store.execute({ type: 'daily.add', libraryId: id })).toThrow();
+    expect(() => store.execute({ type: 'daily.add', task: { ...task, duration: -1 } })).toThrow();
+    expect(() => store.execute({ type: 'daily.add', task: { ...task, name: ' ' } })).toThrow();
+    expect(store.snapshot().tasks).toHaveLength(1);
+  });
+  it('persists settings and real sessions through a restart', async () => {
+    const id = add();
+    store.execute({ type: 'settings', settings: { theme: 'dark', petVisible: false, petX: 25 } });
+    store.execute({ type: 'timer.start', id });
+    advance(6500);
+    store.close();
+    store = await TrackerStore.open(join(dir, 'test.sqlite'), undefined, () => time);
+    expect(store.snapshot().settings.theme).toBe('dark');
+    expect(store.snapshot().settings.petVisible).toBe(false);
+    expect(store.snapshot().settings.petX).toBe(25);
+    expect(store.snapshot().tasks[0].elapsed).toBe(6500);
+    expect(store.snapshot().active).toBeNull();
+  });
+  it('restores a SQLite backup and retains a separate pre-restore copy', () => {
+    const id = add();
+    store.execute({ type: 'timer.start', id });
+    advance(7500);
+    const backup = store.backup();
+    add();
+    store.restore(backup);
+    expect(store.snapshot().tasks).toHaveLength(1);
+    expect(store.snapshot().tasks[0].elapsed).toBe(7500);
+    expect(readdirSync(dir).some((f) => f.includes('before-restore'))).toBe(true);
+    expect(store.snapshot().active).toBeNull();
+  });
+  it('rejects a corrupt backup without changing existing data', () => {
+    add();
+    expect(() => store.restore(new Uint8Array([1, 2, 3]))).toThrow();
+    expect(store.snapshot().tasks).toHaveLength(1);
+  });
+});
+describe('statistics', () => {
+  it('calculates totals, session counts, task filters and empty ranges from actual sessions', () => {
+    const lib = store.snapshot().library[0];
+    store.execute({ type: 'daily.add', libraryId: lib.id });
+    const a = store.snapshot().tasks[0].id;
+    const b = add();
+    store.execute({ type: 'timer.start', id: a });
+    advance(30000);
+    store.execute({ type: 'timer.start', id: b });
+    advance(10000);
+    store.pause();
+    const state = store.snapshot();
+    const range = { start: state.today, end: state.today };
+    const stats = statistics(state, range, time);
+    expect(stats.total).toBe(40000);
+    expect(stats.sessionCount).toBe(2);
+    expect(stats.groups.map((g) => g.value)).toEqual([30000, 10000]);
+    expect(stats.bars[0].value).toBe(40000);
+    expect(statistics(state, range, time, lib.id).total).toBe(30000);
+    expect(statistics(state, { start: '2026-12-01', end: '2026-12-06' }, time).total).toBe(0);
+  });
+  it('uses Monday-based weeks and calendar months', () => {
+    const state = store.snapshot();
+    expect(rangeFor('week', '2026-12-09', state)).toEqual({
+      start: '2026-12-07',
+      end: '2026-12-13',
+    });
+    expect(rangeFor('month', '2026-12-09', state)).toEqual({
+      start: '2026-12-01',
+      end: '2026-12-31',
+    });
+    expect(dateKey(new Date(2026, 0, 1, 0, 1))).toBe('2026-01-01');
+  });
+  it('counts a just-started active session only once', () => {
+    const id = add();
+    store.execute({ type: 'timer.start', id });
+    time += 2000;
+    let state = store.snapshot();
+    expect(statistics(state, { start: state.today, end: state.today }, time).sessionCount).toBe(1);
+    store.tick();
+    time += 1000;
+    state = store.snapshot();
+    expect(statistics(state, { start: state.today, end: state.today }, time).sessionCount).toBe(1);
+  });
+  it('counts a resumed session even if it starts at the exact previous end timestamp', () => {
+    const id = add();
+    store.execute({ type: 'timer.start', id });
+    advance(5000);
+    store.pause();
+    store.execute({ type: 'timer.start', id });
+    time += 1000;
+    const state = store.snapshot();
+    expect(statistics(state, { start: state.today, end: state.today }, time).sessionCount).toBe(2);
+  });
+});

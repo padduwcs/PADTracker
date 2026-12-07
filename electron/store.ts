@@ -1,0 +1,389 @@
+import initSqlJs, { type Database, type SqlJsStatic } from 'sql.js';
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+  renameSync,
+  copyFileSync,
+} from 'node:fs';
+import { dirname } from 'node:path';
+import { randomUUID } from 'node:crypto';
+import {
+  defaultSettings,
+  dateKey,
+  type Command,
+  type DailyTask,
+  type LibraryTask,
+  type Session,
+  type Settings,
+  type Snapshot,
+  type TaskInput,
+} from '../shared/model';
+
+const examples: TaskInput[] = [
+  { name: 'Lập trình', icon: '💻', color: '#4d9993', duration: 120 },
+  { name: 'Học tiếng Anh', icon: '📖', color: '#ee946c', duration: 60 },
+  { name: 'Đọc sách', icon: '📙', color: '#eab779', duration: 60 },
+  { name: 'Tập thể dục', icon: '🏋️', color: '#7da8ae', duration: 30 },
+  { name: 'Thiền', icon: '🪷', color: '#da969a', duration: 15 },
+  { name: 'Vẽ', icon: '🎨', color: '#d3a170', duration: 60 },
+  { name: 'Nghe nhạc', icon: '🎵', color: '#9297c9', duration: 30 },
+  { name: 'Nghỉ ngơi', icon: '☕', color: '#b69a87', duration: 15 },
+];
+function input(task: TaskInput): TaskInput {
+  if (!task || typeof task.name !== 'string' || !task.name.trim() || task.name.length > 100)
+    throw new Error('Tên công việc cần có từ 1 đến 100 ký tự.');
+  if (typeof task.icon !== 'string' || !task.icon || task.icon.length > 20)
+    throw new Error('Biểu tượng không hợp lệ.');
+  if (!/^#[0-9a-f]{6}$/i.test(task.color)) throw new Error('Màu không hợp lệ.');
+  if (!Number.isInteger(task.duration) || task.duration < 0 || task.duration > 10080)
+    throw new Error('Thời lượng phải từ 0 đến 10.080 phút.');
+  return { ...task, name: task.name.trim() };
+}
+
+export class TrackerStore {
+  private db: Database;
+  private active: { taskId: string; sessionId: string; since: number } | null = null;
+  private lastTick: number;
+  private lastDay: string;
+  private sql: SqlJsStatic;
+  private constructor(
+    sql: SqlJsStatic,
+    public readonly path: string,
+    private now: () => number,
+  ) {
+    this.sql = sql;
+    this.db = existsSync(path) ? new sql.Database(readFileSync(path)) : new sql.Database();
+    this.lastTick = now();
+    this.lastDay = dateKey(now());
+    this.db.run('PRAGMA foreign_keys = ON');
+    this.db
+      .run(`CREATE TABLE IF NOT EXISTS library (id TEXT PRIMARY KEY, name TEXT NOT NULL, icon TEXT NOT NULL, color TEXT NOT NULL, duration INTEGER NOT NULL, archived INTEGER NOT NULL DEFAULT 0, createdAt INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS daily (id TEXT PRIMARY KEY, libraryId TEXT, date TEXT NOT NULL, name TEXT NOT NULL, icon TEXT NOT NULL, color TEXT NOT NULL, duration INTEGER NOT NULL, position INTEGER NOT NULL, completed INTEGER NOT NULL DEFAULT 0, removed INTEGER NOT NULL DEFAULT 0);
+      CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY, taskId TEXT NOT NULL REFERENCES daily(id), startedAt INTEGER NOT NULL, endedAt INTEGER NOT NULL CHECK(endedAt >= startedAt));
+      CREATE TABLE IF NOT EXISTS settings (id INTEGER PRIMARY KEY CHECK(id=1), json TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+      CREATE INDEX IF NOT EXISTS idx_daily_date ON daily(date);
+      CREATE INDEX IF NOT EXISTS idx_sessions_task ON sessions(taskId);`);
+    const version = this.rows('SELECT value FROM metadata WHERE key=?', ['schema'])[0];
+    if (version && version.value !== '1') throw new Error('Phiên bản dữ liệu không được hỗ trợ.');
+    if (!version) {
+      this.db.run("INSERT INTO metadata VALUES ('schema','1')");
+      this.db.run('INSERT INTO settings VALUES (1,?)', [JSON.stringify(defaultSettings)]);
+      for (const task of examples) this.saveLibrary(task);
+    }
+    this.persist();
+  }
+  static async open(path: string, wasmPath?: string, now = Date.now): Promise<TrackerStore> {
+    const sql = await initSqlJs(wasmPath ? { locateFile: () => wasmPath } : undefined);
+    return new TrackerStore(sql, path, now);
+  }
+  private rows(query: string, args: (string | number | null)[] = []): Record<string, any>[] {
+    const statement = this.db.prepare(query);
+    try {
+      statement.bind(args);
+      const rows = [];
+      while (statement.step()) rows.push(statement.getAsObject());
+      return rows;
+    } finally {
+      statement.free();
+    }
+  }
+  private persist() {
+    mkdirSync(dirname(this.path), { recursive: true });
+    const bytes = this.db.export();
+    const temp = this.path + '.tmp';
+    writeFileSync(temp, bytes, { flush: true });
+    if (existsSync(this.path)) copyFileSync(this.path, this.path + '.bak');
+    renameSync(temp, this.path);
+  }
+  private transaction(fn: () => void) {
+    this.db.run('BEGIN IMMEDIATE');
+    const previous = this.active ? { ...this.active } : null;
+    try {
+      fn();
+      this.db.run('COMMIT');
+    } catch (err) {
+      this.db.run('ROLLBACK');
+      this.active = previous;
+      throw err;
+    }
+    this.persist();
+  }
+  private saveLibrary(task: TaskInput, id: string = randomUUID()): string {
+    const t = input(task);
+    this.db.run(
+      `INSERT INTO library (id,name,icon,color,duration,createdAt) VALUES (?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,icon=excluded.icon,color=excluded.color,duration=excluded.duration`,
+      [id, t.name, t.icon, t.color, t.duration, this.now()],
+    );
+    return id;
+  }
+  private task(id: string): DailyTask {
+    const t = this.rows('SELECT * FROM daily WHERE id=?', [id])[0];
+    if (!t || t.removed) throw new Error('Không tìm thấy công việc.');
+    return t as DailyTask;
+  }
+  private addDaily(
+    task: TaskInput,
+    libraryId: string | null = null,
+    date = dateKey(this.now()),
+  ): string {
+    const t = input(task);
+    const id = randomUUID();
+    const position = Number(
+      this.rows('SELECT COALESCE(MAX(position),-1)+1 AS position FROM daily WHERE date=?', [
+        date,
+      ])[0].position,
+    );
+    this.db.run(
+      'INSERT INTO daily (id,libraryId,date,name,icon,color,duration,position) VALUES (?,?,?,?,?,?,?,?)',
+      [id, libraryId, date, t.name, t.icon, t.color, t.duration, position],
+    );
+    return id;
+  }
+  private begin(id: string, at: number) {
+    const sessionId = randomUUID();
+    this.db.run('INSERT INTO sessions VALUES (?,?,?,?)', [sessionId, id, at, at]);
+    this.active = { taskId: id, sessionId, since: at };
+    this.db.run(
+      "INSERT INTO metadata (key,value) VALUES ('focus',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+      [id],
+    );
+  }
+  /** Account actual wall-clock intervals; split a session at local midnight. */
+  private account(at: number) {
+    if (!this.active || at <= this.active.since) return;
+    let task = this.task(this.active.taskId);
+    while (this.active && dateKey(this.active.since) !== dateKey(at)) {
+      const midnight = new Date(this.active.since);
+      midnight.setHours(24, 0, 0, 0);
+      const boundary = midnight.getTime();
+      this.db.run('UPDATE sessions SET endedAt=? WHERE id=?', [boundary, this.active.sessionId]);
+      const nextDate = dateKey(boundary);
+      const existing = task.libraryId
+        ? this.rows(
+            'SELECT * FROM daily WHERE date=? AND libraryId=? AND removed=0 AND completed=0 ORDER BY position LIMIT 1',
+            [nextDate, task.libraryId],
+          )[0]
+        : null;
+      const id = existing?.id || this.addDaily(task, task.libraryId, nextDate);
+      this.begin(id, boundary);
+      task = this.task(id);
+    }
+    if (this.active) {
+      this.db.run('UPDATE sessions SET endedAt=? WHERE id=?', [at, this.active.sessionId]);
+      this.active.since = at;
+    }
+  }
+  tick(): boolean {
+    const at = this.now();
+    const gap = at - this.lastTick;
+    this.lastTick = at;
+    const dayChanged = this.lastDay !== dateKey(at);
+    this.lastDay = dateKey(at);
+    if (!this.active) return dayChanged;
+    // A missed heartbeat means suspend, a clock jump or a blocked process: never count the gap.
+    if (gap > 20000 || gap < 0) {
+      this.active = null;
+      this.persist();
+      return true;
+    }
+    this.transaction(() => this.account(at));
+    return true;
+  }
+  pause() {
+    const at = this.now();
+    this.transaction(() => {
+      if (at - this.lastTick <= 20000 && at >= this.lastTick) this.account(at);
+      this.active = null;
+    });
+    this.lastTick = at;
+  }
+  execute(command: Command): Snapshot {
+    const at = this.now();
+    if (at - this.lastTick > 20000 || at < this.lastTick) this.active = null;
+    this.lastTick = at;
+    this.transaction(() => {
+      this.account(at);
+      switch (command.type) {
+        case 'library.save':
+          this.saveLibrary(command.task, command.id);
+          break;
+        case 'library.archive':
+          this.db.run('UPDATE library SET archived=? WHERE id=?', [
+            command.archived ? 1 : 0,
+            command.id,
+          ]);
+          break;
+        case 'library.delete':
+          this.db.run('DELETE FROM library WHERE id=?', [command.id]);
+          break;
+        case 'daily.add': {
+          if (command.libraryId) {
+            const lib = this.rows('SELECT * FROM library WHERE id=? AND archived=0', [
+              command.libraryId,
+            ])[0];
+            if (!lib) throw new Error('Công việc không còn trong kho.');
+            if (
+              this.rows('SELECT id FROM daily WHERE libraryId=? AND date=? AND removed=0', [
+                command.libraryId,
+                dateKey(at),
+              ]).length
+            )
+              throw new Error('Công việc đã có trong hôm nay.');
+            this.addDaily(lib as TaskInput, command.libraryId);
+          } else if (command.task) this.addDaily(command.task);
+          else throw new Error('Thiếu thông tin công việc.');
+          break;
+        }
+        case 'daily.edit': {
+          this.task(command.id);
+          const t = input(command.task);
+          this.db.run('UPDATE daily SET name=?,icon=?,color=?,duration=? WHERE id=?', [
+            t.name,
+            t.icon,
+            t.color,
+            t.duration,
+            command.id,
+          ]);
+          break;
+        }
+        case 'daily.remove':
+          this.task(command.id);
+          if (this.active?.taskId === command.id) this.active = null;
+          this.db.run('UPDATE daily SET removed=1 WHERE id=?', [command.id]);
+          break;
+        case 'daily.complete':
+          this.task(command.id);
+          if (command.completed && this.active?.taskId === command.id) this.active = null;
+          this.db.run('UPDATE daily SET completed=? WHERE id=?', [
+            command.completed ? 1 : 0,
+            command.id,
+          ]);
+          break;
+        case 'daily.reorder': {
+          if (!Array.isArray(command.ids) || new Set(command.ids).size !== command.ids.length)
+            throw new Error('Thứ tự không hợp lệ.');
+          command.ids.forEach((id, pos) => {
+            if (this.task(id).date !== dateKey(at))
+              throw new Error('Chỉ sắp xếp công việc hôm nay.');
+            this.db.run('UPDATE daily SET position=? WHERE id=?', [pos, id]);
+          });
+          break;
+        }
+        case 'timer.start': {
+          const t = this.task(command.id);
+          if (t.date !== dateKey(at) || t.completed)
+            throw new Error('Hãy chọn công việc chưa hoàn thành của hôm nay.');
+          if (this.active?.taskId !== command.id) this.begin(command.id, at);
+          break;
+        }
+        case 'timer.pause':
+          this.active = null;
+          break;
+        case 'settings': {
+          const current = this.settings();
+          const s = command.settings;
+          for (const key of ['autoStart', 'petVisible', 'alwaysOnTop'] as const)
+            if (s[key] !== undefined && typeof s[key] !== 'boolean')
+              throw new Error('Cài đặt không hợp lệ.');
+          if (s.theme !== undefined && !['light', 'dark'].includes(s.theme))
+            throw new Error('Giao diện không hợp lệ.');
+          for (const key of ['petX', 'petY'] as const)
+            if (
+              s[key] !== undefined &&
+              s[key] !== null &&
+              (!Number.isFinite(s[key]) || Math.abs(s[key]!) > 100000)
+            )
+              throw new Error('Vị trí không hợp lệ.');
+          const next: Settings = { ...current };
+          for (const key of Object.keys(current) as (keyof Settings)[])
+            if (s[key] !== undefined) (next as any)[key] = s[key];
+          this.db.run('UPDATE settings SET json=? WHERE id=1', [JSON.stringify(next)]);
+          break;
+        }
+        case 'pet.reset': {
+          const s = this.settings();
+          s.petX = null;
+          s.petY = null;
+          this.db.run('UPDATE settings SET json=? WHERE id=1', [JSON.stringify(s)]);
+          break;
+        }
+        default:
+          throw new Error('Thao tác không được hỗ trợ.');
+      }
+    });
+    return this.snapshot();
+  }
+  settings(): Settings {
+    return {
+      ...defaultSettings,
+      ...JSON.parse(this.rows('SELECT json FROM settings WHERE id=1')[0].json),
+    };
+  }
+  snapshot(): Snapshot {
+    return {
+      library: this.rows('SELECT * FROM library ORDER BY createdAt,rowid').map((t) => ({
+        ...t,
+        archived: !!t.archived,
+      })) as LibraryTask[],
+      tasks: this.rows(
+        `SELECT d.*, COALESCE(SUM(s.endedAt-s.startedAt),0) AS elapsed, COUNT(CASE WHEN s.endedAt>s.startedAt THEN 1 END) AS sessionCount FROM daily d LEFT JOIN sessions s ON s.taskId=d.id GROUP BY d.id ORDER BY d.date,d.position`,
+      ).map((t) => ({ ...t, completed: !!t.completed, removed: !!t.removed })) as DailyTask[],
+      sessions: this.rows('SELECT * FROM sessions ORDER BY startedAt') as Session[],
+      settings: this.settings(),
+      active: this.active ? { ...this.active } : null,
+      currentTaskId: this.rows("SELECT value FROM metadata WHERE key='focus'")[0]?.value || null,
+      today: dateKey(this.now()),
+      dataPath: this.path,
+    };
+  }
+  backup(): Uint8Array {
+    this.pause();
+    return this.db.export();
+  }
+  restore(bytes: Uint8Array) {
+    const candidate = new this.sql.Database(bytes);
+    try {
+      const integrity = candidate.exec('PRAGMA integrity_check');
+      if (integrity[0]?.values[0]?.[0] !== 'ok') throw new Error('Tệp sao lưu bị hỏng.');
+      if (
+        candidate.exec("SELECT value FROM metadata WHERE key='schema'")[0]?.values[0]?.[0] !== '1'
+      )
+        throw new Error('Tệp sao lưu không tương thích.');
+      candidate.exec('SELECT id,name,icon,color,duration,archived,createdAt FROM library');
+      candidate.exec(
+        'SELECT id,libraryId,date,name,icon,color,duration,position,completed,removed FROM daily',
+      );
+      candidate.exec('SELECT id,taskId,startedAt,endedAt FROM sessions');
+      const settings = candidate.exec('SELECT json FROM settings WHERE id=1')[0]?.values[0]?.[0];
+      if (typeof settings !== 'string') throw new Error('Tệp sao lưu thiếu cài đặt.');
+      JSON.parse(settings);
+      if (candidate.exec('PRAGMA foreign_key_check').length)
+        throw new Error('Dữ liệu phiên không hợp lệ.');
+    } catch (e) {
+      candidate.close();
+      throw e;
+    }
+    this.pause();
+    writeFileSync(`${this.path}.before-restore-${Date.now()}.sqlite`, this.db.export(), {
+      flush: true,
+    });
+    const previous = this.db;
+    this.db = candidate;
+    this.active = null;
+    try {
+      this.persist();
+      previous.close();
+    } catch (e) {
+      this.db = previous;
+      candidate.close();
+      throw e;
+    }
+  }
+  close() {
+    this.pause();
+    this.db.close();
+  }
+}
