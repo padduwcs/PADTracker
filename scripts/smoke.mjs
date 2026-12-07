@@ -27,9 +27,29 @@ async function launch() {
   instance.on('window', (page) => {
     page.on('pageerror', (error) => errors.push(error.message));
   });
-  const page = await instance.firstWindow();
-  await page.waitForSelector('.app-shell', { timeout: 20000 });
-  return { instance, page };
+  try {
+    await instance.firstWindow();
+    let page;
+    await expect
+      .poll(
+        () => {
+          page = instance
+            .windows()
+            .find(
+              (w) => !w.url().includes('pet=1') && /^(file:|http:\/\/127\.0\.0\.1:)/.test(w.url()),
+            );
+          return !!page;
+        },
+        { timeout: 20000 },
+      )
+      .toBe(true);
+    page.setDefaultTimeout(10000);
+    await page.waitForSelector('.app-shell', { timeout: 20000 });
+    return { instance, page };
+  } catch (error) {
+    await instance.close();
+    throw error;
+  }
 }
 try {
   let launched = await launch();
@@ -48,19 +68,40 @@ try {
   await page.mouse.move(source.x + 20, source.y + 8, { steps: 5 });
   await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 15 });
   await page.mouse.up();
-  await expect(page.locator('.daily-row')).toHaveCount(1);
+  await expect
+    .poll(() => page.evaluate(async () => (await window.pad.getState()).tasks.length))
+    .toBe(1);
   check(true, `Drag library task into Today (${libName.split('\n')[0]})`);
+  await page.getByRole('button', { name: 'Thêm Học tiếng Anh vào hôm nay', exact: true }).hover();
   await page.getByRole('button', { name: 'Thêm Học tiếng Anh vào hôm nay', exact: true }).click();
-  await expect(page.locator('.daily-row')).toHaveCount(2);
+  await expect
+    .poll(() => page.evaluate(async () => (await window.pad.getState()).tasks.length))
+    .toBe(2);
   check(true, 'Add another reusable task without removing it from the library');
-  await page.getByRole('button', { name: 'Thêm công việc', exact: true }).click();
+  await page.locator('.focus-menu > .icon-button').hover();
+  await page.locator('.focus-menu > .icon-button').click();
+  await page.getByRole('menuitem', { name: 'Chỉnh sửa', exact: true }).click();
+  await page.getByRole('dialog').locator('#duration-input').fill('90');
+  await page.getByRole('dialog').getByRole('button', { name: 'Lưu thay đổi', exact: true }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        async () =>
+          (await window.pad.getState()).tasks.find((t) => t.name === 'Lập trình').duration,
+      ),
+    )
+    .toBe(90);
+  check(true, 'Current task remains editable from its compact focus-card menu');
+  await page.locator('.header-add').click();
   const dialog = page.getByRole('dialog');
   await dialog.getByPlaceholder('Bạn muốn dành thời gian cho điều gì?').fill('Việc phát sinh');
   await dialog.getByRole('button', { name: '30 phút', exact: true }).click();
   await dialog.getByRole('button', { name: 'Thêm công việc', exact: true }).click();
-  await expect(page.locator('.daily-row')).toHaveCount(3);
+  await expect
+    .poll(() => page.evaluate(async () => (await window.pad.getState()).tasks.length))
+    .toBe(3);
   check(true, 'Create a standalone daily task with a custom duration');
-  await page.getByRole('button', { name: 'Bắt đầu Lập trình', exact: true }).click();
+  await page.getByRole('button', { name: 'Bắt đầu', exact: true }).click();
   await expect
     .poll(() => page.evaluate(async () => (await window.pad.getState()).active?.taskId))
     .toBeTruthy();
@@ -95,6 +136,8 @@ try {
     .poll(() => page.evaluate(async () => (await window.pad.getState()).active?.taskId))
     .toBe(coding.id);
   check(true, 'Switch back from the expanded pet panel');
+  await page.locator('.toast .icon-button').click();
+  await page.mouse.move(450, 30);
   await page.screenshot({ path: join(output, '02-today-working.png') });
   await pet.screenshot({ path: join(output, '03-desktop-pet.png'), omitBackground: true });
   await page.getByRole('button', { name: 'Đóng vào khay hệ thống', exact: true }).click();
@@ -118,7 +161,7 @@ try {
     )
     .toBe(true);
   check(true, 'Reopen the main window from the pet');
-  await page.getByRole('button', { name: 'Hoàn thành Lập trình', exact: true }).click();
+  await page.getByRole('button', { name: 'Hoàn thành công việc hiện tại', exact: true }).click();
   await expect
     .poll(() => page.evaluate(async () => (await window.pad.getState()).active))
     .toBeNull();
@@ -126,6 +169,9 @@ try {
     .getByRole('navigation')
     .getByRole('button', { name: 'Kho công việc', exact: true })
     .click();
+  await expect(page.locator('.library-card')).toHaveCount(8);
+  await page.mouse.move(450, 30);
+  await page.screenshot({ path: join(output, '04-library.png') });
   await page.getByRole('button', { name: 'Tạo công việc', exact: true }).click();
   await page
     .getByRole('dialog')
@@ -141,23 +187,42 @@ try {
   await expect(page.locator('.library-card')).toHaveCount(1);
   await page.getByRole('button', { name: 'Xóa tìm kiếm' }).click();
   check(true, 'Library search filters real tasks');
-  await page.screenshot({ path: join(output, '04-library.png') });
+  await page.locator('.toast .icon-button').click();
   await page.getByRole('navigation').getByRole('button', { name: 'Lịch sử', exact: true }).click();
   await expect(page.locator('.history-task')).toHaveCount(2);
   await page.locator('.history-task-summary').first().click();
   await expect(page.locator('.session-list')).toBeVisible();
+  await page.locator('.history-task-summary').first().click();
+  await page.mouse.move(450, 30);
   await page.screenshot({ path: join(output, '05-history.png') });
   check(true, 'History displays recorded sessions and completion');
   await page.getByRole('navigation').getByRole('button', { name: 'Thống kê', exact: true }).click();
   await expect(page.locator('.stats-table tbody tr')).toHaveCount(2);
   await page.screenshot({ path: join(output, '06-statistics.png') });
   check(true, 'Statistics uses actual recorded sessions');
+  await page.locator('.stats-options summary').click();
+  await page.getByLabel('Lọc thống kê theo công việc').selectOption(coding.libraryId);
+  await expect(page.locator('.stats-table tbody tr')).toHaveCount(1);
+  await page.locator('.stats-options input[type=checkbox]').check();
+  await expect(page.getByLabel('Ngày bắt đầu')).toBeVisible();
+  await page.locator('.stats-options input[type=checkbox]').uncheck();
+  await page.getByLabel('Lọc thống kê theo công việc').selectOption('');
+  await page.locator('.stats-options summary').click();
+  await page.locator('.stats-table summary').click();
+  await expect(page.locator('.stats-table table')).toBeVisible();
+  await page.locator('.stats-table summary').click();
+  check(true, 'Expanded statistics retains task filters, custom ranges and session details');
   await page.getByRole('navigation').getByRole('button', { name: 'Cài đặt', exact: true }).click();
   await page.getByRole('button', { name: 'Tối', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.screenshot({ path: join(output, '07-settings-dark.png') });
   await page.getByRole('button', { name: 'Sáng', exact: true }).click();
   await page.screenshot({ path: join(output, '08-settings-light.png') });
+  await page.locator('.data-details summary').click();
+  await expect(page.getByRole('button', { name: 'Khôi phục', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Xuất CSV', exact: true })).toBeVisible();
+  await page.locator('.data-details summary').click();
+  check(true, 'Compact settings retains restore and CSV export actions');
   await app.evaluate(({ BrowserWindow }) =>
     BrowserWindow.getAllWindows()
       .find((w) => !w.webContents.getURL().includes('pet=1'))
@@ -187,6 +252,22 @@ try {
   state = await page.evaluate(() => window.pad.getState());
   const savedTime = state.tasks.reduce((s, t) => s + t.elapsed, 0);
   check(savedTime > 0, 'Recorded time exists before restart');
+  await page.getByRole('navigation').getByRole('button', { name: 'Hôm nay', exact: true }).click();
+  await page.locator('.focus-menu > .icon-button').hover();
+  await page.locator('.focus-menu > .icon-button').click();
+  await page.getByRole('menuitem', { name: 'Bỏ khỏi hôm nay', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Xác nhận', exact: true }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        async () =>
+          (await window.pad.getState()).tasks.find((t) => t.name === 'Học tiếng Anh').removed,
+      ),
+    )
+    .toBe(true);
+  await page.getByRole('navigation').getByRole('button', { name: 'Lịch sử', exact: true }).click();
+  await expect(page.locator('.history-task')).toHaveCount(2);
+  check(true, 'Removing the focused task preserves its recorded history');
   await app.close();
   app = null;
   launched = await launch();

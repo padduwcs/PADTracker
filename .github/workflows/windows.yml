@@ -1,0 +1,34 @@
+name: Windows build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run build
+      - run: npm test
+      - run: node scripts/smoke.mjs
+      - run: npx electron-builder --win nsis --x64
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: padtracker-windows
+          path: |
+            release/*.exe
+            test-results/*.png
+          if-no-files-found: ignore

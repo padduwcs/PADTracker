@@ -1,16 +1,13 @@
 import { useState } from 'react';
 import {
-  Archive,
   Search,
   X,
   MoreHorizontal,
   Pencil,
   ChartNoAxesColumnIncreasing,
+  Archive,
   Trash2,
-  RotateCcw,
   Check,
-  Plus,
-  Library,
 } from 'lucide-react';
 import { durationText, type Snapshot } from '../../shared/model';
 import type { Editor, Run, Confirm } from '../types';
@@ -41,30 +38,19 @@ export default function LibraryPage({
   );
   return (
     <div className="library-page">
-      <div className="page-toolbar">
-        <div className="segmented">
-          <button className={!archived ? 'active' : ''} onClick={() => setArchived(false)}>
-            Tất cả công việc <span>{state.library.filter((t) => !t.archived).length}</span>
+      <label className="search-box library-search">
+        <Search size={16} />
+        <input
+          placeholder="Tìm công việc…"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        {search && (
+          <button aria-label="Xóa tìm kiếm" onClick={() => setSearch('')}>
+            <X size={14} />
           </button>
-          <button className={archived ? 'active' : ''} onClick={() => setArchived(true)}>
-            <Archive size={14} />
-            Đã lưu trữ
-          </button>
-        </div>
-        <label className="search-box">
-          <Search size={17} />
-          <input
-            placeholder="Tìm công việc…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-          {search && (
-            <button aria-label="Xóa tìm kiếm" onClick={() => setSearch('')}>
-              <X size={14} />
-            </button>
-          )}
-        </label>
-      </div>
+        )}
+      </label>
       <div className="library-grid">
         {items.map((t) => {
           const added = state.tasks.some(
@@ -78,7 +64,7 @@ export default function LibraryPage({
                   aria-label={`Tùy chọn ${t.name}`}
                   onClick={() => setMenu(menu === t.id ? '' : t.id)}
                 >
-                  <MoreHorizontal size={20} />
+                  <MoreHorizontal size={19} />
                 </button>
                 {menu === t.id && (
                   <PopupMenu
@@ -108,8 +94,7 @@ export default function LibraryPage({
                         action: () =>
                           confirm({
                             title: `Xóa “${t.name}”?`,
-                            detail:
-                              'Công việc sẽ được xóa khỏi kho. Các bản sao trong ngày và toàn bộ lịch sử được giữ nguyên.',
+                            detail: 'Các công việc trong ngày và lịch sử vẫn được giữ lại.',
                             action: () => run({ type: 'library.delete', id: t.id }),
                           }),
                       },
@@ -117,52 +102,53 @@ export default function LibraryPage({
                   />
                 )}
               </div>
-              <TaskIcon task={t} />
-              <h3>{t.name}</h3>
-              <p>Mặc định: {t.duration ? durationText(t.duration * 60000) : 'Linh hoạt'}</p>
               <button
-                className={`card-add ${added ? 'is-added' : ''}`}
+                className="card-content"
+                aria-label={
+                  archived
+                    ? `Khôi phục ${t.name}`
+                    : added
+                      ? `${t.name} đã có trong hôm nay`
+                      : `Thêm ${t.name} vào hôm nay`
+                }
+                title={
+                  archived
+                    ? 'Khôi phục vào kho'
+                    : added
+                      ? 'Đã có trong hôm nay'
+                      : 'Thêm vào hôm nay'
+                }
                 disabled={added && !archived}
                 onClick={async () => {
-                  if (archived) {
-                    await run({ type: 'library.archive', id: t.id, archived: false });
-                  } else if (await run({ type: 'daily.add', libraryId: t.id }))
+                  if (archived) await run({ type: 'library.archive', id: t.id, archived: false });
+                  else if (await run({ type: 'daily.add', libraryId: t.id }))
                     notify(`Đã thêm ${t.name} vào hôm nay.`);
                 }}
               >
-                {archived ? (
-                  <RotateCcw size={14} />
-                ) : added ? (
-                  <Check size={14} />
-                ) : (
-                  <Plus size={14} />
-                )}{' '}
-                {archived ? 'Khôi phục' : added ? 'Đã có trong hôm nay' : 'Thêm vào hôm nay'}
+                <TaskIcon task={t} />
+                <h3>{t.name}</h3>
+                <p>Mặc định: {t.duration ? durationText(t.duration * 60000) : 'Linh hoạt'}</p>
               </button>
+              {added && !archived && <Check className="card-added" size={13} />}
             </article>
           );
         })}
-        <button className="new-task-card" onClick={() => edit({ scope: 'library' })}>
-          <div>
-            <Plus size={26} />
-          </div>
-          <strong>Thêm điều bạn muốn làm</strong>
-          <span>Một công việc, nhiều ngày sử dụng</span>
-        </button>
       </div>
       {!items.length && (
-        <p className="small-empty">
+        <div className="small-empty">
           {search
-            ? 'Không tìm thấy công việc phù hợp.'
+            ? 'Không tìm thấy công việc.'
             : archived
-              ? 'Chưa có công việc được lưu trữ.'
-              : 'Kho công việc đang trống. Hãy tạo việc đầu tiên.'}
-        </p>
+              ? 'Chưa có công việc lưu trữ.'
+              : 'Nhấn + để tạo công việc đầu tiên.'}
+        </div>
       )}
-      <div className="library-bottom-note">
-        <Library size={18} />
-        <p>Kho lưu những việc bạn muốn quay lại. Chỉ thêm vào hôm nay khi bạn sẵn sàng.</p>
-      </div>
+      <button className="archive-link" onClick={() => setArchived(!archived)}>
+        <Archive size={13} />
+        {archived
+          ? 'Quay lại kho công việc'
+          : `Đã lưu trữ (${state.library.filter((t) => t.archived).length})`}
+      </button>
     </div>
   );
 }

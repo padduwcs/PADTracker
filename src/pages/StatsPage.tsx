@@ -1,29 +1,9 @@
 import { useState, useEffect, useMemo } from 'react';
-import {
-  ChevronLeft,
-  ChevronRight,
-  Clock3,
-  Library,
-  Target,
-  ChartNoAxesColumnIncreasing,
-  Coffee,
-} from 'lucide-react';
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell,
-  CartesianGrid,
-} from 'recharts';
+import { ChevronLeft, ChevronRight, SlidersHorizontal, ChevronDown } from 'lucide-react';
+import { BarChart, Bar, XAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { dateKey, dayDate, durationText, type Snapshot } from '../../shared/model';
 import { rangeFor, statistics } from '../../shared/stats';
-import { longDate } from '../format';
-import { EmptyState } from '../components/ui';
+import { TaskIcon } from '../components/ui';
 
 export default function StatsPage({
   state,
@@ -38,24 +18,23 @@ export default function StatsPage({
 }) {
   const [period, setPeriod] = useState<'day' | 'week' | 'month' | 'all' | 'custom'>('week');
   const [anchor, setAnchor] = useState(state.today);
-  const [customStart, setCustomStart] = useState(state.today);
-  const [customEnd, setCustomEnd] = useState(state.today);
+  const [start, setStart] = useState(state.today);
+  const [end, setEnd] = useState(state.today);
   const [library, setLibrary] = useState(initialLibrary);
   useEffect(() => {
     clearInitial();
   }, []);
-  const range =
-    period === 'custom' ? { start: customStart, end: customEnd } : rangeFor(period, anchor, state);
+  const range = period === 'custom' ? { start, end } : rangeFor(period, anchor, state);
   const data = useMemo(
     () => statistics(state, range, now, library),
     [state, range.start, range.end, now, library],
   );
-  function move(dir: number) {
+  function move(direction: number) {
     const d = dayDate(anchor);
     if (period === 'month') {
       d.setDate(1);
-      d.setMonth(d.getMonth() + dir);
-    } else d.setDate(d.getDate() + dir * (period === 'week' ? 7 : 1));
+      d.setMonth(d.getMonth() + direction);
+    } else d.setDate(d.getDate() + direction * (period === 'week' ? 7 : 1));
     setAnchor(dateKey(d));
   }
   return (
@@ -68,7 +47,6 @@ export default function StatsPage({
               ['week', 'Tuần'],
               ['month', 'Tháng'],
               ['all', 'Tất cả'],
-              ['custom', 'Tùy chọn'],
             ] as const
           ).map(([key, label]) => (
             <button
@@ -80,238 +58,197 @@ export default function StatsPage({
             </button>
           ))}
         </div>
-        <select
-          aria-label="Lọc thống kê theo công việc"
-          value={library}
-          onChange={(e) => setLibrary(e.target.value)}
-        >
-          <option value="">Tất cả công việc</option>
-          {state.library.map((t) => (
-            <option value={t.id} key={t.id}>
-              {t.name}
-              {t.archived ? ' (lưu trữ)' : ''}
-            </option>
-          ))}
-          <option value="standalone">Công việc riêng trong ngày</option>
-        </select>
       </div>
       <div className="stats-range">
-        {period === 'custom' ? (
-          <>
-            <input
-              aria-label="Ngày bắt đầu"
-              type="date"
-              max={customEnd}
-              value={customStart}
-              onChange={(e) => e.target.value && setCustomStart(e.target.value)}
-            />
-            <span>đến</span>
-            <input
-              aria-label="Ngày kết thúc"
-              type="date"
-              min={customStart}
-              max={state.today}
-              value={customEnd}
-              onChange={(e) => e.target.value && setCustomEnd(e.target.value)}
-            />
-          </>
-        ) : (
-          <>
-            <button
-              className="icon-button"
-              disabled={period === 'all'}
-              aria-label="Khoảng trước"
-              onClick={() => move(-1)}
-            >
-              <ChevronLeft size={17} />
-            </button>
-            <span>
-              {range.start === range.end
-                ? longDate(range.start)
-                : `${dayDate(range.start).toLocaleDateString('vi-VN')} — ${dayDate(range.end).toLocaleDateString('vi-VN')}`}
-            </span>
-            <button
-              className="icon-button"
-              disabled={period === 'all' || range.end >= state.today}
-              aria-label="Khoảng sau"
-              onClick={() => move(1)}
-            >
-              <ChevronRight size={17} />
-            </button>
-          </>
-        )}
-      </div>
-      <div className="stats-summary-grid">
-        <div className="panel stat-summary">
-          <span>
-            <Clock3 size={17} />
-            Tổng thời gian
-          </span>
-          <strong>{durationText(data.total)}</strong>
-          <small>
-            {data.total
-              ? 'Mỗi phút đều là một chút tiến bộ.'
-              : 'Bắt đầu một việc, thời gian sẽ hiện ở đây.'}
-          </small>
-        </div>
-        <div className="panel stat-summary">
-          <span>
-            <Library size={17} />
-            Công việc đã thực hiện
-          </span>
-          <strong>
-            {data.taskCount}
-            <small>công việc</small>
-          </strong>
-          <small>Trong khoảng thời gian đã chọn</small>
-        </div>
-        <div className="panel stat-summary">
-          <span>
-            <Target size={17} />
-            Phiên tập trung
-          </span>
-          <strong>
-            {data.sessionCount}
-            <small>phiên</small>
-          </strong>
-          <small>{data.completed} công việc được đánh dấu hoàn thành</small>
-        </div>
+        <button
+          className="icon-button"
+          disabled={period === 'all' || period === 'custom'}
+          aria-label="Khoảng trước"
+          onClick={() => move(-1)}
+        >
+          <ChevronLeft size={15} />
+        </button>
+        <span>
+          {dayDate(range.start).toLocaleDateString('vi-VN')}
+          {range.start !== range.end && ` — ${dayDate(range.end).toLocaleDateString('vi-VN')}`}
+        </span>
+        <button
+          className="icon-button"
+          aria-label="Khoảng sau"
+          disabled={period === 'all' || period === 'custom' || range.end >= state.today}
+          onClick={() => move(1)}
+        >
+          <ChevronRight size={15} />
+        </button>
       </div>
       <div className="stats-charts">
-        <section className="panel chart-panel">
+        <section className="panel chart-panel total-chart">
           <div className="chart-heading">
-            <h2>Nhịp hoạt động</h2>
-            <span>
-              Thời gian theo {data.bars.length && data.bars[0].date.length === 7 ? 'tháng' : 'ngày'}
-            </span>
+            <h2>Tổng thời gian</h2>
           </div>
-          {data.total ? (
-            <div className="bar-chart">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={data.bars} margin={{ top: 20, right: 8, left: -12, bottom: 2 }}>
-                  <defs>
-                    <linearGradient id="barGradient" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#80b9b1" />
-                      <stop offset="100%" stopColor="#327b78" />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 5" vertical={false} stroke="var(--line)" />
-                  <XAxis
-                    dataKey="label"
-                    tickLine={false}
-                    axisLine={false}
-                    fontSize={11}
-                    tick={{ fill: 'var(--muted)' }}
-                  />
-                  <YAxis
-                    tickLine={false}
-                    axisLine={false}
-                    fontSize={11}
-                    tickFormatter={(v) =>
-                      data.bars.every((b) => b.value < 60000)
-                        ? `${Math.round(v / 1000)}s`
-                        : `${Math.round(v / 60000)}p`
-                    }
-                    tick={{ fill: 'var(--muted)' }}
-                  />
-                  <Tooltip
-                    cursor={{ fill: 'var(--soft)' }}
-                    contentStyle={{
-                      background: 'var(--panel)',
-                      border: '1px solid var(--line)',
-                      borderRadius: 12,
-                      color: 'var(--text)',
-                    }}
-                    formatter={(v) => [durationText(Number(v)), 'Thời gian']}
-                  />
-                  <Bar
-                    dataKey="value"
-                    fill="url(#barGradient)"
-                    radius={[7, 7, 3, 3]}
-                    maxBarSize={45}
-                    isAnimationActive={false}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          ) : (
-            <EmptyState
-              icon={<ChartNoAxesColumnIncreasing size={29} />}
-              title="Nhịp hoạt động của bạn"
-              text="Biểu đồ sẽ xuất hiện khi bạn ghi nhận thời gian."
-            />
-          )}
+          <strong className="stats-total">{durationText(data.total)}</strong>
+          <div className="bar-chart">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={data.bars} margin={{ top: 10, right: 0, left: 0, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="barGradient" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stopColor="#8cc4bd" />
+                    <stop offset="1" stopColor="#347f7a" />
+                  </linearGradient>
+                </defs>
+                <XAxis
+                  dataKey="label"
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fill: 'var(--muted)', fontSize: 10 }}
+                />
+                <Tooltip
+                  cursor={{ fill: 'transparent' }}
+                  contentStyle={{
+                    background: 'var(--panel)',
+                    border: '1px solid var(--line)',
+                    borderRadius: 10,
+                  }}
+                  formatter={(v) => [durationText(Number(v)), 'Thời gian']}
+                />
+                <Bar
+                  dataKey="value"
+                  fill="url(#barGradient)"
+                  radius={[6, 6, 3, 3]}
+                  maxBarSize={38}
+                  isAnimationActive={false}
+                />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+          {!data.total && <p className="chart-no-data">Chưa có thời gian được ghi nhận.</p>}
         </section>
         <section className="panel chart-panel distribution-panel">
           <div className="chart-heading">
             <h2>Phân bổ thời gian</h2>
-            <span>Những điều bạn dành thời gian</span>
           </div>
-          {data.total ? (
-            <div className="distribution-content">
-              <div className="donut-chart">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={data.groups}
-                      dataKey="value"
-                      innerRadius="70%"
-                      outerRadius="93%"
-                      stroke="var(--panel)"
-                      strokeWidth={3}
-                      paddingAngle={2}
-                      isAnimationActive={false}
-                    >
-                      {data.groups.map((g) => (
-                        <Cell key={g.id} fill={g.color} />
-                      ))}
-                    </Pie>
-                    <Tooltip
-                      contentStyle={{
-                        background: 'var(--panel)',
-                        border: '1px solid var(--line)',
-                        borderRadius: 12,
-                      }}
-                      formatter={(v) => durationText(Number(v))}
-                    />
-                  </PieChart>
-                </ResponsiveContainer>
-                <div className="donut-center">
-                  <strong>
-                    {Math.floor(data.total / (data.total < 60000 ? 1000 : 3600000))}
-                    <small>{data.total < 60000 ? 'giây' : 'giờ'}</small>
-                  </strong>
-                  <span>
-                    {data.total < 60000
-                      ? 'đã ghi nhận'
-                      : `${Math.floor(data.total / 60000) % 60} phút`}
-                  </span>
-                </div>
+          <div className="distribution-content">
+            <div className="donut-chart">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <defs>
+                    {data.groups.map((g, i) => (
+                      <linearGradient id={`pie-${i}`} key={g.id} x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0" stopColor={g.color} stopOpacity=".8" />
+                        <stop offset="1" stopColor={g.color} />
+                      </linearGradient>
+                    ))}
+                  </defs>
+                  <Pie
+                    data={data.total ? data.groups : [{ value: 1 }]}
+                    dataKey="value"
+                    innerRadius="69%"
+                    outerRadius="91%"
+                    stroke="var(--panel)"
+                    strokeWidth={1.3}
+                    isAnimationActive={false}
+                  >
+                    {data.total ? (
+                      data.groups.map((g, i) => <Cell key={g.id} fill={`url(#pie-${i})`} />)
+                    ) : (
+                      <Cell fill="var(--track)" />
+                    )}
+                  </Pie>
+                  <Tooltip
+                    contentStyle={{
+                      background: 'var(--panel)',
+                      border: '1px solid var(--line)',
+                      borderRadius: 10,
+                    }}
+                    formatter={(v) => durationText(Number(v))}
+                  />
+                </PieChart>
+              </ResponsiveContainer>
+              <div className="donut-center">
+                <strong>
+                  {data.total < 60000
+                    ? Math.floor(data.total / 1000)
+                    : `${Math.floor(data.total / 3600000)}h`}
+                </strong>
+                <span>
+                  {data.total < 60000 ? 'giây' : `${Math.floor(data.total / 60000) % 60}m`}
+                </span>
               </div>
-              <div className="chart-legend">
-                {data.groups.map((g) => (
+            </div>
+            <div className="chart-legend">
+              {data.groups.length ? (
+                data.groups.map((g) => (
                   <div key={g.id}>
                     <i style={{ background: g.color }} />
                     <span>{g.name}</span>
                     <strong>{Math.round((g.value / data.total) * 100)}%</strong>
                   </div>
-                ))}
-              </div>
+                ))
+              ) : (
+                <span className="legend-empty">Chưa có dữ liệu</span>
+              )}
             </div>
-          ) : (
-            <EmptyState
-              icon={<Coffee size={29} />}
-              title="Thời gian cho những điều bạn thích"
-              text="Chưa có phiên thực hiện trong khoảng này."
-            />
-          )}
+          </div>
         </section>
       </div>
-      <section className="panel stats-table">
-        <div className="chart-heading">
-          <h2>Chi tiết công việc</h2>
-          <span>{data.groups.length} công việc</span>
-        </div>
+      <div className="stats-bottom">
+        <span>
+          {data.sessionCount} phiên · {data.completed} công việc hoàn thành
+        </span>
+        <details className="stats-options">
+          <summary>
+            <SlidersHorizontal size={13} />
+            Bộ lọc
+          </summary>
+          <div>
+            <select
+              aria-label="Lọc thống kê theo công việc"
+              value={library}
+              onChange={(e) => setLibrary(e.target.value)}
+            >
+              <option value="">Tất cả công việc</option>
+              {state.library.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))}
+              <option value="standalone">Công việc riêng trong ngày</option>
+            </select>
+            <label>
+              <input
+                type="checkbox"
+                checked={period === 'custom'}
+                onChange={(e) => setPeriod(e.target.checked ? 'custom' : 'week')}
+              />
+              Khoảng tùy chọn
+            </label>
+            {period === 'custom' && (
+              <div className="custom-range">
+                <input
+                  aria-label="Ngày bắt đầu"
+                  type="date"
+                  value={start}
+                  max={end}
+                  onChange={(e) => e.target.value && setStart(e.target.value)}
+                />
+                <input
+                  aria-label="Ngày kết thúc"
+                  type="date"
+                  value={end}
+                  min={start}
+                  max={state.today}
+                  onChange={(e) => e.target.value && setEnd(e.target.value)}
+                />
+              </div>
+            )}
+          </div>
+        </details>
+      </div>
+      <details className="stats-table">
+        <summary>
+          Chi tiết công việc
+          <ChevronDown size={14} />
+        </summary>
         {data.groups.length ? (
           <table>
             <thead>
@@ -319,36 +256,27 @@ export default function StatsPage({
                 <th>Công việc</th>
                 <th>Thời gian</th>
                 <th>Số phiên</th>
-                <th>Đã hoàn thành</th>
-                <th>Tỷ lệ</th>
+                <th>Hoàn thành</th>
               </tr>
             </thead>
             <tbody>
               {data.groups.map((g) => (
                 <tr key={g.id}>
                   <td>
-                    <span className="table-emoji">{g.icon}</span>
+                    <TaskIcon task={g} small />
                     {g.name}
                   </td>
                   <td>{durationText(g.value)}</td>
                   <td>{g.sessions}</td>
                   <td>{g.completed}</td>
-                  <td>
-                    <div className="table-progress">
-                      <span
-                        style={{ width: `${(g.value / data.total) * 100}%`, background: g.color }}
-                      />
-                    </div>
-                    <small>{Math.round((g.value / data.total) * 100)}%</small>
-                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         ) : (
-          <p className="small-empty">Chưa có dữ liệu cho khoảng thời gian này.</p>
+          <p className="small-empty">Chưa có dữ liệu.</p>
         )}
-      </section>
+      </details>
     </div>
   );
 }

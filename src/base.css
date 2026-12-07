@@ -5,22 +5,22 @@
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
-  --bg: #f5f1eb;
-  --panel: #faf7f2;
-  --panel-gradient: linear-gradient(140deg, #fdfbf7, #f0ebe4);
-  --button: linear-gradient(#fffdf8, #eee8e0);
-  --text: #293a39;
-  --muted: #8a9189;
+  --bg: #f0ebe7;
+  --panel: #f5efeb;
+  --panel-gradient: linear-gradient(140deg, #faf6f3, #eae4df);
+  --button: linear-gradient(#fffaf7, #e9e2dd);
+  --text: #202727;
+  --muted: #777b79;
   --teal: #3d8580;
   --teal-soft: #e3ece5;
   --soft: #ece9e1;
-  --line: #dddcd240;
-  --line-strong: #c7c9ba88;
+  --line: #c6bdb529;
+  --line-strong: #c7beb678;
   --white-line: #ffffffd9;
   --track: #dddcd2;
   --empty-bg: #ffffff13;
-  --small-shadow: inset 0 1px 0 #ffffffc0, 0 3px 5px #564a3521, 0 1px 2px #564a3510;
-  --panel-shadow: inset 0 1px 0 #fff, 0 5px 9px #52422e12, 0 1px 3px #52422e16;
+  --small-shadow: inset 0 1px 1px #fff, 0 3px 4px #5e4c3f24, 0 1px 2px #5e4c3f18;
+  --panel-shadow: inset 0 1px 1px #fff, 0 5px 8px #5a46351a, 0 1px 3px #5a46351a;
   color-scheme: light;
 }
 :root[data-theme='dark'] {

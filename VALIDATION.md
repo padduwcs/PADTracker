@@ -1,4 +1,4 @@
-# Kết quả kiểm chứng PADTracker 1.0.0
+# Kết quả kiểm chứng PADTracker 1.1.0
 
 Ngày kiểm tra: 07/12/2026, múi giờ Asia/Bangkok. Môi trường: Windows x64, Node.js 24.18.1, Electron 45.6.1.
 
@@ -7,8 +7,8 @@ Ngày kiểm tra: 07/12/2026, múi giờ Asia/Bangkok. Môi trường: Windows x
 | TypeScript renderer và Electron, Vite production            | Đạt       |
 | Prettier toàn bộ mã nguồn                                   | Đạt       |
 | Unit / integration SQLite, timer và thống kê                | 18/18 đạt |
-| Kiểm thử đầu cuối trên Electron development binary          | 19/19 đạt |
-| Cùng bộ kiểm thử trên `release/win-unpacked/PADTracker.exe` | 19/19 đạt |
+| Kiểm thử đầu cuối trên Electron development binary          | 23/23 đạt |
+| Cùng bộ kiểm thử trên `release/win-unpacked/PADTracker.exe` | 23/23 đạt |
 | Khởi chạy renderer từ Vite development server               | Đạt       |
 | `npm audit --omit=dev`                                      | 0 lỗ hổng |
 | Đóng gói bộ cài Windows NSIS x64                            | Đạt       |
@@ -26,6 +26,9 @@ Ngày kiểm tra: 07/12/2026, múi giờ Asia/Bangkok. Môi trường: Windows x
 - Đổi giao diện tối / sáng; kiểm tra layout không tràn ngang ở 1000 × 700.
 - Ẩn pet bằng Cài đặt, thoát, mở lại, xác nhận dữ liệu và thiết lập được giữ, đồng hồ ở trạng thái tạm dừng.
 - Không có exception từ renderer trong các luồng trên.
+- Chỉnh sửa và bỏ công việc hiện tại qua menu trên thẻ tập trung; lịch sử của việc đã bỏ được giữ nguyên.
+- Bộ lọc theo công việc, khoảng tùy chọn và bảng chi tiết trong thống kê vẫn hoạt động sau khi gom vào phần mở rộng.
+- Các thao tác khôi phục / xuất CSV vẫn hiện và truy cập được trong cài đặt thu gọn.
 
 ## Kiểm thử logic
 

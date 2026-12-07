@@ -5,3 +5,8 @@ release/
 test-results/
 *.log
 .padtracker-dev/
+*.sqlite
+*.sqlite.*
+.env
+.env.*
+!.env.example
