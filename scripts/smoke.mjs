@@ -263,6 +263,26 @@ try {
   await page.getByRole('button', { name: 'Xóa tìm kiếm' }).click();
   check(true, 'Library search filters real tasks');
   await page.locator('.toast .icon-button').click();
+  const todayCount = () =>
+    page.evaluate(async () => {
+      const s = await window.pad.getState();
+      return s.tasks.filter((t) => t.date === s.today && !t.removed).length;
+    });
+  const countBefore = await todayCount();
+  await page.getByRole('button', { name: 'Thêm Thiền vào hôm nay' }).click();
+  await expect.poll(todayCount).toBe(countBefore + 1);
+  await page.locator('.toast').getByRole('button', { name: 'Hoàn tác' }).click();
+  await expect.poll(todayCount).toBe(countBefore);
+  check(true, 'Adding from a library card can be undone from the notice');
+  await page.getByRole('button', { name: 'Thêm Thiền vào hôm nay' }).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Thêm vào hôm nay' }).click();
+  await expect.poll(todayCount).toBe(countBefore + 1);
+  await page.getByRole('button', { name: 'Thêm Thiền vào hôm nay' }).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Bỏ một lần khỏi hôm nay' }).click();
+  await expect.poll(todayCount).toBe(countBefore);
+  check(true, 'Right-click on a library card adds or removes one part');
+  if (await page.locator('.toast .icon-button').count())
+    await page.locator('.toast .icon-button').click();
   await page.getByRole('navigation').getByRole('button', { name: 'Lịch sử', exact: true }).click();
   await expect(page.locator('.history-task')).toHaveCount(2);
   await page.locator('.history-task-summary').first().click();

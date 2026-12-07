@@ -8,10 +8,13 @@ import {
   Archive,
   Trash2,
   Clock3,
+  Plus,
+  Minus,
 } from 'lucide-react';
 import { durationText, type Snapshot } from '../../shared/model';
 import type { Editor, Run, Confirm } from '../types';
 import { TaskIcon, PopupMenu } from '../components/ui';
+import { addFromLibrary, removeOnePart } from '../libraryParts';
 
 export default function LibraryPage({
   state,
@@ -25,12 +28,19 @@ export default function LibraryPage({
   run: Run;
   edit: (e: Editor) => void;
   confirm: Confirm;
-  notify: (s: string) => void;
+  notify: (text: string, undo?: () => void) => void;
   onStats: (id: string) => void;
 }) {
   const [search, setSearch] = useState('');
   const [archived, setArchived] = useState(false);
   const [menu, setMenu] = useState('');
+  async function add(id: string, name: string) {
+    const added = await addFromLibrary(state, run, id);
+    if (added)
+      notify(`Đã thêm ${name} vào hôm nay`, () => {
+        void run({ type: 'daily.remove', id: added });
+      });
+  }
   const items = state.library.filter(
     (t) =>
       t.archived === archived &&
@@ -57,7 +67,14 @@ export default function LibraryPage({
             (d) => d.date === state.today && !d.removed && d.libraryId === t.id,
           ).length;
           return (
-            <article className="library-card panel" key={t.id}>
+            <article
+              className="library-card panel"
+              key={t.id}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                setMenu(t.id);
+              }}
+            >
               <div className="menu-holder card-menu">
                 <button
                   className="icon-button"
@@ -70,6 +87,24 @@ export default function LibraryPage({
                   <PopupMenu
                     close={() => setMenu('')}
                     items={[
+                      ...(archived
+                        ? []
+                        : [
+                            {
+                              label: count ? 'Thêm một lần nữa' : 'Thêm vào hôm nay',
+                              icon: <Plus size={14} />,
+                              action: () => void add(t.id, t.name),
+                            },
+                            ...(count
+                              ? [
+                                  {
+                                    label: 'Bỏ một lần khỏi hôm nay',
+                                    icon: <Minus size={14} />,
+                                    action: () => removeOnePart(state, run, confirm, t.id, t.name),
+                                  },
+                                ]
+                              : []),
+                          ]),
                       {
                         label: 'Chỉnh sửa',
                         icon: <Pencil size={14} />,
@@ -110,8 +145,7 @@ export default function LibraryPage({
                 }
                 onClick={async () => {
                   if (archived) await run({ type: 'library.archive', id: t.id, archived: false });
-                  else if (await run({ type: 'daily.add', libraryId: t.id }))
-                    notify(`Đã thêm ${t.name} vào hôm nay.`);
+                  else await add(t.id, t.name);
                 }}
               >
                 <span className="library-icon">

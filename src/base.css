@@ -1,5 +1,9 @@
 :root {
-  font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+  /* Windows 11's Segoe UI Variable has optical sizes: Text for UI copy, Display for headings
+     and big numbers. Windows 10 falls back to Segoe UI. */
+  --font-text: 'Segoe UI Variable Text', 'Segoe UI', Tahoma, Arial, sans-serif;
+  --font-display: 'Segoe UI Variable Display', 'Segoe UI', Tahoma, Arial, sans-serif;
+  font-family: var(--font-text);
   color: #293a39;
   background: #f5f1eb;
   font-synthesis: none;
@@ -26,8 +30,8 @@
 :root[data-theme='dark'] {
   --bg: #202e31;
   --panel: #2c3b3d;
-  --panel-gradient: linear-gradient(140deg, #324144, #293638);
-  --button: linear-gradient(#3a494b, #2e3c3e);
+  --panel-gradient: linear-gradient(150deg, #36474a, #273436);
+  --button: linear-gradient(#415153, #2f3d3f);
   --text: #e4e9df;
   --muted: #98aaa3;
   --teal: #8bc3b4;
@@ -35,11 +39,11 @@
   --soft: #273637;
   --line: #8ca69c20;
   --line-strong: #8ca69c45;
-  --white-line: #a0bcb018;
+  --white-line: #c4dcd21c;
   --track: #41514e;
   --empty-bg: #14232622;
-  --small-shadow: inset 0 1px 0 #c7d7cb0c, 0 3px 5px #0b1d1e30;
-  --panel-shadow: inset 0 1px 0 #c7d7cb0c, 0 5px 9px #0b1d1e20, 0 1px 3px #0b1d1e30;
+  --small-shadow: inset 0 1px 0 #ffffff12, 0 3px 6px #0a1a1c59, 0 1px 2px #0a1a1c47;
+  --panel-shadow: inset 0 1px 0 #ffffff10, 0 8px 18px #0a1a1c4d, 0 2px 4px #0a1a1c40;
   color-scheme: dark;
 }
 * {
@@ -85,7 +89,6 @@ select {
 }
 input::placeholder {
   color: var(--muted);
-  font-size: 10px;
 }
 input:focus,
 select:focus {
@@ -133,4 +136,13 @@ button svg {
 }
 button {
   user-select: none;
+}
+
+h1,
+h2,
+.focus-time,
+.stats-total,
+.progress-ring strong,
+.donut-center {
+  font-family: var(--font-display);
 }

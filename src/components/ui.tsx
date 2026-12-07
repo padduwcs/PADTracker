@@ -67,13 +67,13 @@ export function EmptyState({
 }: {
   icon: ReactNode;
   title: string;
-  text: string;
+  text?: string;
 }) {
   return (
     <div className="empty-state">
       <div>{icon}</div>
       <h3>{title}</h3>
-      <p>{text}</p>
+      {text && <p>{text}</p>}
     </div>
   );
 }
@@ -93,7 +93,14 @@ export function PopupMenu({
   }, [close]);
   return (
     <>
-      <div className="menu-scrim" onClick={close} />
+      <div
+        className="menu-scrim"
+        onClick={close}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          close();
+        }}
+      />
       <div className="popup-menu" role="menu">
         {items.map((item) => (
           <button

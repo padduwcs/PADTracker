@@ -47,7 +47,7 @@ Kết quả đóng gói nằm ở `release/`. Không có native SQLite addon c�
 ## Cách sử dụng
 
 1. Kho được chuẩn bị sẵn 8 công việc có thể chỉnh sửa. Không có phiên thời gian hay thống kê giả.
-2. Kéo công việc từ kho bên trái thả vào bất kỳ vị trí nào trong danh sách Hôm nay (một khoảng trống mở ra đúng chỗ sẽ thả), hoặc dùng nút `+` của kho để thêm xuống cuối. Công việc vẫn được giữ trong kho. Có thể thêm cùng một việc nhiều lần (ví dụ học tiếng Anh sáng và tối): mỗi lần là một phần riêng, có giờ riêng, hiện nhãn **lần 1**, **lần 2**; số lần đã thêm hiện trên biểu tượng trong kho.
+2. Kéo công việc từ kho bên trái thả vào bất kỳ vị trí nào trong danh sách Hôm nay (một khoảng trống mở ra đúng chỗ sẽ thả), hoặc dùng nút `+` của kho để thêm xuống cuối. Công việc vẫn được giữ trong kho. Có thể thêm cùng một việc nhiều lần (ví dụ học tiếng Anh sáng và tối): mỗi lần là một phần riêng, có giờ riêng, hiện nhãn **lần 1**, **lần 2**; số lần đã thêm hiện trên biểu tượng trong kho. Bấm vào thẻ ở trang Kho công việc cũng thêm vào hôm nay; thông báo hiện nút **Hoàn tác** nếu lỡ bấm nhầm. Chuột phải vào một việc trong kho (ở trang Kho hoặc cột kho của Hôm nay) để **Thêm một lần nữa** hoặc **Bỏ một lần khỏi hôm nay** (bỏ phần thêm sau cùng chưa có giờ; nếu phần đó đã có giờ thì hỏi lại, thời gian vẫn giữ trong lịch sử).
 3. Bấm **+ Thêm công việc** dưới danh sách Hôm nay để tạo việc phát sinh, không lưu vào kho. Mũi tên `‹` cạnh ngày mở lịch sử của hôm qua; bấm vào ngày để mở Lịch sử.
 4. Nhấn tên công việc (kể cả trên thẻ tập trung) để sửa tên, biểu tượng, màu và thời lượng riêng trong ngày. Đặt thời lượng **0** để làm linh hoạt.
 5. Giữ chuột trên một dòng và kéo để đổi thứ tự (nhích chuột trên 7 px mới bắt đầu kéo, nên bấm nút trên dòng vẫn bình thường); với bàn phím, đưa focus vào tay nắm bên trái rồi dùng Space, phím mũi tên và Space.
@@ -71,7 +71,7 @@ Kết quả đóng gói nằm ở `release/`. Không có native SQLite addon c�
 
 ## Dữ liệu và cơ chế đồng hồ
 
-Vị trí dữ liệu được hiển thị trong **Cài đặt → Dữ liệu**. Bản cài thường lưu ở:
+Bản cài thường lưu dữ liệu ở:
 
 ```text
 %APPDATA%\padtracker\padtracker.sqlite

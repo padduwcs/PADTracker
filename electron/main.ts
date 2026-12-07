@@ -32,6 +32,17 @@ else {
   const dev = !app.isPackaged && !!process.env.PAD_DEV_SERVER_URL;
   const iconPath = join(root, 'dist/icon.png');
   const icon = () => nativeImage.createFromPath(iconPath);
+  /** The simplified "P clock" tile, sharp at every tray scale (16 DIP at 100–200 %). */
+  const trayIcon = () => {
+    const source = nativeImage.createFromPath(join(root, 'dist/brand/tray.png'));
+    const image = nativeImage.createEmpty();
+    for (const scaleFactor of [1, 1.25, 1.5, 2])
+      image.addRepresentation({
+        scaleFactor,
+        buffer: source.resize({ width: Math.round(16 * scaleFactor), quality: 'best' }).toPNG(),
+      });
+    return image;
+  };
   const windows = () =>
     [main, pet, flyout].filter((w): w is BrowserWindow => !!w && !w.isDestroyed());
   function broadcast() {
@@ -443,7 +454,7 @@ else {
         return result.filePath;
       });
       createMain();
-      tray = new Tray(icon().resize({ width: 24, height: 24 }));
+      tray = new Tray(trayIcon());
       tray.setToolTip('PADTracker');
       tray.on('click', toggleFlyout);
       tray.on('double-click', () => {

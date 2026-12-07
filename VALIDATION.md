@@ -13,6 +13,18 @@ Nút vuông thành **Dừng** (không còn đánh dấu hoàn thành), vòng ti�
 
 Lần cập nhật này chưa đóng gói lại và chưa chạy lại bộ kiểm thử trên bản executable. Bảng nhanh được kiểm thử bằng cách hiện cửa sổ trực tiếp; thao tác bấm thật vào biểu tượng khay và vị trí trên các thanh taskbar đặt ở cạnh khác cần thử trên máy sử dụng.
 
+## Cập nhật 08/12/2026 (4) — logo mới, biểu tượng mượt ở chế độ tối, hoàn tác khi thêm nhầm
+
+Logo mới cắt từ bảng logo được cung cấp: ô kem rái cá + chữ PADTracker ở thanh bên, ô xanh cho cửa sổ / thanh tác vụ / bộ cài, ô chữ P đồng hồ cho khay. 8 biểu tượng được cắt lại: đường viền mượt, không còn viền sáng, răng cưa hay quầng ở chế độ tối; bóng đổ chuyển sang CSS. Bỏ các dòng chú thích phụ (mô tả trong hộp thêm / sửa việc, "Không bắt buộc", "Chỉ là dự kiến…", dòng số phiên ở Thống kê, đường dẫn dữ liệu, phụ đề tiếng Anh dưới logo). Chữ dùng Segoe UI Variable (Text cho nội dung, Display cho tiêu đề và số lớn), cỡ chữ nhỏ tăng 1–1,5 px. Chế độ tối có độ nổi rõ hơn (gradient, viền sáng trên, bóng sâu). Thêm vào hôm nay từ thẻ kho có nút **Hoàn tác**; chuột phải vào việc trong kho để thêm hoặc bỏ một lần.
+
+| Kiểm tra                                           | Kết quả   |
+| -------------------------------------------------- | --------- |
+| TypeScript, Vite production, Prettier              | Đạt       |
+| Unit / integration SQLite, timer và thống kê       | 22/22 đạt |
+| Kiểm thử đầu cuối trên Electron development binary | 34/34 đạt |
+
+Chưa đóng gói lại bản executable.
+
 ## Cập nhật 08/12/2026 (3) — một nút Play / Pause, kéo thả vào giữa, biểu tượng trong suốt
 
 Bỏ nút Dừng: mỗi việc chỉ còn một nút Play / Pause. Việc từ kho thả được vào bất kỳ vị trí nào trong danh sách Hôm nay; cả dòng kéo được để đổi thứ tự, có chỗ trống báo trước vị trí thả. Việc đang chọn vẫn ở trong danh sách (Hôm nay, pet, bảng nhanh). Biểu tượng 3D được cắt lại thành ảnh trong suốt, không còn viền sáng ở chế độ tối. Thẻ trong kho còn hai dòng: tên và thời lượng, số lần đã thêm hôm nay nằm trên biểu tượng. Ô chọn trong Thống kê và Cài đặt dùng danh sách theo giao diện sáng / tối. Thống kê bỏ khoảng ngày tùy chọn; Cài đặt bỏ xuất CSV (vẫn có ở Lịch sử).
