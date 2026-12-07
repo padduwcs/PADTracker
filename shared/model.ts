@@ -1,0 +1,107 @@
+export interface LibraryTask {
+  id: string;
+  name: string;
+  icon: string;
+  color: string;
+  duration: number;
+  archived: boolean;
+  createdAt: number;
+}
+export interface DailyTask {
+  id: string;
+  libraryId: string | null;
+  date: string;
+  name: string;
+  icon: string;
+  color: string;
+  duration: number;
+  position: number;
+  completed: boolean;
+  elapsed: number;
+  sessionCount: number;
+  removed: boolean;
+}
+export interface Session {
+  id: string;
+  taskId: string;
+  startedAt: number;
+  endedAt: number;
+}
+export interface Settings {
+  autoStart: boolean;
+  petVisible: boolean;
+  alwaysOnTop: boolean;
+  theme: 'light' | 'dark';
+  petX: number | null;
+  petY: number | null;
+}
+export interface Snapshot {
+  library: LibraryTask[];
+  tasks: DailyTask[];
+  sessions: Session[];
+  settings: Settings;
+  active: { taskId: string; sessionId: string; since: number } | null;
+  currentTaskId: string | null;
+  today: string;
+  dataPath: string;
+}
+export type TaskInput = { name: string; icon: string; color: string; duration: number };
+export type Command =
+  | { type: 'library.save'; id?: string; task: TaskInput }
+  | { type: 'library.archive'; id: string; archived: boolean }
+  | { type: 'library.delete'; id: string }
+  | { type: 'daily.add'; libraryId?: string; task?: TaskInput }
+  | { type: 'daily.edit'; id: string; task: TaskInput }
+  | { type: 'daily.remove'; id: string }
+  | { type: 'daily.complete'; id: string; completed: boolean }
+  | { type: 'daily.reorder'; ids: string[] }
+  | { type: 'timer.start'; id: string }
+  | { type: 'timer.pause' }
+  | { type: 'settings'; settings: Partial<Settings> }
+  | { type: 'pet.reset' };
+export interface Bridge {
+  getState(): Promise<Snapshot>;
+  command(command: Command): Promise<Snapshot>;
+  onState(callback: (state: Snapshot) => void): () => void;
+  window(action: 'minimize' | 'maximize' | 'close' | 'open' | 'quit'): Promise<void>;
+  backup(): Promise<string | null>;
+  restore(): Promise<boolean>;
+  exportCsv(): Promise<string | null>;
+  petResize(expanded: boolean): Promise<void>;
+}
+export const defaultSettings: Settings = {
+  autoStart: false,
+  petVisible: true,
+  alwaysOnTop: true,
+  theme: 'light',
+  petX: null,
+  petY: null,
+};
+export function dateKey(value: number | Date = Date.now()): string {
+  const d = new Date(value);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+export function dayDate(key: string): Date {
+  return new Date(`${key}T00:00:00`);
+}
+export function clock(ms: number): string {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60]
+    .map((n) => String(n).padStart(2, '0'))
+    .join(':');
+}
+export function durationText(ms: number): string {
+  const m = Math.floor(ms / 60000);
+  return m >= 60
+    ? `${Math.floor(m / 60)} giờ${m % 60 ? ` ${m % 60} phút` : ''}`
+    : m > 0
+      ? `${m} phút`
+      : ms > 0
+        ? `${Math.floor(ms / 1000)} giây`
+        : '0 phút';
+}
+export function elapsed(task: DailyTask, state: Snapshot, now: number): number {
+  return (
+    task.elapsed + (state.active?.taskId === task.id ? Math.max(0, now - state.active.since) : 0)
+  );
+}

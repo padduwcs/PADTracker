@@ -1,0 +1,136 @@
+:root {
+  font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+  color: #293a39;
+  background: #f5f1eb;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  --bg: #f5f1eb;
+  --panel: #faf7f2;
+  --panel-gradient: linear-gradient(140deg, #fdfbf7, #f0ebe4);
+  --button: linear-gradient(#fffdf8, #eee8e0);
+  --text: #293a39;
+  --muted: #8a9189;
+  --teal: #3d8580;
+  --teal-soft: #e3ece5;
+  --soft: #ece9e1;
+  --line: #dddcd240;
+  --line-strong: #c7c9ba88;
+  --white-line: #ffffffd9;
+  --track: #dddcd2;
+  --empty-bg: #ffffff13;
+  --small-shadow: inset 0 1px 0 #ffffffc0, 0 3px 5px #564a3521, 0 1px 2px #564a3510;
+  --panel-shadow: inset 0 1px 0 #fff, 0 5px 9px #52422e12, 0 1px 3px #52422e16;
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  --bg: #202e31;
+  --panel: #2c3b3d;
+  --panel-gradient: linear-gradient(140deg, #324144, #293638);
+  --button: linear-gradient(#3a494b, #2e3c3e);
+  --text: #e4e9df;
+  --muted: #98aaa3;
+  --teal: #8bc3b4;
+  --teal-soft: #3c5550;
+  --soft: #273637;
+  --line: #8ca69c20;
+  --line-strong: #8ca69c45;
+  --white-line: #a0bcb018;
+  --track: #41514e;
+  --empty-bg: #14232622;
+  --small-shadow: inset 0 1px 0 #c7d7cb0c, 0 3px 5px #0b1d1e30;
+  --panel-shadow: inset 0 1px 0 #c7d7cb0c, 0 5px 9px #0b1d1e20, 0 1px 3px #0b1d1e30;
+  color-scheme: dark;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  min-width: 0;
+  color: var(--text);
+  overflow: hidden;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+button {
+  border: 0;
+  cursor: pointer;
+  background: none;
+  padding: 0;
+  outline: none;
+  -webkit-app-region: no-drag;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 3px;
+}
+input,
+select {
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  padding: 9px 11px;
+  outline: none;
+}
+input::placeholder {
+  color: var(--muted);
+  font-size: 10px;
+}
+input:focus,
+select:focus {
+  border-color: var(--teal);
+}
+input[type='date'] {
+  color: var(--text);
+}
+svg {
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+button svg {
+  pointer-events: none;
+}
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #8a9f9250;
+  border-radius: 8px;
+}
+::selection {
+  background: #87b3a966;
+}
+.otter {
+  width: 100%;
+  height: auto;
+  max-width: 100%;
+  overflow: visible;
+  display: block;
+}
+#root {
+  height: 100vh;
+}
+.task-glyph {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+button {
+  user-select: none;
+}
