@@ -148,11 +148,7 @@ export default function HistoryPage({
           </div>
         </div>
         {!tasks.length ? (
-          <EmptyState
-            icon={<HistoryIcon size={29} />}
-            title="Chưa có dữ liệu"
-            text="Ngày này chưa ghi nhận thời gian nào."
-          />
+          <EmptyState icon={<HistoryIcon size={29} />} title="Ngày này chưa có dữ liệu" />
         ) : (
           <div className="history-task-list">
             {tasks.map((t) => (

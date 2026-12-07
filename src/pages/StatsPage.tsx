@@ -127,7 +127,6 @@ export default function StatsPage({
           </div>
           <strong className="stats-total">{durationText(data.total)}</strong>
           <p className="stats-sub">
-            {data.sessionCount} phiên · {data.completed} việc hoàn thành
             {change !== null && (
               <span className={`stats-change ${change < 0 ? 'down' : 'up'}`}>
                 {change < 0 ? <ArrowDown size={11} /> : <ArrowUp size={11} />}
@@ -180,7 +179,6 @@ export default function StatsPage({
               </BarChart>
             </ResponsiveContainer>
           </div>
-          {!data.total && <p className="chart-no-data">Chưa có thời gian được ghi nhận.</p>}
         </section>
         <section className="panel chart-panel distribution-panel">
           <div className="chart-heading">

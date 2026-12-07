@@ -10,6 +10,7 @@ import {
   Pencil,
   Trash2,
   ArrowDown,
+  Minus,
 } from 'lucide-react';
 import {
   DndContext,
@@ -46,6 +47,7 @@ import type { Editor, Run, Confirm } from '../types';
 import Otter from '../Otter';
 import DailyRow from '../components/DailyRow';
 import { TaskIcon, PopupMenu } from '../components/ui';
+import { removeOnePart } from '../libraryParts';
 import { TaskName } from '../components/QuickPanel';
 
 const isLibraryDrag = (id: unknown) => String(id).startsWith('lib:');
@@ -163,6 +165,7 @@ export default function Today({
                 task={t}
                 count={tasks.filter((d) => d.libraryId === t.id).length}
                 onAdd={() => run({ type: 'daily.add', libraryId: t.id })}
+                onRemoveOne={() => removeOnePart(state, run, confirm, t.id, t.name)}
               />
             ))}
           </div>
@@ -263,7 +266,6 @@ export default function Today({
                     </>
                   ) : (
                     <>
-                      <p>Thêm việc mới hoặc kéo từ kho bên trái.</p>
                       <button className="hero-add" onClick={() => edit({ scope: 'daily' })}>
                         <Plus size={15} />
                         Thêm công việc
@@ -304,7 +306,7 @@ export default function Today({
                   </SortableContext>
                 ) : (
                   <div className="empty-workspace">
-                    <p>Kéo việc từ kho bên trái vào đây, hoặc</p>
+                    <p>Kéo việc từ kho vào đây hoặc</p>
                     <button className="text-button" onClick={() => edit({ scope: 'daily' })}>
                       <Plus size={14} />
                       Thêm công việc mới
@@ -398,17 +400,45 @@ function LibraryDrag({
   task,
   count,
   onAdd,
+  onRemoveOne,
 }: {
   task: LibraryTask;
   count: number;
   onAdd: () => void;
+  onRemoveOne: () => void;
 }) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: `lib:${task.id}` });
+  const [menu, setMenu] = useState(false);
   return (
     <div
       ref={setNodeRef}
-      className={`library-mini ${count ? 'added' : ''} ${isDragging ? 'dragging' : ''}`}
+      className={`library-mini menu-holder ${count ? 'added' : ''} ${isDragging ? 'dragging' : ''}`}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        setMenu(true);
+      }}
     >
+      {menu && (
+        <PopupMenu
+          close={() => setMenu(false)}
+          items={[
+            {
+              label: count ? 'Thêm một lần nữa' : 'Thêm vào hôm nay',
+              icon: <Plus size={14} />,
+              action: onAdd,
+            },
+            ...(count
+              ? [
+                  {
+                    label: 'Bỏ một lần khỏi hôm nay',
+                    icon: <Minus size={14} />,
+                    action: onRemoveOne,
+                  },
+                ]
+              : []),
+          ]}
+        />
+      )}
       <div className="library-drag-handle" {...listeners} {...attributes}>
         <span className="library-icon">
           <TaskIcon task={task} small />

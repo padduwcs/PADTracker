@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, Clock3, Leaf } from 'lucide-react';
+import { Check, Clock3 } from 'lucide-react';
 import { durationText, type TaskInput } from '../../shared/model';
 import type { Editor } from '../types';
 import { Dialog, TaskIcon } from './ui';
@@ -69,11 +69,6 @@ export default function TaskEditor({
           }
         }}
       >
-        <p className="dialog-description">
-          {editor.scope === 'library'
-            ? 'Lưu vào kho để dùng lại ở các ngày sau.'
-            : 'Chỉ thêm vào hôm nay, không lưu vào kho.'}
-        </p>
         <div className="editor-name">
           <TaskIcon task={{ icon, color }} />
           <label>
@@ -118,7 +113,7 @@ export default function TaskEditor({
           ))}
         </div>
         <label className="field-label" htmlFor="duration-input">
-          Thời lượng dự kiến <small>Không bắt buộc</small>
+          Thời lượng dự kiến
         </label>
         <div className="duration-field">
           <Clock3 size={17} />
@@ -146,10 +141,6 @@ export default function TaskEditor({
             </button>
           ))}
         </div>
-        <p className="editor-gentle">
-          <Leaf size={14} />
-          Chỉ là dự kiến. Bạn luôn có thể làm lâu hơn.
-        </p>
         <div className="dialog-actions">
           <button type="button" className="soft-button" onClick={close}>
             Hủy

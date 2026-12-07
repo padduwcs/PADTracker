@@ -46,7 +46,7 @@ const icons = {
 export default function App() {
   const [state, setState] = useState<Snapshot | null>(null);
   const [error, setError] = useState('');
-  const [toast, setToast] = useState('');
+  const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null);
   const [now, setNow] = useState(Date.now());
   const [page, setPage] = useState<Page>('today');
   const [statsLibrary, setStatsLibrary] = useState('');
@@ -92,7 +92,7 @@ export default function App() {
   }, [state?.settings.theme, floating]);
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(''), 4500);
+    const t = setTimeout(() => setToast(null), 6000);
     return () => clearTimeout(t);
   }, [toast]);
   const run = useCallback(async (command: Command) => {
@@ -110,13 +110,14 @@ export default function App() {
     try {
       const result = await window.pad[action]();
       if (result)
-        setToast(
-          action === 'restore'
-            ? 'Đã khôi phục dữ liệu.'
-            : action === 'backup'
-              ? 'Đã lưu bản sao lưu.'
-              : 'Đã xuất lịch sử CSV.',
-        );
+        setToast({
+          text:
+            action === 'restore'
+              ? 'Đã khôi phục dữ liệu'
+              : action === 'backup'
+                ? 'Đã lưu bản sao lưu'
+                : 'Đã xuất lịch sử CSV',
+        });
     } catch (e) {
       setError(String(e));
     } finally {
@@ -126,7 +127,7 @@ export default function App() {
   if (!state)
     return (
       <div className="loading-screen">
-        <div className="brand-mark">P</div>
+        <img className="loading-tile" src="./brand/tile.png" alt="" />
         <h2>PADTracker</h2>
         <p>{error || 'Đang tải dữ liệu…'}</p>
       </div>
@@ -145,14 +146,13 @@ export default function App() {
     <div className={`app-shell page-${page}`}>
       <aside className="sidebar">
         <div className="brand">
-          <div className="brand-mark">P</div>
-          <div>
-            <strong>PADTracker</strong>
-            <span>
-              Personal Activity
-              <br />& Duration Tracker
-            </span>
-          </div>
+          <img className="brand-tile" src="./brand/tile.png" alt="" draggable={false} />
+          <img
+            className="brand-word"
+            src="./brand/wordmark.png"
+            alt="PADTracker"
+            draggable={false}
+          />
         </div>
         <nav aria-label="Điều hướng chính">
           {(Object.keys(titles) as Page[]).map((key) => {
@@ -272,7 +272,7 @@ export default function App() {
               run={run}
               edit={setEditor}
               confirm={setConfirm}
-              notify={setToast}
+              notify={(text, undo) => setToast({ text, undo })}
               onStats={(id) => {
                 setStatsLibrary(id);
                 setPage('stats');
@@ -311,7 +311,7 @@ export default function App() {
             const result = await run(command);
             if (result) {
               setEditor(null);
-              setToast(editor.task ? 'Đã cập nhật công việc.' : 'Đã thêm công việc.');
+              setToast({ text: editor.task ? 'Đã lưu thay đổi' : 'Đã thêm công việc' });
             }
           }}
         />
@@ -346,8 +346,23 @@ export default function App() {
       {toast && (
         <div className="toast" role="status">
           <Check size={17} />
-          {toast}
-          <button className="icon-button" aria-label="Đóng thông báo" onClick={() => setToast('')}>
+          {toast.text}
+          {toast.undo && (
+            <button
+              className="toast-undo"
+              onClick={() => {
+                toast.undo?.();
+                setToast(null);
+              }}
+            >
+              Hoàn tác
+            </button>
+          )}
+          <button
+            className="icon-button"
+            aria-label="Đóng thông báo"
+            onClick={() => setToast(null)}
+          >
             <X size={15} />
           </button>
         </div>

@@ -153,9 +153,6 @@ export default function SettingsPage({
               Khôi phục…
             </button>
           </div>
-          <p className="data-path" title={state.dataPath}>
-            {state.dataPath}
-          </p>
         </section>
         <button className="quit-button" onClick={() => window.pad.window('quit')}>
           <LogOut size={14} />
