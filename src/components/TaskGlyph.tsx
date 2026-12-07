@@ -10,7 +10,8 @@ const sprites: Record<string, [number, number, number, number]> = {
 };
 export default function TaskGlyph({ icon }: { icon: string }) {
   const sprite = sprites[icon];
-  if (!sprite) return <>{icon}</>;
+  // Emoji the reference art has no 3D sprite for: lifted with light and shadow to sit beside them.
+  if (!sprite) return <span className="task-emoji">{icon}</span>;
   const [x, y, w, h] = sprite;
   return (
     <svg viewBox={`0 0 ${w} ${h}`} className="task-glyph" aria-hidden="true">

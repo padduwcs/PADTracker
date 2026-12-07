@@ -42,7 +42,7 @@ export default function TaskEditor({
   save: (task: TaskInput) => Promise<void>;
 }) {
   const [name, setName] = useState(editor.task?.name || '');
-  const [icon, setIcon] = useState(editor.task?.icon || '💻');
+  const [icon, setIcon] = useState(editor.task?.icon || '📝');
   const [color, setColor] = useState(editor.task?.color || colors[0]);
   const [duration, setDuration] = useState(String(editor.task?.duration ?? 60));
   const [saving, setSaving] = useState(false);

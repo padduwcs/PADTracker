@@ -1,5 +1,20 @@
 # Kết quả kiểm chứng PADTracker 1.1.0
 
+## Cập nhật 08/12/2026 — hoàn thiện theo ảnh mẫu
+
+Nút vuông thành **Dừng** (không còn đánh dấu hoàn thành), vòng tiến độ có nền xám, thời gian làm tròn giây thống nhất giữa các màn hình, điều hướng ngày, so sánh kỳ trước và cột giữ chỗ trong Thống kê, cài đặt ngôn ngữ và góc pet, đệm cho rái cá trên desktop, bảng nhanh ở khay hệ thống, huy hiệu biểu tượng ở chế độ tối.
+
+| Kiểm tra                                           | Kết quả   |
+| -------------------------------------------------- | --------- |
+| TypeScript renderer và Electron, Vite production   | Đạt       |
+| Prettier toàn bộ mã nguồn                          | Đạt       |
+| Unit / integration SQLite, timer và thống kê       | 21/21 đạt |
+| Kiểm thử đầu cuối trên Electron development binary | 29/29 đạt |
+
+Lần cập nhật này chưa đóng gói lại và chưa chạy lại bộ kiểm thử trên bản executable. Bảng nhanh được kiểm thử bằng cách hiện cửa sổ trực tiếp; thao tác bấm thật vào biểu tượng khay và vị trí trên các thanh taskbar đặt ở cạnh khác cần thử trên máy sử dụng.
+
+## Bản 1.1.0 ban đầu
+
 Ngày kiểm tra: 07/12/2026, múi giờ Asia/Bangkok. Môi trường: Windows x64, Node.js 24.18.1, Electron 45.6.1.
 
 | Kiểm tra                                                    | Kết quả   |
@@ -45,6 +60,7 @@ Kiểm tra thời gian thực giữa checkpoint, cộng nhiều phiên, chuyển
 - [Cài đặt sáng](docs/screenshots/settings-light.png)
 - [Cài đặt tối](docs/screenshots/settings-dark.png)
 - [Desktop pet nền trong suốt](docs/screenshots/pet.png)
+- [Bảng nhanh ở khay hệ thống](docs/screenshots/tray-flyout.png)
 
 ## Phạm vi chưa kiểm tra trực tiếp
 

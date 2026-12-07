@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { GripVertical, Play, Pause, Check, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { clock, elapsed, type DailyTask, type Snapshot } from '../../shared/model';
+import { hoursMinutes, elapsed, type DailyTask, type Snapshot } from '../../shared/model';
 import type { Run } from '../types';
 import { TaskIcon, PopupMenu } from './ui';
 export default function DailyRow({
@@ -47,13 +47,8 @@ export default function DailyRow({
             {task.name}
           </button>
           <span className="row-time">
-            {clock(time).slice(0, -3)}{' '}
-            <small>
-              /{' '}
-              {task.duration
-                ? `${Math.floor(task.duration / 60)}:${String(task.duration % 60).padStart(2, '0')}`
-                : '—'}
-            </small>
+            {hoursMinutes(time)}{' '}
+            <small>/ {task.duration ? hoursMinutes(task.duration * 60000) : '—'}</small>
           </span>
         </div>
         <div className="task-progress">

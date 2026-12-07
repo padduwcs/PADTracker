@@ -1,8 +1,15 @@
 import { useState, useEffect, useMemo } from 'react';
-import { ChevronLeft, ChevronRight, SlidersHorizontal, ChevronDown } from 'lucide-react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  SlidersHorizontal,
+  ChevronDown,
+  ArrowUp,
+  ArrowDown,
+} from 'lucide-react';
 import { BarChart, Bar, XAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { dateKey, dayDate, durationText, type Snapshot } from '../../shared/model';
-import { rangeFor, statistics } from '../../shared/stats';
+import { previousRange, rangeFor, statistics } from '../../shared/stats';
 import { TaskIcon } from '../components/ui';
 
 export default function StatsPage({
@@ -29,6 +36,35 @@ export default function StatsPage({
     () => statistics(state, range, now, library),
     [state, range.start, range.end, now, library],
   );
+  const previous = useMemo(() => {
+    if (period === 'all') return null;
+    let prev = previousRange(range);
+    if (period === 'month') {
+      const d = dayDate(range.start);
+      d.setMonth(d.getMonth() - 1);
+      prev = rangeFor('month', dateKey(d), state);
+    }
+    return statistics(state, prev, now, library).total;
+  }, [state, range.start, range.end, now, library, period]);
+  const periodName = {
+    day: 'hôm trước',
+    week: 'tuần trước',
+    month: 'tháng trước',
+    custom: 'kỳ trước',
+    all: '',
+  }[period];
+  const change =
+    previous === null || (!previous && !data.total)
+      ? null
+      : previous
+        ? Math.round(((data.total - previous) / previous) * 100)
+        : Infinity;
+  // Days with nothing recorded keep a short grey bar, so the week still reads as a week.
+  const peak = Math.max(0, ...data.bars.map((b) => b.value));
+  const bars = data.bars.map((b) => ({
+    ...b,
+    rest: b.value ? 0 : peak ? peak * 0.14 : 1,
+  }));
   function move(direction: number) {
     const d = dayDate(anchor);
     if (period === 'month') {
@@ -87,9 +123,25 @@ export default function StatsPage({
             <h2>Tổng thời gian</h2>
           </div>
           <strong className="stats-total">{durationText(data.total)}</strong>
+          {change !== null && (
+            <p className={`stats-change ${change < 0 ? 'down' : 'up'}`}>
+              {change === Infinity ? (
+                <>
+                  <ArrowUp size={12} />
+                  {periodName[0].toUpperCase() + periodName.slice(1)} chưa có dữ liệu
+                </>
+              ) : (
+                <>
+                  {change < 0 ? <ArrowDown size={12} /> : <ArrowUp size={12} />}
+                  {change > 0 ? '+' : ''}
+                  {change}% so với {periodName}
+                </>
+              )}
+            </p>
+          )}
           <div className="bar-chart">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={data.bars} margin={{ top: 10, right: 0, left: 0, bottom: 0 }}>
+              <BarChart data={bars} margin={{ top: 10, right: 0, left: 0, bottom: 0 }}>
                 <defs>
                   <linearGradient id="barGradient" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0" stopColor="#8cc4bd" />
@@ -104,16 +156,27 @@ export default function StatsPage({
                 />
                 <Tooltip
                   cursor={{ fill: 'transparent' }}
-                  contentStyle={{
-                    background: 'var(--panel)',
-                    border: '1px solid var(--line)',
-                    borderRadius: 10,
-                  }}
-                  formatter={(v) => [durationText(Number(v)), 'Thời gian']}
+                  content={({ active, payload, label }) =>
+                    active && payload?.length ? (
+                      <div className="chart-tooltip">
+                        <span>{label}</span>
+                        <strong>{durationText(Number(payload[0].payload.value))}</strong>
+                      </div>
+                    ) : null
+                  }
                 />
                 <Bar
                   dataKey="value"
+                  stackId="day"
                   fill="url(#barGradient)"
+                  radius={[6, 6, 3, 3]}
+                  maxBarSize={38}
+                  isAnimationActive={false}
+                />
+                <Bar
+                  dataKey="rest"
+                  stackId="day"
+                  fill="var(--track)"
                   radius={[6, 6, 3, 3]}
                   maxBarSize={38}
                   isAnimationActive={false}

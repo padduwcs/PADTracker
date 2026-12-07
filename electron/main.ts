@@ -20,6 +20,8 @@ if (!app.requestSingleInstanceLock()) app.quit();
 else {
   let main: BrowserWindow | null = null;
   let pet: BrowserWindow | null = null;
+  let flyout: BrowserWindow | null = null;
+  let flyoutHiddenAt = 0;
   let tray: Tray | null = null;
   let store: TrackerStore;
   let quitting = false;
@@ -30,7 +32,8 @@ else {
   const dev = !app.isPackaged && !!process.env.PAD_DEV_SERVER_URL;
   const iconPath = join(root, 'dist/icon.png');
   const icon = () => nativeImage.createFromPath(iconPath);
-  const windows = () => [main, pet].filter((w): w is BrowserWindow => !!w && !w.isDestroyed());
+  const windows = () =>
+    [main, pet, flyout].filter((w): w is BrowserWindow => !!w && !w.isDestroyed());
   function broadcast() {
     if (!store) return;
     const state = store.snapshot();
@@ -42,11 +45,11 @@ else {
     main?.show();
     main?.focus();
   }
-  function load(window: BrowserWindow, petMode = false) {
+  function load(window: BrowserWindow, mode: '' | 'pet' | 'flyout' = '') {
     window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     window.webContents.on('will-navigate', (e) => e.preventDefault());
-    if (dev) window.loadURL(`${process.env.PAD_DEV_SERVER_URL}${petMode ? '/?pet=1' : '/'}`);
-    else window.loadFile(join(root, 'dist/index.html'), { query: petMode ? { pet: '1' } : {} });
+    if (dev) window.loadURL(`${process.env.PAD_DEV_SERVER_URL}${mode ? `/?${mode}=1` : '/'}`);
+    else window.loadFile(join(root, 'dist/index.html'), { query: mode ? { [mode]: '1' } : {} });
   }
   const webPreferences = {
     preload: join(__dirname, 'preload.js'),
@@ -81,8 +84,12 @@ else {
     if (!pet) return;
     const s = store.settings();
     const area = screen.getPrimaryDisplay().workArea;
-    let x = !reset && s.petX !== null ? s.petX : area.x + area.width - 350;
-    let y = !reset && s.petY !== null ? s.petY : area.y + area.height - 320;
+    const left = s.petCorner.endsWith('left');
+    const top = s.petCorner.startsWith('top');
+    const cornerX = left ? area.x + 20 : area.x + area.width - 350;
+    const cornerY = top ? area.y + 20 : area.y + area.height - 320;
+    let x = !reset && s.petX !== null ? s.petX : cornerX;
+    let y = !reset && s.petY !== null ? s.petY : cornerY;
     const bounds = { x, y, width: 330, height: 300 };
     const display = screen.getDisplayMatching(bounds).workArea;
     x = Math.max(display.x, Math.min(x, display.x + display.width - 330));
@@ -123,7 +130,68 @@ else {
         broadcast();
       }
     });
-    load(pet, true);
+    load(pet, 'pet');
+  }
+  const FLYOUT_WIDTH = 300;
+  const FLYOUT_HEIGHT = 330;
+  function createFlyout() {
+    flyout = new BrowserWindow({
+      width: FLYOUT_WIDTH,
+      height: FLYOUT_HEIGHT,
+      frame: false,
+      transparent: true,
+      resizable: false,
+      movable: false,
+      minimizable: false,
+      maximizable: false,
+      skipTaskbar: true,
+      show: false,
+      hasShadow: false,
+      alwaysOnTop: true,
+      webPreferences,
+    });
+    flyout.on('blur', () => hideFlyout());
+    flyout.on('close', (e) => {
+      if (!quitting) {
+        e.preventDefault();
+        hideFlyout();
+      }
+    });
+    load(flyout, 'flyout');
+  }
+  function hideFlyout() {
+    if (!flyout?.isVisible()) return;
+    flyout.hide();
+    flyoutHiddenAt = Date.now();
+  }
+  /** Opens the quick panel right above (or below) the notification-area icon, pointing at it. */
+  function showFlyout() {
+    if (!flyout || flyout.isDestroyed()) createFlyout();
+    const anchor = tray?.getBounds();
+    const area = screen.getDisplayNearestPoint(
+      anchor ? { x: anchor.x, y: anchor.y } : screen.getCursorScreenPoint(),
+    ).workArea;
+    const centre = anchor?.width ? anchor.x + anchor.width / 2 : area.x + area.width - 60;
+    const below = !!anchor?.height && anchor.y < area.y + area.height / 2;
+    const x = Math.round(
+      Math.max(
+        area.x + 8,
+        Math.min(centre - FLYOUT_WIDTH / 2, area.x + area.width - FLYOUT_WIDTH - 8),
+      ),
+    );
+    const y = below ? area.y + 4 : area.y + area.height - FLYOUT_HEIGHT - 4;
+    const tail = Math.round(Math.max(28, Math.min(centre - x, FLYOUT_WIDTH - 28)));
+    flyout!.setBounds({ x, y, width: FLYOUT_WIDTH, height: FLYOUT_HEIGHT });
+    void flyout!.webContents.executeJavaScript(
+      `document.documentElement.style.setProperty('--tail-x','${tail}px');document.documentElement.dataset.tail='${below ? 'top' : 'bottom'}';`,
+    );
+    flyout!.show();
+    flyout!.focus();
+  }
+  function toggleFlyout() {
+    // A click on the tray icon blurs (and hides) an open flyout first; don't reopen it at once.
+    if (flyout?.isVisible() || Date.now() - flyoutHiddenAt < 250) hideFlyout();
+    else showFlyout();
   }
   function applySettings() {
     const s = store.settings();
@@ -189,10 +257,15 @@ else {
         if (
           command.type === 'settings' ||
           command.type === 'timer.start' ||
-          command.type === 'timer.pause'
+          command.type === 'timer.pause' ||
+          command.type === 'timer.stop'
         )
           applySettings();
-        if (command.type === 'pet.reset') petPosition(true);
+        if (
+          command.type === 'pet.reset' ||
+          (command.type === 'settings' && command.settings.petCorner !== undefined)
+        )
+          petPosition(true);
         broadcast();
         return state;
       });
@@ -209,6 +282,7 @@ else {
             sender?.close();
             break;
           case 'open':
+            if (sender === flyout) hideFlyout();
             showMain();
             break;
           case 'quit':
@@ -309,7 +383,12 @@ else {
       createMain();
       tray = new Tray(icon().resize({ width: 24, height: 24 }));
       tray.setToolTip('PADTracker — Nhẹ nhàng, theo nhịp của bạn');
-      tray.on('double-click', showMain);
+      tray.on('click', toggleFlyout);
+      tray.on('double-click', () => {
+        hideFlyout();
+        showMain();
+      });
+      createFlyout();
       applySettings();
       if (process.argv.includes('--background')) {
         main?.removeAllListeners('ready-to-show');

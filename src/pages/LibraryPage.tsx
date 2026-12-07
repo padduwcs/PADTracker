@@ -129,7 +129,12 @@ export default function LibraryPage({
                 <h3>{t.name}</h3>
                 <p>Mặc định: {t.duration ? durationText(t.duration * 60000) : 'Linh hoạt'}</p>
               </button>
-              {added && !archived && <Check className="card-added" size={13} />}
+              {added && !archived && (
+                <span className="card-added">
+                  <Check size={11} />
+                  Đã có trong hôm nay
+                </span>
+              )}
             </article>
           );
         })}

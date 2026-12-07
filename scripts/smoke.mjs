@@ -36,7 +36,9 @@ async function launch() {
           page = instance
             .windows()
             .find(
-              (w) => !w.url().includes('pet=1') && /^(file:|http:\/\/127\.0\.0\.1:)/.test(w.url()),
+              (w) =>
+                !/[?&](pet|flyout)=1/.test(w.url()) &&
+                /^(file:|http:\/\/127\.0\.0\.1:)/.test(w.url()),
             );
           return !!page;
         },
@@ -92,7 +94,7 @@ try {
     )
     .toBe(90);
   check(true, 'Current task remains editable from its compact focus-card menu');
-  await page.locator('.header-add').click();
+  await page.locator('.add-daily').click();
   const dialog = page.getByRole('dialog');
   await dialog.getByPlaceholder('Bạn muốn dành thời gian cho điều gì?').fill('Việc phát sinh');
   await dialog.getByRole('button', { name: '30 phút', exact: true }).click();
@@ -125,6 +127,7 @@ try {
     'Pet background is transparent',
   );
   await expect.poll(() => pet.locator('.pet-task-name>span').innerText()).toBe('Học tiếng Anh');
+  await new Promise((resolve) => setTimeout(resolve, 1100));
   await pet.getByRole('button', { name: 'Tạm dừng', exact: true }).click();
   await expect
     .poll(() => page.evaluate(async () => (await window.pad.getState()).active))
@@ -140,12 +143,37 @@ try {
   await page.mouse.move(450, 30);
   await page.screenshot({ path: join(output, '02-today-working.png') });
   await pet.screenshot({ path: join(output, '03-desktop-pet.png'), omitBackground: true });
+  const flyout = app.windows().find((w) => w.url().includes('flyout=1'));
+  if (!flyout) throw new Error('Notification-area flyout was not created');
+  await flyout.waitForSelector('.quick-panel');
+  await app.evaluate(({ BrowserWindow }) => {
+    const w = BrowserWindow.getAllWindows().find((w) =>
+      w.webContents.getURL().includes('flyout=1'),
+    );
+    w.showInactive();
+  });
+  await expect
+    .poll(() => flyout.locator('.quick-current-name > span').innerText())
+    .toBe('Lập trình');
+  await flyout.screenshot({ path: join(output, '03b-tray-flyout.png'), omitBackground: true });
+  check(true, 'Notification-area flyout shows the running task and today');
+  await flyout.getByRole('button', { name: 'Mở PADTracker', exact: true }).click();
+  await expect
+    .poll(() =>
+      app.evaluate(({ BrowserWindow }) =>
+        BrowserWindow.getAllWindows()
+          .find((w) => w.webContents.getURL().includes('flyout=1'))
+          .isVisible(),
+      ),
+    )
+    .toBe(false);
+  check(true, 'Opening PADTracker from the flyout closes the flyout');
   await page.getByRole('button', { name: 'Đóng vào khay hệ thống', exact: true }).click();
   check(
     await app.evaluate(
       ({ BrowserWindow }) =>
         !BrowserWindow.getAllWindows()
-          .find((w) => !w.webContents.getURL().includes('pet=1'))
+          .find((w) => !/[?&](pet|flyout)=1/.test(w.webContents.getURL()))
           .isVisible(),
     ),
     'Closing main window keeps application and pet running',
@@ -155,16 +183,33 @@ try {
     .poll(() =>
       app.evaluate(({ BrowserWindow }) =>
         BrowserWindow.getAllWindows()
-          .find((w) => !w.webContents.getURL().includes('pet=1'))
+          .find((w) => !/[?&](pet|flyout)=1/.test(w.webContents.getURL()))
           .isVisible(),
       ),
     )
     .toBe(true);
   check(true, 'Reopen the main window from the pet');
-  await page.getByRole('button', { name: 'Hoàn thành công việc hiện tại', exact: true }).click();
+  await page.getByRole('button', { name: 'Dừng', exact: true }).click();
   await expect
     .poll(() => page.evaluate(async () => (await window.pad.getState()).active))
     .toBeNull();
+  state = await page.evaluate(() => window.pad.getState());
+  check(
+    !state.tasks.find((t) => t.id === coding.id).completed &&
+      state.tasks.find((t) => t.id === coding.id).elapsed >= 1000,
+    'Stop ends the timer but neither completes the task nor drops its time',
+  );
+  await page.locator('.focus-menu > .icon-button').click();
+  await page.getByRole('menuitem', { name: 'Đánh dấu hoàn thành', exact: true }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        async () =>
+          (await window.pad.getState()).tasks.find((t) => t.name === 'Lập trình').completed,
+      ),
+    )
+    .toBe(true);
+  check(true, 'Complete the focused task from its menu');
   await page
     .getByRole('navigation')
     .getByRole('button', { name: 'Kho công việc', exact: true })
@@ -215,17 +260,38 @@ try {
   await page.getByRole('navigation').getByRole('button', { name: 'Cài đặt', exact: true }).click();
   await page.getByRole('button', { name: 'Tối', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.waitForTimeout(400); // let the 0.2 s colour transitions finish
   await page.screenshot({ path: join(output, '07-settings-dark.png') });
   await page.getByRole('button', { name: 'Sáng', exact: true }).click();
+  await page.waitForTimeout(400);
   await page.screenshot({ path: join(output, '08-settings-light.png') });
   await page.locator('.data-details summary').click();
   await expect(page.getByRole('button', { name: 'Khôi phục', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Xuất CSV', exact: true })).toBeVisible();
   await page.locator('.data-details summary').click();
   check(true, 'Compact settings retains restore and CSV export actions');
+  await page.getByLabel('Góc màn hình của pet').selectOption('bottom-left');
+  await expect
+    .poll(() => page.evaluate(async () => (await window.pad.getState()).settings.petCorner))
+    .toBe('bottom-left');
+  await expect
+    .poll(() =>
+      app.evaluate(({ BrowserWindow, screen }) => {
+        const pet = BrowserWindow.getAllWindows().find((w) =>
+          w.webContents.getURL().includes('pet=1'),
+        );
+        return pet.getBounds().x - screen.getDisplayMatching(pet.getBounds()).workArea.x;
+      }),
+    )
+    .toBe(20);
+  check(true, 'Choosing a pet corner moves the pet there');
+  check(
+    (await page.getByLabel('Ngôn ngữ').inputValue()) === 'vi',
+    'Language setting shows Vietnamese',
+  );
   await app.evaluate(({ BrowserWindow }) =>
     BrowserWindow.getAllWindows()
-      .find((w) => !w.webContents.getURL().includes('pet=1'))
+      .find((w) => !/[?&](pet|flyout)=1/.test(w.webContents.getURL()))
       .setSize(1000, 700),
   );
   await expect
@@ -287,7 +353,7 @@ try {
   if (app)
     await app
       .windows()
-      .find((w) => !w.url().includes('pet=1'))
+      .find((w) => !/[?&](pet|flyout)=1/.test(w.url()))
       ?.screenshot({ path: join(output, 'failure.png') })
       .catch(() => {});
   console.error(error);

@@ -1,4 +1,4 @@
-import { dayDate, dateKey, type Snapshot } from './model';
+import { dayDate, dateKey, wholeSeconds, type Snapshot } from './model';
 export interface TimeRange {
   start: string;
   end: string;
@@ -24,6 +24,17 @@ export function rangeFor(
     return { start: state.tasks.map((t) => t.date).sort()[0] || anchor, end: anchor };
   return { start: dateKey(start), end: dateKey(end) };
 }
+/** The range of the same length right before `range`, for "compared with last week". */
+export function previousRange(range: TimeRange): TimeRange {
+  const start = dayDate(range.start);
+  const end = dayDate(range.end);
+  const days = Math.round((end.getTime() - start.getTime()) / 86400000) + 1;
+  const prevEnd = dayDate(range.start);
+  prevEnd.setDate(prevEnd.getDate() - 1);
+  const prevStart = dayDate(range.start);
+  prevStart.setDate(prevStart.getDate() - days);
+  return { start: dateKey(prevStart), end: dateKey(prevEnd) };
+}
 export function statistics(state: Snapshot, range: TimeRange, now = Date.now(), libraryId = '') {
   const tasks = state.tasks.filter(
     (t) =>
@@ -48,7 +59,8 @@ export function statistics(state: Snapshot, range: TimeRange, now = Date.now(), 
   let sessionCount = 0;
   for (const task of tasks) {
     const extra = state.active?.taskId === task.id ? Math.max(0, now - state.active.since) : 0;
-    const value = task.elapsed + extra;
+    // Whole seconds only: a fraction of a second would show as "0 giây" yet still take a share.
+    const value = wholeSeconds(task.elapsed + extra);
     if (!value) continue;
     const id = task.libraryId || `standalone:${task.name}`;
     const group = groups.get(id) || {

@@ -33,6 +33,7 @@ import {
   clock,
   durationText,
   elapsed,
+  wholeSeconds,
   type Snapshot,
   type DailyTask,
   type LibraryTask,
@@ -64,9 +65,11 @@ export default function Today({
     tasks.find((t) => t.id === state.active?.taskId) ||
     tasks.find((t) => t.id === state.currentTaskId && !t.completed) ||
     tasks.find((t) => !t.completed);
-  const total = state.tasks
-    .filter((t) => t.date === state.today)
-    .reduce((sum, t) => sum + elapsed(t, state, now), 0);
+  const total = wholeSeconds(
+    state.tasks
+      .filter((t) => t.date === state.today)
+      .reduce((sum, t) => sum + elapsed(t, state, now), 0),
+  );
   const planned = tasks.reduce((sum, t) => sum + t.duration * 60000, 0);
   const progress = planned ? Math.min(100, Math.round((total / planned) * 100)) : 0;
   const sensors = useSensors(
@@ -142,6 +145,13 @@ export default function Today({
                             action: () => edit({ scope: 'daily', task: current }),
                           },
                           {
+                            label: 'Đánh dấu hoàn thành',
+                            icon: <Check size={14} />,
+                            action: () => {
+                              void run({ type: 'daily.complete', id: current.id, completed: true });
+                            },
+                          },
+                          {
                             label: 'Đưa xuống cuối',
                             icon: <ArrowDown size={14} />,
                             action: () => {
@@ -206,11 +216,10 @@ export default function Today({
                         </button>
                         <button
                           className="timer-button cream"
-                          aria-label="Hoàn thành công việc hiện tại"
-                          title="Hoàn thành công việc"
-                          onClick={() =>
-                            run({ type: 'daily.complete', id: current.id, completed: true })
-                          }
+                          aria-label="Dừng"
+                          title="Dừng tính giờ (thời gian đã ghi vẫn được giữ)"
+                          disabled={state.active?.taskId !== current.id}
+                          onClick={() => run({ type: 'timer.stop' })}
                         >
                           <Square size={16} fill="currentColor" />
                         </button>
@@ -268,6 +277,7 @@ export default function Today({
                   <button className="add-daily" onClick={() => edit({ scope: 'daily' })}>
                     <Plus size={15} />
                     Thêm công việc
+                    <small>· hoặc kéo từ kho vào đây</small>
                   </button>
                 )}
               </DailyDrop>

@@ -7,7 +7,14 @@ import {
   Check,
   ShieldCheck,
 } from 'lucide-react';
-import { dateKey, dayDate, durationText, elapsed, type Snapshot } from '../../shared/model';
+import {
+  dateKey,
+  dayDate,
+  durationText,
+  elapsed,
+  wholeSeconds,
+  type Snapshot,
+} from '../../shared/model';
 import { longDate } from '../format';
 import { TaskIcon, EmptyState } from '../components/ui';
 
@@ -28,13 +35,13 @@ export default function HistoryPage({
     return d;
   });
   const [expanded, setExpanded] = useState('');
-  const tasks = state.tasks.filter(
-    (t) => t.date === selected && (t.elapsed > 0 || t.completed || state.active?.taskId === t.id),
-  );
-  const total = tasks.reduce((s, t) => s + elapsed(t, state, now), 0);
+  // Whole seconds everywhere, so a row never reads "0 giây" while still drawing a bar.
+  const spent = (t: (typeof state.tasks)[number]) => wholeSeconds(elapsed(t, state, now));
+  const tasks = state.tasks.filter((t) => t.date === selected && (spent(t) > 0 || t.completed));
+  const total = tasks.reduce((s, t) => s + spent(t), 0);
   const days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
   const offset = (month.getDay() + 6) % 7;
-  const recorded = new Set(state.tasks.filter((t) => t.elapsed > 0).map((t) => t.date));
+  const recorded = new Set(state.tasks.filter((t) => t.elapsed >= 1000).map((t) => t.date));
   function changeMonth(delta: number) {
     setMonth(new Date(month.getFullYear(), month.getMonth() + delta, 1));
   }
@@ -96,22 +103,6 @@ export default function HistoryPage({
         >
           Về hôm nay
         </button>
-        <div className="calendar-date-input">
-          <label htmlFor="history-date">Đến một ngày cụ thể</label>
-          <input
-            id="history-date"
-            type="date"
-            value={selected}
-            max={state.today}
-            onChange={(e) => {
-              if (!e.target.value) return;
-              select(e.target.value);
-              const d = dayDate(e.target.value);
-              d.setDate(1);
-              setMonth(d);
-            }}
-          />
-        </div>
       </section>
       <section className="panel history-details">
         <div className="history-detail-heading">
@@ -179,13 +170,13 @@ export default function HistoryPage({
                     <div className="task-progress">
                       <span
                         style={{
-                          width: `${total ? (elapsed(t, state, now) / total) * 100 : 0}%`,
+                          width: `${total ? (spent(t) / total) * 100 : 0}%`,
                           background: t.color,
                         }}
                       />
                     </div>
                   </div>
-                  <span>{durationText(elapsed(t, state, now))}</span>
+                  <span>{durationText(spent(t))}</span>
                   <ChevronDown className={expanded === t.id ? 'rotated' : ''} size={16} />
                 </button>
                 {expanded === t.id && (
