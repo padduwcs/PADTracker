@@ -1,5 +1,5 @@
-import { useEffect, type ReactNode } from 'react';
-import { X } from 'lucide-react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { Check, ChevronDown, X } from 'lucide-react';
 import TaskGlyph from './TaskGlyph';
 
 export function TaskIcon({
@@ -170,6 +170,96 @@ export function Dialog({
         </div>
         {children}
       </section>
+    </div>
+  );
+}
+
+/**
+ * A themed dropdown in place of the native <select>, whose Windows popup ignores the dark
+ * theme. Keyboard: arrows move, Enter/Space choose, Escape closes.
+ */
+export function Select<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+  className = '',
+}: {
+  label: string;
+  value: T;
+  options: { value: T; label: string }[];
+  onChange: (value: T) => void;
+  className?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const [focus, setFocus] = useState(0);
+  const root = useRef<HTMLDivElement>(null);
+  const id = useId();
+  const selected = options.find((o) => o.value === value);
+  useEffect(() => {
+    if (!open) return;
+    setFocus(
+      Math.max(
+        0,
+        options.findIndex((o) => o.value === value),
+      ),
+    );
+    const away = (e: MouseEvent) => {
+      if (!root.current?.contains(e.target as Node)) setOpen(false);
+    };
+    window.addEventListener('mousedown', away);
+    return () => window.removeEventListener('mousedown', away);
+  }, [open]);
+  function choose(v: T) {
+    setOpen(false);
+    if (v !== value) onChange(v);
+  }
+  return (
+    <div className={`select ${open ? 'open' : ''} ${className}`} ref={root}>
+      <button
+        type="button"
+        className="select-button"
+        aria-label={label}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen(!open)}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            if (!open) return setOpen(true);
+            const step = e.key === 'ArrowDown' ? 1 : -1;
+            setFocus((focus + step + options.length) % options.length);
+          } else if (open && (e.key === 'Enter' || e.key === ' ')) {
+            e.preventDefault();
+            choose(options[focus].value);
+          } else if (e.key === 'Escape' && open) {
+            e.stopPropagation();
+            setOpen(false);
+          }
+        }}
+      >
+        <span>{selected?.label ?? ''}</span>
+        <ChevronDown size={14} />
+      </button>
+      {open && (
+        <div className="select-list" role="listbox" id={id} aria-label={label}>
+          {options.map((o, i) => (
+            <div
+              key={o.value}
+              role="option"
+              aria-selected={o.value === value}
+              className={i === focus ? 'focused' : ''}
+              onMouseEnter={() => setFocus(i)}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => choose(o.value)}
+            >
+              {o.label}
+              {o.value === value && <Check size={13} />}
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

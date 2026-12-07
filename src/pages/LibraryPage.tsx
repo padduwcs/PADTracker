@@ -7,7 +7,7 @@ import {
   ChartNoAxesColumnIncreasing,
   Archive,
   Trash2,
-  Check,
+  Clock3,
 } from 'lucide-react';
 import { durationText, type Snapshot } from '../../shared/model';
 import type { Editor, Run, Confirm } from '../types';
@@ -114,18 +114,19 @@ export default function LibraryPage({
                     notify(`Đã thêm ${t.name} vào hôm nay.`);
                 }}
               >
-                <TaskIcon task={t} />
-                <h3>{t.name}</h3>
-                <p>Mặc định: {t.duration ? durationText(t.duration * 60000) : 'Linh hoạt'}</p>
-                {/* Always rendered so every card keeps the same layout. */}
-                <span className="card-today">
+                <span className="library-icon">
+                  <TaskIcon task={t} />
                   {count > 0 && !archived && (
-                    <>
-                      <Check size={11} />
-                      Hôm nay: {count} lần
-                    </>
+                    <i className="library-count" title={`Đã thêm ${count} lần hôm nay`}>
+                      {count}
+                    </i>
                   )}
                 </span>
+                <h3>{t.name}</h3>
+                <p>
+                  <Clock3 size={11} />
+                  {t.duration ? durationText(t.duration * 60000) : 'Linh hoạt'}
+                </p>
               </button>
             </article>
           );

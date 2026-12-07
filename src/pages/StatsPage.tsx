@@ -1,16 +1,9 @@
 import { useState, useEffect, useMemo } from 'react';
-import {
-  ChevronLeft,
-  ChevronRight,
-  SlidersHorizontal,
-  ChevronDown,
-  ArrowUp,
-  ArrowDown,
-} from 'lucide-react';
+import { ChevronLeft, ChevronRight, ArrowUp, ArrowDown } from 'lucide-react';
 import { BarChart, Bar, XAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { dateKey, dayDate, durationText, type Snapshot } from '../../shared/model';
 import { previousRange, rangeFor, statistics } from '../../shared/stats';
-import { TaskIcon } from '../components/ui';
+import { Select, TaskIcon } from '../components/ui';
 
 export default function StatsPage({
   state,
@@ -23,15 +16,13 @@ export default function StatsPage({
   initialLibrary: string;
   clearInitial: () => void;
 }) {
-  const [period, setPeriod] = useState<'day' | 'week' | 'month' | 'all' | 'custom'>('week');
+  const [period, setPeriod] = useState<'day' | 'week' | 'month' | 'all'>('week');
   const [anchor, setAnchor] = useState(state.today);
-  const [start, setStart] = useState(state.today);
-  const [end, setEnd] = useState(state.today);
   const [library, setLibrary] = useState(initialLibrary);
   useEffect(() => {
     clearInitial();
   }, []);
-  const range = period === 'custom' ? { start, end } : rangeFor(period, anchor, state);
+  const range = rangeFor(period, anchor, state);
   const data = useMemo(
     () => statistics(state, range, now, library),
     [state, range.start, range.end, now, library],
@@ -50,7 +41,6 @@ export default function StatsPage({
     day: 'hôm trước',
     week: 'tuần trước',
     month: 'tháng trước',
-    custom: 'kỳ trước',
     all: '',
   }[period];
   const change =
@@ -58,7 +48,7 @@ export default function StatsPage({
       ? null
       : previous
         ? Math.round(((data.total - previous) / previous) * 100)
-        : Infinity;
+        : null;
   // Days with nothing recorded keep a short grey bar, so the week still reads as a week.
   const peak = Math.max(0, ...data.bars.map((b) => b.value));
   const bars = data.bars.map((b) => ({
@@ -88,6 +78,7 @@ export default function StatsPage({
             <button
               key={key}
               className={period === key ? 'active' : ''}
+              aria-pressed={period === key}
               onClick={() => setPeriod(key)}
             >
               {label}
@@ -95,27 +86,39 @@ export default function StatsPage({
           ))}
         </div>
       </div>
-      <div className="stats-range">
-        <button
-          className="icon-button"
-          disabled={period === 'all' || period === 'custom'}
-          aria-label="Khoảng trước"
-          onClick={() => move(-1)}
-        >
-          <ChevronLeft size={15} />
-        </button>
-        <span>
-          {dayDate(range.start).toLocaleDateString('vi-VN')}
-          {range.start !== range.end && ` — ${dayDate(range.end).toLocaleDateString('vi-VN')}`}
-        </span>
-        <button
-          className="icon-button"
-          aria-label="Khoảng sau"
-          disabled={period === 'all' || period === 'custom' || range.end >= state.today}
-          onClick={() => move(1)}
-        >
-          <ChevronRight size={15} />
-        </button>
+      <div className="stats-filters">
+        <div className="stats-range">
+          <button
+            className="icon-button"
+            disabled={period === 'all'}
+            aria-label="Khoảng trước"
+            onClick={() => move(-1)}
+          >
+            <ChevronLeft size={15} />
+          </button>
+          <span>
+            {dayDate(range.start).toLocaleDateString('vi-VN')}
+            {range.start !== range.end && ` – ${dayDate(range.end).toLocaleDateString('vi-VN')}`}
+          </span>
+          <button
+            className="icon-button"
+            aria-label="Khoảng sau"
+            disabled={period === 'all' || range.end >= state.today}
+            onClick={() => move(1)}
+          >
+            <ChevronRight size={15} />
+          </button>
+        </div>
+        <Select
+          label="Lọc thống kê theo công việc"
+          value={library}
+          options={[
+            { value: '', label: 'Tất cả công việc' },
+            ...state.library.map((t) => ({ value: t.id, label: t.name })),
+            { value: 'standalone', label: 'Việc riêng trong ngày' },
+          ]}
+          onChange={setLibrary}
+        />
       </div>
       <div className="stats-charts">
         <section className="panel chart-panel total-chart">
@@ -123,22 +126,15 @@ export default function StatsPage({
             <h2>Tổng thời gian</h2>
           </div>
           <strong className="stats-total">{durationText(data.total)}</strong>
-          {change !== null && (
-            <p className={`stats-change ${change < 0 ? 'down' : 'up'}`}>
-              {change === Infinity ? (
-                <>
-                  <ArrowUp size={12} />
-                  {periodName[0].toUpperCase() + periodName.slice(1)} chưa có dữ liệu
-                </>
-              ) : (
-                <>
-                  {change < 0 ? <ArrowDown size={12} /> : <ArrowUp size={12} />}
-                  {change > 0 ? '+' : ''}
-                  {change}% so với {periodName}
-                </>
-              )}
-            </p>
-          )}
+          <p className="stats-sub">
+            {data.sessionCount} phiên · {data.completed} việc hoàn thành
+            {change !== null && (
+              <span className={`stats-change ${change < 0 ? 'down' : 'up'}`}>
+                {change < 0 ? <ArrowDown size={11} /> : <ArrowUp size={11} />}
+                {Math.abs(change)}% so với {periodName}
+              </span>
+            )}
+          </p>
           <div className="bar-chart">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={bars} margin={{ top: 10, right: 0, left: 0, bottom: 0 }}>
@@ -208,7 +204,7 @@ export default function StatsPage({
                     innerRadius="69%"
                     outerRadius="91%"
                     stroke="var(--panel)"
-                    strokeWidth={1.3}
+                    strokeWidth={data.groups.length > 1 ? 1.3 : 0}
                     isAnimationActive={false}
                   >
                     {data.total ? (
@@ -254,64 +250,8 @@ export default function StatsPage({
           </div>
         </section>
       </div>
-      <div className="stats-bottom">
-        <span>
-          {data.sessionCount} phiên · {data.completed} công việc hoàn thành
-        </span>
-        <details className="stats-options">
-          <summary>
-            <SlidersHorizontal size={13} />
-            Bộ lọc
-          </summary>
-          <div>
-            <select
-              aria-label="Lọc thống kê theo công việc"
-              value={library}
-              onChange={(e) => setLibrary(e.target.value)}
-            >
-              <option value="">Tất cả công việc</option>
-              {state.library.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
-                </option>
-              ))}
-              <option value="standalone">Công việc riêng trong ngày</option>
-            </select>
-            <label>
-              <input
-                type="checkbox"
-                checked={period === 'custom'}
-                onChange={(e) => setPeriod(e.target.checked ? 'custom' : 'week')}
-              />
-              Khoảng tùy chọn
-            </label>
-            {period === 'custom' && (
-              <div className="custom-range">
-                <input
-                  aria-label="Ngày bắt đầu"
-                  type="date"
-                  value={start}
-                  max={end}
-                  onChange={(e) => e.target.value && setStart(e.target.value)}
-                />
-                <input
-                  aria-label="Ngày kết thúc"
-                  type="date"
-                  value={end}
-                  min={start}
-                  max={state.today}
-                  onChange={(e) => e.target.value && setEnd(e.target.value)}
-                />
-              </div>
-            )}
-          </div>
-        </details>
-      </div>
-      <details className="stats-table">
-        <summary>
-          Chi tiết công việc
-          <ChevronDown size={14} />
-        </summary>
+      <section className="stats-table">
+        <h2>Theo công việc</h2>
         {data.groups.length ? (
           <table>
             <thead>
@@ -339,7 +279,7 @@ export default function StatsPage({
         ) : (
           <p className="small-empty">Chưa có dữ liệu.</p>
         )}
-      </details>
+      </section>
     </div>
   );
 }

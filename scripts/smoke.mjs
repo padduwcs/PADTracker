@@ -219,7 +219,10 @@ try {
     )
     .toBe(true);
   check(true, 'Reopen the main window from the pet');
-  await page.getByRole('button', { name: 'Dừng', exact: true }).click();
+  await page
+    .locator('.focus-controls')
+    .getByRole('button', { name: 'Tạm dừng', exact: true })
+    .click();
   await expect
     .poll(() => page.evaluate(async () => (await window.pad.getState()).active))
     .toBeNull();
@@ -227,7 +230,7 @@ try {
   check(
     !state.tasks.find((t) => t.id === coding.id).completed &&
       state.tasks.find((t) => t.id === coding.id).elapsed >= 1000,
-    'Stop ends the timer but neither completes the task nor drops its time',
+    'Pausing keeps the task open and its time recorded',
   );
   await page.locator('.focus-menu > .icon-button').click();
   await page.getByRole('menuitem', { name: 'Đánh dấu hoàn thành', exact: true }).click();
@@ -272,18 +275,19 @@ try {
   await expect(page.locator('.stats-table tbody tr')).toHaveCount(2);
   await page.screenshot({ path: join(output, '06-statistics.png') });
   check(true, 'Statistics uses actual recorded sessions');
-  await page.locator('.stats-options summary').click();
-  await page.getByLabel('Lọc thống kê theo công việc').selectOption(coding.libraryId);
+  const statsFilter = page.getByRole('button', { name: 'Lọc thống kê theo công việc' });
+  await statsFilter.click();
+  await page.getByRole('option', { name: 'Lập trình', exact: true }).click();
+  await expect(statsFilter).toHaveText(/Lập trình/);
   await expect(page.locator('.stats-table tbody tr')).toHaveCount(1);
-  await page.locator('.stats-options input[type=checkbox]').check();
-  await expect(page.getByLabel('Ngày bắt đầu')).toBeVisible();
-  await page.locator('.stats-options input[type=checkbox]').uncheck();
-  await page.getByLabel('Lọc thống kê theo công việc').selectOption('');
-  await page.locator('.stats-options summary').click();
-  await page.locator('.stats-table summary').click();
-  await expect(page.locator('.stats-table table')).toBeVisible();
-  await page.locator('.stats-table summary').click();
-  check(true, 'Expanded statistics retains task filters, custom ranges and session details');
+  await statsFilter.click();
+  await page.getByRole('option', { name: 'Tất cả công việc' }).click();
+  await expect(page.locator('.stats-table tbody tr')).toHaveCount(2);
+  for (const period of ['Tuần', 'Tháng', 'Tất cả', 'Ngày']) {
+    await page.getByRole('button', { name: period, exact: true }).click();
+    await expect(page.getByRole('button', { name: period, exact: true })).toHaveClass(/active/);
+  }
+  check(true, 'Statistics filters by task and switches period');
   await page.getByRole('navigation').getByRole('button', { name: 'Cài đặt', exact: true }).click();
   await page.getByRole('button', { name: 'Tối', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
@@ -292,12 +296,13 @@ try {
   await page.getByRole('button', { name: 'Sáng', exact: true }).click();
   await page.waitForTimeout(400);
   await page.screenshot({ path: join(output, '08-settings-light.png') });
-  await page.locator('.data-details summary').click();
-  await expect(page.getByRole('button', { name: 'Khôi phục', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Xuất CSV', exact: true })).toBeVisible();
-  await page.locator('.data-details summary').click();
-  check(true, 'Compact settings retains restore and CSV export actions');
-  await page.getByLabel('Góc màn hình của pet').selectOption('bottom-left');
+  await expect(page.getByRole('button', { name: 'Sao lưu…' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Khôi phục…' })).toBeVisible();
+  check(true, 'Settings shows backup and restore');
+  const corner = page.getByRole('button', { name: 'Góc màn hình của pet' });
+  await corner.click();
+  await page.getByRole('option', { name: 'Góc trái dưới' }).click();
+  await expect(corner).toHaveText(/Góc trái dưới/);
   await expect
     .poll(() => page.evaluate(async () => (await window.pad.getState()).settings.petCorner))
     .toBe('bottom-left');
@@ -313,7 +318,7 @@ try {
     .toBe(20);
   check(true, 'Choosing a pet corner moves the pet there');
   check(
-    (await page.getByLabel('Ngôn ngữ').inputValue()) === 'vi',
+    /Tiếng Việt/.test(await page.getByRole('button', { name: 'Ngôn ngữ' }).innerText()),
     'Language setting shows Vietnamese',
   );
   await app.evaluate(({ BrowserWindow }) =>

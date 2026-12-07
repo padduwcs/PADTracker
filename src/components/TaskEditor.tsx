@@ -3,6 +3,7 @@ import { Check, Clock3, Leaf } from 'lucide-react';
 import { durationText, type TaskInput } from '../../shared/model';
 import type { Editor } from '../types';
 import { Dialog, TaskIcon } from './ui';
+import TaskGlyph from './TaskGlyph';
 const colors = [
   '#4d9993',
   '#ee946c',
@@ -97,7 +98,7 @@ export default function TaskEditor({
               className={icon === emoji ? 'selected' : ''}
               onClick={() => setIcon(emoji)}
             >
-              {emoji}
+              <TaskGlyph icon={emoji} />
             </button>
           ))}
         </div>

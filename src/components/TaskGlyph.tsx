@@ -1,21 +1,18 @@
-const sprites: Record<string, [number, number, number, number]> = {
-  '💻': [1020, 110, 56, 52],
-  '📖': [1144, 110, 58, 52],
-  '📙': [1267, 110, 58, 52],
-  '🏋️': [1394, 110, 62, 52],
-  '🪷': [1016, 236, 64, 46],
-  '🎨': [1146, 237, 58, 46],
-  '🎵': [1269, 237, 58, 47],
-  '☕': [1396, 239, 61, 45],
+// The built-in tasks' 3D icons, cut out of the reference art onto transparent backgrounds
+// (scripts/cut-icons.py), so they sit cleanly on light and dark panels alike.
+const icons: Record<string, string> = {
+  '💻': 'laptop',
+  '📖': 'book-red',
+  '📙': 'book-orange',
+  '🏋️': 'dumbbell',
+  '🪷': 'lotus',
+  '🎨': 'palette',
+  '🎵': 'music',
+  '☕': 'coffee',
 };
 export default function TaskGlyph({ icon }: { icon: string }) {
-  const sprite = sprites[icon];
-  // Emoji the reference art has no 3D sprite for: lifted with light and shadow to sit beside them.
-  if (!sprite) return <span className="task-emoji">{icon}</span>;
-  const [x, y, w, h] = sprite;
-  return (
-    <svg viewBox={`0 0 ${w} ${h}`} className="task-glyph" aria-hidden="true">
-      <image href="./art/padtracker-reference.png" x={-x} y={-y} width="1536" height="1024" />
-    </svg>
-  );
+  const file = icons[icon];
+  // Other emoji are drawn by the system emoji font.
+  if (!file) return <span className="task-emoji">{icon}</span>;
+  return <img className="task-glyph" src={`./art/icons/${file}.png`} alt="" draggable={false} />;
 }

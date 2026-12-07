@@ -298,8 +298,7 @@ else {
         if (
           command.type === 'settings' ||
           command.type === 'timer.start' ||
-          command.type === 'timer.pause' ||
-          command.type === 'timer.stop'
+          command.type === 'timer.pause'
         )
           applySettings();
         if (

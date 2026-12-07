@@ -13,7 +13,9 @@ export default function DailyRow({
   run,
   edit,
   remove,
+  current = false,
 }: {
+  current?: boolean;
   task: DailyTask;
   state: Snapshot;
   now: number;
@@ -31,13 +33,17 @@ export default function DailyRow({
     <div
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={`daily-row ${active ? 'active' : ''} ${task.completed ? 'completed' : ''} ${isDragging ? 'dragging' : ''}`}
+      data-row
+      // The whole row can be dragged with the pointer (after a 7 px move, so clicks still work);
+      // the keyboard drag stays on the grip so Enter/Space on the row's buttons do not start one.
+      onPointerDown={listeners?.onPointerDown as React.PointerEventHandler | undefined}
+      className={`daily-row ${active ? 'active' : ''} ${current ? 'current' : ''} ${task.completed ? 'completed' : ''} ${isDragging ? 'dragging' : ''}`}
     >
       <button
         className="drag-handle"
         aria-label={`Sắp xếp ${task.name}`}
         {...attributes}
-        {...listeners}
+        onKeyDown={listeners?.onKeyDown as React.KeyboardEventHandler | undefined}
       >
         <GripVertical size={16} />
       </button>

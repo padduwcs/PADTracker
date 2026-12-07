@@ -1,14 +1,4 @@
-import {
-  Monitor,
-  RotateCcw,
-  Download,
-  Upload,
-  Sun,
-  Moon,
-  Check,
-  LogOut,
-  FileDown,
-} from 'lucide-react';
+import { Monitor, RotateCcw, Download, Upload, Sun, Moon, Check, LogOut } from 'lucide-react';
 import {
   petCorners,
   PET_SCALE_MAX,
@@ -19,7 +9,7 @@ import {
 } from '../../shared/model';
 import type { Run } from '../types';
 import Otter from '../Otter';
-import { SettingRow, Toggle } from '../components/ui';
+import { Select, SettingRow, Toggle } from '../components/ui';
 
 const cornerNames: Record<PetCorner, string> = {
   'bottom-right': 'Góc phải dưới',
@@ -75,45 +65,40 @@ export default function SettingsPage({
                   onChange={(alwaysOnTop) => run({ type: 'settings', settings: { alwaysOnTop } })}
                 />
               </SettingRow>
-              <div className="pet-size">
-                <strong>Kích thước</strong>
-                <input
-                  type="range"
-                  aria-label="Kích thước pet"
-                  min={PET_SCALE_MIN}
-                  max={PET_SCALE_MAX}
-                  step={PET_SCALE_STEP}
-                  value={s.petScale}
-                  onChange={(e) =>
-                    run({ type: 'settings', settings: { petScale: Number(e.target.value) } })
-                  }
-                />
-                <span>{Math.round(s.petScale * 100)}%</span>
-              </div>
-              <div className="pet-position">
-                <strong>Vị trí</strong>
-                <select
-                  aria-label="Góc màn hình của pet"
-                  value={s.petCorner}
-                  onChange={(e) =>
-                    run({ type: 'settings', settings: { petCorner: e.target.value as PetCorner } })
-                  }
-                >
-                  {petCorners.map((c) => (
-                    <option key={c} value={c}>
-                      {cornerNames[c]}
-                    </option>
-                  ))}
-                </select>
-                <button
-                  className="soft-button"
-                  title="Đưa pet về góc đã chọn"
-                  onClick={() => run({ type: 'pet.reset' })}
-                >
-                  <RotateCcw size={13} />
-                  Đặt lại vị trí
-                </button>
-              </div>
+              <SettingRow title="Kích thước">
+                <div className="pet-size">
+                  <input
+                    type="range"
+                    aria-label="Kích thước pet"
+                    min={PET_SCALE_MIN}
+                    max={PET_SCALE_MAX}
+                    step={PET_SCALE_STEP}
+                    value={s.petScale}
+                    onChange={(e) =>
+                      run({ type: 'settings', settings: { petScale: Number(e.target.value) } })
+                    }
+                  />
+                  <span>{Math.round(s.petScale * 100)}%</span>
+                </div>
+              </SettingRow>
+              <SettingRow title="Vị trí">
+                <div className="pet-position">
+                  <Select
+                    label="Góc màn hình của pet"
+                    value={s.petCorner}
+                    options={petCorners.map((c) => ({ value: c, label: cornerNames[c] }))}
+                    onChange={(petCorner) => run({ type: 'settings', settings: { petCorner } })}
+                  />
+                  <button
+                    className="icon-button framed"
+                    aria-label="Đưa pet về góc đã chọn"
+                    title="Đưa pet về góc đã chọn"
+                    onClick={() => run({ type: 'pet.reset' })}
+                  >
+                    <RotateCcw size={14} />
+                  </button>
+                </div>
+              </SettingRow>
             </div>
           </div>
         </section>
@@ -124,6 +109,7 @@ export default function SettingsPage({
           <div className="theme-options">
             <button
               className={s.theme === 'light' ? 'selected' : ''}
+              aria-pressed={s.theme === 'light'}
               onClick={() => run({ type: 'settings', settings: { theme: 'light' } })}
             >
               <div className="theme-scenery light-scenery">
@@ -135,6 +121,7 @@ export default function SettingsPage({
             </button>
             <button
               className={s.theme === 'dark' ? 'selected' : ''}
+              aria-pressed={s.theme === 'dark'}
               onClick={() => run({ type: 'settings', settings: { theme: 'dark' } })}
             >
               <div className="theme-scenery dark-scenery">
@@ -145,46 +132,30 @@ export default function SettingsPage({
               <span>Tối{s.theme === 'dark' && <Check size={12} />}</span>
             </button>
           </div>
-        </section>
-        <section className="panel settings-panel inline-panel">
-          <h2>Ngôn ngữ</h2>
-          <select
-            aria-label="Ngôn ngữ"
-            value={s.language}
-            title="Hiện PADTracker có giao diện tiếng Việt"
-            onChange={(e) =>
-              run({ type: 'settings', settings: { language: e.target.value as 'vi' } })
-            }
-          >
-            <option value="vi">Tiếng Việt</option>
-          </select>
+          <SettingRow title="Ngôn ngữ">
+            <Select
+              label="Ngôn ngữ"
+              value={s.language}
+              options={[{ value: 'vi', label: 'Tiếng Việt' }]}
+              onChange={(language) => run({ type: 'settings', settings: { language } })}
+            />
+          </SettingRow>
         </section>
         <section className="panel settings-panel data-panel">
-          <div className="data-primary">
-            <h2>Dữ liệu</h2>
+          <h2>Dữ liệu</h2>
+          <div className="data-actions">
             <button className="soft-button" disabled={busy} onClick={() => fileAction('backup')}>
               <Download size={14} />
               Sao lưu…
             </button>
+            <button className="soft-button" disabled={busy} onClick={() => fileAction('restore')}>
+              <Upload size={14} />
+              Khôi phục…
+            </button>
           </div>
-          <details className="data-details">
-            <summary>Tùy chọn dữ liệu</summary>
-            <div className="data-actions">
-              <button className="soft-button" disabled={busy} onClick={() => fileAction('restore')}>
-                <Upload size={14} />
-                Khôi phục
-              </button>
-              <button
-                className="soft-button"
-                disabled={busy}
-                onClick={() => fileAction('exportCsv')}
-              >
-                <FileDown size={14} />
-                Xuất CSV
-              </button>
-            </div>
-            <p title={state.dataPath}>{state.dataPath}</p>
-          </details>
+          <p className="data-path" title={state.dataPath}>
+            {state.dataPath}
+          </p>
         </section>
         <button className="quit-button" onClick={() => window.pad.window('quit')}>
           <LogOut size={14} />

@@ -13,6 +13,18 @@ Nút vuông thành **Dừng** (không còn đánh dấu hoàn thành), vòng ti�
 
 Lần cập nhật này chưa đóng gói lại và chưa chạy lại bộ kiểm thử trên bản executable. Bảng nhanh được kiểm thử bằng cách hiện cửa sổ trực tiếp; thao tác bấm thật vào biểu tượng khay và vị trí trên các thanh taskbar đặt ở cạnh khác cần thử trên máy sử dụng.
 
+## Cập nhật 08/12/2026 (3) — một nút Play / Pause, kéo thả vào giữa, biểu tượng trong suốt
+
+Bỏ nút Dừng: mỗi việc chỉ còn một nút Play / Pause. Việc từ kho thả được vào bất kỳ vị trí nào trong danh sách Hôm nay; cả dòng kéo được để đổi thứ tự, có chỗ trống báo trước vị trí thả. Việc đang chọn vẫn ở trong danh sách (Hôm nay, pet, bảng nhanh). Biểu tượng 3D được cắt lại thành ảnh trong suốt, không còn viền sáng ở chế độ tối. Thẻ trong kho còn hai dòng: tên và thời lượng, số lần đã thêm hôm nay nằm trên biểu tượng. Ô chọn trong Thống kê và Cài đặt dùng danh sách theo giao diện sáng / tối. Thống kê bỏ khoảng ngày tùy chọn; Cài đặt bỏ xuất CSV (vẫn có ở Lịch sử).
+
+| Kiểm tra                                           | Kết quả   |
+| -------------------------------------------------- | --------- |
+| TypeScript, Vite production, Prettier              | Đạt       |
+| Unit / integration SQLite, timer và thống kê       | 22/22 đạt |
+| Kiểm thử đầu cuối trên Electron development binary | 32/32 đạt |
+
+Thêm một lượt bấm thử bằng chuột thật (Playwright) ở cả hai giao diện: kéo việc từ kho vào giữa danh sách, kéo dòng cuối lên đầu, menu từng dòng, menu thẻ tập trung, hộp thêm việc, menu thẻ kho, Lịch sử, ô lọc Thống kê, ô chọn góc pet, pet mở rộng và bảng nhanh. Không có lỗi renderer. Chưa đóng gói lại bản executable.
+
 ## Cập nhật 08/12/2026 (2) — pet, việc nhiều phần, dọn giao diện
 
 Pet kéo được ở cả thân rái cá (tiến trình chính di chuyển cửa sổ theo con trỏ), có thanh `−` `+` `×` khi rê chuột, kích thước 70–150 %, danh sách việc chưa xong có tiến độ. Một việc trong kho thêm được nhiều lần vào cùng ngày. Nút trên dòng công việc và nhãn trong kho không còn chồng lên nhau. Câu chữ trang trí được thay bằng nội dung cụ thể.
