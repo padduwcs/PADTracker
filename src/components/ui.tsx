@@ -124,10 +124,12 @@ export function Dialog({
   title,
   close,
   children,
+  small = false,
 }: {
   title: string;
   close: () => void;
   children: ReactNode;
+  small?: boolean;
 }) {
   useEffect(() => {
     const previously = document.activeElement as HTMLElement;
@@ -168,11 +170,16 @@ export function Dialog({
         if (e.target === e.currentTarget) close();
       }}
     >
-      <section className="dialog" role="dialog" aria-modal="true" aria-label={title}>
+      <section
+        className={`dialog ${small ? 'small' : ''}`}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+      >
         <div className="dialog-header">
           <h2>{title}</h2>
           <button className="icon-button" aria-label="Đóng hộp thoại" onClick={close}>
-            <X size={20} />
+            <X size={18} />
           </button>
         </div>
         {children}

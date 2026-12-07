@@ -491,7 +491,7 @@ else {
     } catch (error) {
       dialog.showErrorBox(
         'PADTracker không thể khởi động',
-        `${String(error)}\n\nDữ liệu của bạn được giữ nguyên. Nếu tệp dữ liệu bị hỏng, có thể khôi phục từ padtracker.sqlite.bak trong thư mục dữ liệu ứng dụng.`,
+        `${String(error)}\n\nDữ liệu của bạn được giữ nguyên. Nếu tệp dữ liệu bị hỏng, có thể khôi phục từ bản sao theo ngày trong thư mục backups, cạnh tệp dữ liệu.`,
       );
       quitting = true;
       app.quit();

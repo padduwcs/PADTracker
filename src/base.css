@@ -1,59 +1,118 @@
+/*
+ * Design tokens. One type scale, one spacing rhythm (4 px), three surface depths:
+ *   sunken  – tracks, inputs, wells
+ *   raised  – rows, cards, buttons (soft clay: light from the top, contact shadow below)
+ *   panel   – the larger cards that group content
+ * Every component takes its colours, radii and shadows from here, in both themes.
+ */
 :root {
-  /* Windows 11's Segoe UI Variable has optical sizes: Text for UI copy, Display for headings
-     and big numbers. Windows 10 falls back to Segoe UI. */
-  --font-text: 'Segoe UI Variable Text', 'Segoe UI', Tahoma, Arial, sans-serif;
-  --font-display: 'Segoe UI Variable Display', 'Segoe UI', Tahoma, Arial, sans-serif;
-  font-family: var(--font-text);
-  color: #293a39;
-  background: #f5f1eb;
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  --bg: #f0ebe7;
-  --panel: #f5efeb;
-  --panel-gradient: linear-gradient(140deg, #faf6f3, #eae4df);
-  --button: linear-gradient(#fffaf7, #e9e2dd);
-  --text: #202727;
-  --muted: #777b79;
-  --teal: #3d8580;
-  --teal-soft: #e3ece5;
-  --soft: #ece9e1;
-  --line: #c6bdb529;
-  --line-strong: #c7beb678;
-  --white-line: #ffffffd9;
-  --track: #dddcd2;
-  --empty-bg: #ffffff13;
-  --small-shadow: inset 0 1px 1px #fff, 0 3px 4px #5e4c3f24, 0 1px 2px #5e4c3f18;
-  --panel-shadow: inset 0 1px 1px #fff, 0 5px 8px #5a46351a, 0 1px 3px #5a46351a;
+  --font: 'Be Vietnam Pro', 'Segoe UI Variable Text', 'Segoe UI', Tahoma, sans-serif;
+  --fs-xs: 11px;
+  --fs-sm: 12px;
+  --fs-md: 13px;
+  --fs-lg: 14px;
+  --fs-xl: 16px;
+  --fs-2xl: 22px;
+
+  --r-sm: 9px;
+  --r-md: 13px;
+  --r-lg: 18px;
+  --r-xl: 22px;
+
+  --bg: #f1ece7;
+  --bg-glow: #fbf8f4;
+  --panel: #f7f3ef;
+  --panel-grad: linear-gradient(180deg, #fbf8f5 0%, #f3eee9 100%);
+  --raised-grad: linear-gradient(180deg, #fefcfa 0%, #f3eee9 100%);
+  --raised-hover: linear-gradient(180deg, #ffffff 0%, #f6f2ee 100%);
+  --sunken: #e9e3dd;
+  --track: #e2dcd5;
+  --text: #24302f;
+  --text-2: #56625f;
+  --muted: #8a908c;
+  --line: #7a62501c;
+  --line-strong: #7a625033;
+  --rim: #ffffffe6;
+
+  --teal: #3a837d;
+  --teal-strong: #2e716c;
+  --teal-grad: linear-gradient(180deg, #6fb1a9 0%, #3a837d 100%);
+  --teal-soft: #e0ece8;
+  --teal-ink: #1f5753;
+  --orange: #ee8758;
+  --orange-grad: linear-gradient(180deg, #ffb48c 0%, #ee8758 100%);
+  --orange-soft: #fbe6da;
+  --danger: #b4584a;
+
+  --shadow-raised:
+    inset 0 1px 0 #ffffff, inset 0 -1px 0 #7a62500d, 0 1px 2px #5a463514, 0 4px 10px -4px #5a463529;
+  --shadow-hover:
+    inset 0 1px 0 #ffffff, inset 0 -1px 0 #7a62500d, 0 2px 4px #5a46351a, 0 10px 20px -8px #5a463538;
+  --shadow-panel:
+    inset 0 1px 0 #ffffff, inset 0 -2px 0 #7a625008, 0 1px 3px #5a46350f,
+    0 12px 28px -12px #5a463533;
+  --shadow-sunken: inset 0 1px 2px #5a46351f, inset 0 -1px 0 #ffffffa6;
+  --shadow-pop: 0 2px 6px #31291e1a, 0 16px 40px -12px #31291e40;
   color-scheme: light;
 }
 :root[data-theme='dark'] {
-  --bg: #202e31;
-  --panel: #2c3b3d;
-  --panel-gradient: linear-gradient(150deg, #36474a, #273436);
-  --button: linear-gradient(#415153, #2f3d3f);
-  --text: #e4e9df;
-  --muted: #98aaa3;
-  --teal: #8bc3b4;
-  --teal-soft: #3c5550;
-  --soft: #273637;
-  --line: #8ca69c20;
-  --line-strong: #8ca69c45;
-  --white-line: #c4dcd21c;
-  --track: #41514e;
-  --empty-bg: #14232622;
-  --small-shadow: inset 0 1px 0 #ffffff12, 0 3px 6px #0a1a1c59, 0 1px 2px #0a1a1c47;
-  --panel-shadow: inset 0 1px 0 #ffffff10, 0 8px 18px #0a1a1c4d, 0 2px 4px #0a1a1c40;
+  --bg: #1d292c;
+  --bg-glow: #263538;
+  --panel: #283639;
+  --panel-grad: linear-gradient(180deg, #2d3c3f 0%, #263336 100%);
+  --raised-grad: linear-gradient(180deg, #34464a 0%, #2b3a3d 100%);
+  --raised-hover: linear-gradient(180deg, #3a4d51 0%, #304044 100%);
+  --sunken: #1f2b2e;
+  --track: #3a4a4c;
+  --text: #e7ece7;
+  --text-2: #b4c1bc;
+  --muted: #8b9d98;
+  --line: #c8e6dc14;
+  --line-strong: #c8e6dc26;
+  --rim: #ffffff12;
+
+  --teal: #78bcb1;
+  --teal-strong: #8fcabf;
+  --teal-grad: linear-gradient(180deg, #74b5ab 0%, #3c847e 100%);
+  --teal-soft: #2f4a47;
+  --teal-ink: #cfe9e2;
+  --orange-soft: #4a3a33;
+  --danger: #e59a87;
+
+  --shadow-raised: inset 0 1px 0 #ffffff12, 0 1px 2px #0710124d, 0 4px 10px -4px #07101266;
+  --shadow-hover: inset 0 1px 0 #ffffff17, 0 2px 4px #07101259, 0 10px 20px -8px #07101280;
+  --shadow-panel: inset 0 1px 0 #ffffff0f, 0 1px 3px #07101240, 0 12px 28px -12px #07101280;
+  --shadow-sunken: inset 0 1px 2px #0710124d, inset 0 -1px 0 #ffffff0a;
+  --shadow-pop: 0 2px 6px #0710124d, 0 16px 40px -12px #07101299;
   color-scheme: dark;
 }
+
 * {
   box-sizing: border-box;
 }
+html {
+  font-family: var(--font);
+  font-size: var(--fs-md);
+  line-height: 1.45;
+  color: var(--text);
+  background: var(--bg);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
 body {
   margin: 0;
-  min-width: 0;
   color: var(--text);
   overflow: hidden;
+}
+#root {
+  height: 100vh;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
 }
 button,
 input,
@@ -67,82 +126,61 @@ button {
   background: none;
   padding: 0;
   outline: none;
+  user-select: none;
   -webkit-app-region: no-drag;
 }
 button:disabled {
   cursor: default;
   opacity: 0.45;
 }
-button:focus-visible,
-input:focus-visible,
-select:focus-visible {
+:focus-visible {
   outline: 2px solid var(--teal);
-  outline-offset: 3px;
+  outline-offset: 2px;
 }
-input,
-select {
-  background: var(--panel);
-  border: 1px solid var(--line-strong);
-  border-radius: 9px;
+input {
+  background: var(--sunken);
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  box-shadow: var(--shadow-sunken);
   padding: 9px 11px;
   outline: none;
+  transition: border-color 0.15s;
 }
 input::placeholder {
   color: var(--muted);
 }
-input:focus,
-select:focus {
+input:focus {
   border-color: var(--teal);
-}
-input[type='date'] {
-  color: var(--text);
 }
 svg {
   flex-shrink: 0;
-  vertical-align: middle;
 }
 button svg {
   pointer-events: none;
 }
+img {
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.num {
+  font-variant-numeric: tabular-nums;
+}
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #8a9f9250;
+  background: #8a9f9240;
+  border: 2px solid transparent;
+  background-clip: padding-box;
   border-radius: 8px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: #8a9f9270;
 }
 ::selection {
   background: #87b3a966;
-}
-.otter {
-  width: 100%;
-  height: auto;
-  max-width: 100%;
-  overflow: visible;
-  display: block;
-}
-#root {
-  height: 100vh;
-}
-.task-glyph {
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  pointer-events: none;
-}
-button {
-  user-select: none;
-}
-
-h1,
-h2,
-.focus-time,
-.stats-total,
-.progress-ring strong,
-.donut-center {
-  font-family: var(--font-display);
 }

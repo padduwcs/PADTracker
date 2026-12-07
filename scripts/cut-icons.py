@@ -1,6 +1,6 @@
 """Cut the 8 library icons out of the reference art onto transparent backgrounds.
 
-  python scripts/cut-icons.py public/art/padtracker-reference.png public/art/icons preview.png
+  python scripts/cut-icons.py docs/art/padtracker-reference.png public/art/icons preview.png
 
 Card, glow and contact shadow share the card's hue, so they are told apart from the icon by
 hue (by distance alone for the cream cup), flood-filled from the crop's border. The outline

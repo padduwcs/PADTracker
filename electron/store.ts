@@ -6,8 +6,10 @@ import {
   writeFileSync,
   renameSync,
   copyFileSync,
+  readdirSync,
+  unlinkSync,
 } from 'node:fs';
-import { dirname } from 'node:path';
+import { dirname, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import {
   defaultSettings,
@@ -23,6 +25,37 @@ import {
   type Snapshot,
   type TaskInput,
 } from '../shared/model';
+
+/** Current data format. Bump it and add a step to `migrations` when the tables change. */
+export const SCHEMA = 1;
+/**
+ * `migrations[n]` upgrades a database from version n-1 to n, inside one transaction. A data
+ * file (or a backup being restored) from an older version is brought up to SCHEMA on open.
+ */
+const migrations: Record<number, (db: Database) => void> = {};
+function migrate(db: Database, from: number) {
+  for (let v = from + 1; v <= SCHEMA; v++) {
+    const step = migrations[v];
+    if (!step) throw new Error(`Thiếu bước nâng cấp dữ liệu lên phiên bản ${v}.`);
+    db.run('BEGIN');
+    try {
+      step(db);
+      db.run("UPDATE metadata SET value=? WHERE key='schema'", [String(v)]);
+      db.run('COMMIT');
+    } catch (e) {
+      db.run('ROLLBACK');
+      throw e;
+    }
+  }
+}
+function schemaOf(db: Database): number | null {
+  const value = db.exec("SELECT value FROM metadata WHERE key='schema'")[0]?.values[0]?.[0];
+  return value === undefined ? null : Number(value);
+}
+/** While the timer runs, its time is written to disk at most this often (ms). */
+const TICK_SAVE_INTERVAL = 30000;
+/** Daily copies of the data file kept in the `backups` folder next to it. */
+const DAILY_BACKUPS = 7;
 
 const examples: TaskInput[] = [
   { name: 'Lập trình', icon: '💻', color: '#4d9993', duration: 120 },
@@ -50,6 +83,8 @@ export class TrackerStore {
   private active: { taskId: string; sessionId: string; since: number } | null = null;
   private lastTick: number;
   private lastDay: string;
+  private lastSaved = 0;
+  private dirty = false;
   private sql: SqlJsStatic;
   private constructor(
     sql: SqlJsStatic,
@@ -69,10 +104,14 @@ export class TrackerStore {
       CREATE TABLE IF NOT EXISTS metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL);
       CREATE INDEX IF NOT EXISTS idx_daily_date ON daily(date);
       CREATE INDEX IF NOT EXISTS idx_sessions_task ON sessions(taskId);`);
-    const version = this.rows('SELECT value FROM metadata WHERE key=?', ['schema'])[0];
-    if (version && version.value !== '1') throw new Error('Phiên bản dữ liệu không được hỗ trợ.');
-    if (!version) {
-      this.db.run("INSERT INTO metadata VALUES ('schema','1')");
+    const version = schemaOf(this.db);
+    if (version !== null && !(version >= 1 && version <= SCHEMA))
+      throw new Error(
+        'Dữ liệu được tạo bởi phiên bản PADTracker mới hơn. Hãy cập nhật ứng dụng để mở.',
+      );
+    if (version !== null) migrate(this.db, version);
+    else {
+      this.db.run("INSERT INTO metadata VALUES ('schema',?)", [String(SCHEMA)]);
       this.db.run('INSERT INTO settings VALUES (1,?)', [JSON.stringify(defaultSettings)]);
       for (const task of examples) this.saveLibrary(task);
     }
@@ -93,15 +132,45 @@ export class TrackerStore {
       statement.free();
     }
   }
+  /** Folder of the daily copies (one per day the app was used, the last DAILY_BACKUPS kept). */
+  get backupDir() {
+    return join(dirname(this.path), 'backups');
+  }
+  /**
+   * Writes the whole database to a temporary file, flushed, then renames it over the data
+   * file, so a crash never leaves a half-written file. Before the first write of a day the
+   * previous file is copied to backups/padtracker-YYYY-MM-DD.sqlite.
+   */
   private persist() {
     mkdirSync(dirname(this.path), { recursive: true });
     const bytes = this.db.export();
     const temp = this.path + '.tmp';
     writeFileSync(temp, bytes, { flush: true });
-    if (existsSync(this.path)) copyFileSync(this.path, this.path + '.bak');
+    if (existsSync(this.path)) this.dailyBackup();
     renameSync(temp, this.path);
+    this.lastSaved = this.now();
+    this.dirty = false;
   }
-  private transaction(fn: () => void) {
+  private dailyBackup() {
+    try {
+      const target = join(this.backupDir, `padtracker-${dateKey(this.now())}.sqlite`);
+      if (existsSync(target)) return;
+      mkdirSync(this.backupDir, { recursive: true });
+      copyFileSync(this.path, target);
+      const old = readdirSync(this.backupDir)
+        .filter((f) => /^padtracker-\d{4}-\d{2}-\d{2}\.sqlite$/.test(f))
+        .sort()
+        .slice(0, -DAILY_BACKUPS);
+      for (const f of old) unlinkSync(join(this.backupDir, f));
+    } catch {
+      // A backup that cannot be written must never stop the data itself from being saved.
+    }
+  }
+  /** Writes pending timer time, if any (e.g. before quitting). */
+  flush() {
+    if (this.dirty) this.persist();
+  }
+  private transaction(fn: () => void, save = true) {
     this.db.run('BEGIN IMMEDIATE');
     const previous = this.active ? { ...this.active } : null;
     try {
@@ -112,7 +181,8 @@ export class TrackerStore {
       this.active = previous;
       throw err;
     }
-    this.persist();
+    if (save) this.persist();
+    else this.dirty = true;
   }
   private saveLibrary(task: TaskInput, id: string = randomUUID()): string {
     const t = input(task);
@@ -206,7 +276,10 @@ export class TrackerStore {
       this.persist();
       return true;
     }
-    this.transaction(() => this.account(at));
+    // Running time is kept in memory every tick and written every TICK_SAVE_INTERVAL; any
+    // command, pause, suspend or quit writes it at once.
+    this.transaction(() => this.account(at), false);
+    if (at - this.lastSaved >= TICK_SAVE_INTERVAL || at < this.lastSaved) this.persist();
     return true;
   }
   pause() {
@@ -374,10 +447,10 @@ export class TrackerStore {
     try {
       const integrity = candidate.exec('PRAGMA integrity_check');
       if (integrity[0]?.values[0]?.[0] !== 'ok') throw new Error('Tệp sao lưu bị hỏng.');
-      if (
-        candidate.exec("SELECT value FROM metadata WHERE key='schema'")[0]?.values[0]?.[0] !== '1'
-      )
-        throw new Error('Tệp sao lưu không tương thích.');
+      const version = schemaOf(candidate);
+      if (version === null || !(version >= 1 && version <= SCHEMA))
+        throw new Error('Tệp sao lưu không tương thích với phiên bản này.');
+      migrate(candidate, version);
       candidate.exec('SELECT id,name,icon,color,duration,archived,createdAt FROM library');
       candidate.exec(
         'SELECT id,libraryId,date,name,icon,color,duration,position,completed,removed FROM daily',

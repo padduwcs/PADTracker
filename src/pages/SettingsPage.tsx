@@ -1,4 +1,4 @@
-import { Monitor, RotateCcw, Download, Upload, Sun, Moon, Check, LogOut } from 'lucide-react';
+import { RotateCcw, Download, Upload, Sun, Moon, Check, LogOut } from 'lucide-react';
 import {
   petCorners,
   PET_SCALE_MAX,
@@ -35,8 +35,10 @@ export default function SettingsPage({
       <div className="settings-left">
         <section className="panel settings-panel startup-panel">
           <h2>Khởi động</h2>
-          <SettingRow title="Tự khởi động cùng Windows">
-            <Monitor size={21} />
+          <SettingRow
+            title="Tự khởi động cùng Windows"
+            description="Mở thu gọn ở khay hệ thống khi bạn đăng nhập."
+          >
             <Toggle
               label="Khởi động cùng Windows"
               checked={s.autoStart}
@@ -49,6 +51,7 @@ export default function SettingsPage({
           <div className="pet-settings">
             <div className="pet-preview">
               <Otter working={!!state.active} />
+              <span className="pet-preview-cushion" />
             </div>
             <div>
               <SettingRow title="Hiện pet trên màn hình">
@@ -78,7 +81,7 @@ export default function SettingsPage({
                       run({ type: 'settings', settings: { petScale: Number(e.target.value) } })
                     }
                   />
-                  <span>{Math.round(s.petScale * 100)}%</span>
+                  <span className="num">{Math.round(s.petScale * 100)}%</span>
                 </div>
               </SettingRow>
               <SettingRow title="Vị trí">
@@ -143,6 +146,10 @@ export default function SettingsPage({
         </section>
         <section className="panel settings-panel data-panel">
           <h2>Dữ liệu</h2>
+          <p className="panel-note">
+            Mọi dữ liệu nằm trên máy này. PADTracker tự giữ bản sao mỗi ngày; bạn có thể lưu thêm
+            một bản ở nơi khác.
+          </p>
           <div className="data-actions">
             <button className="soft-button" disabled={busy} onClick={() => fileAction('backup')}>
               <Download size={14} />
@@ -153,11 +160,14 @@ export default function SettingsPage({
               Khôi phục…
             </button>
           </div>
+          <div className="quit-row">
+            <span>Nút × chỉ ẩn cửa sổ; đồng hồ và pet vẫn chạy.</span>
+            <button className="quit-button" onClick={() => window.pad.window('quit')}>
+              <LogOut size={14} />
+              Thoát hẳn
+            </button>
+          </div>
         </section>
-        <button className="quit-button" onClick={() => window.pad.window('quit')}>
-          <LogOut size={14} />
-          Thoát PADTracker
-        </button>
       </div>
     </div>
   );
