@@ -47,31 +47,31 @@ Kết quả đóng gói nằm ở `release/`. Không có native SQLite addon c�
 ## Cách sử dụng
 
 1. Kho được chuẩn bị sẵn 8 công việc có thể chỉnh sửa. Không có phiên thời gian hay thống kê giả.
-2. Kéo công việc từ kho bên trái vào ô nét đứt ở Hôm nay, hoặc dùng nút `+` của kho. Công việc vẫn được giữ trong kho. Có thể thêm cùng một việc nhiều lần (ví dụ học tiếng Anh sáng và tối): mỗi lần là một phần riêng, có giờ riêng, hiện nhãn **lần 1**, **lần 2**; số lần đã thêm hiện trên biểu tượng trong kho.
-3. Bấm ô **Thêm công việc** ở màn hình Hôm nay để tạo việc phát sinh, không lưu vào kho. Mũi tên `‹` cạnh ngày mở lịch sử của hôm qua; bấm vào ngày để mở Lịch sử.
+2. Kéo công việc từ kho bên trái thả vào bất kỳ vị trí nào trong danh sách Hôm nay (một khoảng trống mở ra đúng chỗ sẽ thả), hoặc dùng nút `+` của kho để thêm xuống cuối. Công việc vẫn được giữ trong kho. Có thể thêm cùng một việc nhiều lần (ví dụ học tiếng Anh sáng và tối): mỗi lần là một phần riêng, có giờ riêng, hiện nhãn **lần 1**, **lần 2**; số lần đã thêm hiện trên biểu tượng trong kho.
+3. Bấm **+ Thêm công việc** dưới danh sách Hôm nay để tạo việc phát sinh, không lưu vào kho. Mũi tên `‹` cạnh ngày mở lịch sử của hôm qua; bấm vào ngày để mở Lịch sử.
 4. Nhấn tên công việc (kể cả trên thẻ tập trung) để sửa tên, biểu tượng, màu và thời lượng riêng trong ngày. Đặt thời lượng **0** để làm linh hoạt.
-5. Kéo tay nắm bên trái để đổi thứ tự; dùng bàn phím Space, phím mũi tên và Space để sắp xếp.
-6. Nhấn Play để ghi thời gian. Bắt đầu việc khác sẽ tự tạm dừng việc đang chạy. Pause giữ nguyên công việc hiện tại để tiếp tục.
-7. Nút vuông **Dừng** kết thúc phiên đang chạy, giữ nguyên thời gian đã ghi và không đánh dấu hoàn thành. Để hoàn thành, dùng dấu kiểm trên từng dòng hoặc **Đánh dấu hoàn thành** trong menu `…` của thẻ tập trung; nhấn lại dấu kiểm để mở lại công việc. Đồng hồ không tự hoàn thành khi đạt thời lượng dự kiến.
+5. Giữ chuột trên một dòng và kéo để đổi thứ tự (nhích chuột trên 7 px mới bắt đầu kéo, nên bấm nút trên dòng vẫn bình thường); với bàn phím, đưa focus vào tay nắm bên trái rồi dùng Space, phím mũi tên và Space.
+6. Mỗi việc chỉ có một nút Play / Pause. Nhấn Play để ghi thời gian; bắt đầu việc khác sẽ tự tạm dừng việc đang chạy. Pause dừng ghi và giữ nguyên thời gian đã có. Việc đang chọn vẫn nằm trong danh sách, được viền xanh để dễ thấy.
+7. Để hoàn thành, dùng dấu kiểm trên từng dòng hoặc **Đánh dấu hoàn thành** trong menu `…` của thẻ tập trung; nhấn lại dấu kiểm để mở lại công việc. Đồng hồ không tự hoàn thành khi đạt thời lượng dự kiến.
 8. Rê chuột lên công việc để hiện dấu kiểm và menu `…` chỉnh sửa / bỏ khỏi hôm nay. Thời gian đã ghi vẫn tồn tại trong lịch sử. Menu trên thẻ tập trung cũng cho phép bỏ việc hiện tại hoặc đưa nó xuống cuối.
 9. **Pet:** giữ chuột trên rái cá và kéo để đặt ở bất kỳ đâu; vị trí được lưu lại. Bấm (không kéo) để mở danh sách việc chưa xong, mỗi việc có thời gian đã làm / dự kiến và thanh màu. Rê chuột lên pet để hiện `−` `+` `×`: thu nhỏ, phóng to (70–150 %, hoặc Ctrl + lăn chuột) và ẩn pet. Bật lại pet trong Cài đặt hoặc menu chuột phải ở khay. Cài đặt có thêm thanh kích thước, chọn góc màn hình và **Đặt lại vị trí**.
-10. Nhấn biểu tượng PADTracker ở khay hệ thống để mở **bảng nhanh**: việc đang chạy với Tạm dừng / Dừng, các việc khác của hôm nay và nút Mở PADTracker. Bảng tự đóng khi bấm ra ngoài.
+10. Nhấn biểu tượng PADTracker ở khay hệ thống để mở **bảng nhanh**: việc đang chạy với nút Play / Pause, tất cả việc chưa xong của hôm nay và nút Mở PADTracker. Bảng tự đóng khi bấm ra ngoài.
 11. Nút `×` ẩn cửa sổ chính vào khay hệ thống; pet và đồng hồ tiếp tục hoạt động. Mở lại qua pet, nhấp đúp biểu tượng tray hoặc menu **Mở PADTracker**. Dùng **Thoát PADTracker** trong tray hoặc Cài đặt để thoát hoàn toàn.
 
 ## Chức năng
 
-- Kho công việc: tạo, chỉnh sửa, emoji, màu, thời lượng, tìm kiếm, lưu trữ / khôi phục, xóa, xem thống kê từng việc.
-- Hôm nay: kéo thả từ kho, sắp xếp bằng chuột / bàn phím, tạo việc riêng, chỉnh thời lượng, hoàn thành / mở lại, loại khỏi danh sách mà giữ lịch sử.
-- Đồng hồ: một nguồn trạng thái ở tiến trình chính; nhiều phiên cộng dồn; start, pause, resume, stop, switch và complete; đo bằng timestamp thực.
+- Kho công việc: tạo, chỉnh sửa, biểu tượng (8 hình vẽ trong suốt hoặc emoji), màu, thời lượng, tìm kiếm, lưu trữ / khôi phục, xóa, xem thống kê từng việc.
+- Hôm nay: kéo thả từ kho vào vị trí bất kỳ, sắp xếp bằng chuột / bàn phím, tạo việc riêng, chỉnh thời lượng, hoàn thành / mở lại, loại khỏi danh sách mà giữ lịch sử.
+- Đồng hồ: một nguồn trạng thái ở tiến trình chính; nhiều phiên cộng dồn; start, pause, resume, switch và complete; đo bằng timestamp thực.
 - Lịch sử: lịch tháng, chuyển ngày / tháng, chọn ngày bất kỳ trong quá khứ, xem từng phiên và xuất CSV UTF-8 cho Excel.
-- Thống kê: ngày, tuần bắt đầu thứ Hai, tháng, toàn bộ và khoảng tùy chọn; lọc theo việc; biểu đồ cột, biểu đồ phân bổ, tổng thời gian, số phiên, số việc hoàn thành.
+- Thống kê: ngày, tuần bắt đầu thứ Hai, tháng, toàn bộ; lọc theo việc; so sánh với kỳ trước; biểu đồ cột, biểu đồ phân bổ, tổng thời gian, số phiên, số việc hoàn thành.
 - Pet: cửa sổ riêng trong suốt không viền, đồng bộ trực tiếp với cửa sổ chính, điều khiển nhanh, kéo và lưu vị trí, luôn nổi tùy chọn.
 - Windows: khay hệ thống với bảng nhanh, chạy nền, chỉ một instance, tự khởi động tùy chọn, mở lại từ tray / pet.
-- Cài đặt: sáng / tối, ngôn ngữ (hiện có tiếng Việt), pet, góc màn hình của pet, tự khởi động, sao lưu / khôi phục SQLite, xuất CSV.
+- Cài đặt: sáng / tối, ngôn ngữ (hiện có tiếng Việt), pet, góc màn hình của pet, tự khởi động, sao lưu / khôi phục SQLite. Xuất CSV nằm ở Lịch sử.
 
 ## Dữ liệu và cơ chế đồng hồ
 
-Vị trí dữ liệu được hiển thị trong **Cài đặt → Dữ liệu → Tùy chọn dữ liệu**. Bản cài thường lưu ở:
+Vị trí dữ liệu được hiển thị trong **Cài đặt → Dữ liệu**. Bản cài thường lưu ở:
 
 ```text
 %APPDATA%\padtracker\padtracker.sqlite

@@ -145,6 +145,20 @@ export class TrackerStore {
     );
     return id;
   }
+  /** Moves a just-added task from the end of its day's list to `index`. */
+  private insertDaily(id: string, index?: number) {
+    if (index === undefined) return;
+    if (!Number.isInteger(index) || index < 0) throw new Error('Vị trí không hợp lệ.');
+    const date = this.task(id).date;
+    const ids = this.rows(
+      'SELECT id FROM daily WHERE date=? AND removed=0 AND id<>? ORDER BY position, rowid',
+      [date, id],
+    ).map((r) => String(r.id));
+    ids.splice(Math.min(index, ids.length), 0, id);
+    ids.forEach((taskId, pos) =>
+      this.db.run('UPDATE daily SET position=? WHERE id=?', [pos, taskId]),
+    );
+  }
   private begin(id: string, at: number) {
     const sessionId = randomUUID();
     this.db.run('INSERT INTO sessions VALUES (?,?,?,?)', [sessionId, id, at, at]);
@@ -229,8 +243,8 @@ export class TrackerStore {
             ])[0];
             if (!lib) throw new Error('Công việc không còn trong kho.');
             // The same task may be added again: each copy is an independent part with its own time.
-            this.addDaily(lib as TaskInput, command.libraryId);
-          } else if (command.task) this.addDaily(command.task);
+            this.insertDaily(this.addDaily(lib as TaskInput, command.libraryId), command.index);
+          } else if (command.task) this.insertDaily(this.addDaily(command.task), command.index);
           else throw new Error('Thiếu thông tin công việc.');
           break;
         }
@@ -278,11 +292,6 @@ export class TrackerStore {
         }
         case 'timer.pause':
           this.active = null;
-          break;
-        case 'timer.stop':
-          // Ends the session and lets go of the focused task; recorded time stays, nothing is completed.
-          this.active = null;
-          this.db.run("DELETE FROM metadata WHERE key='focus'");
           break;
         case 'settings': {
           const current = this.settings();

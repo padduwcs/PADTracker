@@ -1,4 +1,4 @@
-import { Play, Pause, Square, ExternalLink } from 'lucide-react';
+import { Play, Pause, ExternalLink } from 'lucide-react';
 import {
   clock,
   elapsed,
@@ -62,7 +62,7 @@ export function TaskProgress({
   );
 }
 
-/** The running (or next) task with its clock, progress, pause/resume and stop. */
+/** The running (or next) task with its clock, progress and one start / pause button. */
 export function CurrentTask({
   state,
   now,
@@ -98,20 +98,14 @@ export function CurrentTask({
       >
         {running ? <Pause size={16} fill="currentColor" /> : <Play size={15} fill="currentColor" />}
       </button>
-      <button
-        className="timer-button cream"
-        disabled={!running}
-        aria-label="Dừng"
-        title="Dừng tính giờ"
-        onClick={() => run({ type: 'timer.stop' })}
-      >
-        <Square size={12} fill="currentColor" />
-      </button>
     </div>
   );
 }
 
-/** Today's other unfinished tasks with their progress, each one click away from starting. */
+/**
+ * All of today's unfinished tasks with their progress. The selected one stays in the list
+ * (marked), so the list never reshuffles under the pointer when you pick a task.
+ */
 export function QuickList({
   state,
   now,
@@ -125,32 +119,36 @@ export function QuickList({
   current: DailyTask | undefined;
   run: Run;
 }) {
-  const others = tasks.filter((t) => t.id !== current?.id);
   return (
     <div className="pet-quick-list">
-      {others.map((t) => (
-        <div key={t.id}>
-          <TaskIcon task={t} small />
-          <div className="quick-row-body">
-            <strong>
-              <TaskName task={t} state={state} />
-            </strong>
-            <TaskProgress task={t} state={state} now={now} />
+      {tasks.map((t) => {
+        const running = state.active?.taskId === t.id;
+        return (
+          <div key={t.id} className={t.id === current?.id ? 'current' : ''}>
+            <TaskIcon task={t} small />
+            <div className="quick-row-body">
+              <strong>
+                <TaskName task={t} state={state} />
+              </strong>
+              <TaskProgress task={t} state={state} now={now} />
+            </div>
+            <button
+              className={`row-play ${running ? 'playing' : ''}`}
+              aria-label={running ? `Tạm dừng ${t.name}` : `Bắt đầu ${t.name}`}
+              onClick={() =>
+                run(running ? { type: 'timer.pause' } : { type: 'timer.start', id: t.id })
+              }
+            >
+              {running ? (
+                <Pause size={11} fill="currentColor" />
+              ) : (
+                <Play size={11} fill="currentColor" />
+              )}
+            </button>
           </div>
-          <button
-            className="row-play"
-            aria-label={`Bắt đầu ${t.name}`}
-            onClick={() => run({ type: 'timer.start', id: t.id })}
-          >
-            <Play size={11} fill="currentColor" />
-          </button>
-        </div>
-      ))}
-      {!others.length && (
-        <p className="pet-empty">
-          {tasks.length ? 'Không còn việc nào khác chưa xong.' : 'Hôm nay chưa có việc nào.'}
-        </p>
-      )}
+        );
+      })}
+      {!tasks.length && <p className="pet-empty">Hôm nay không còn việc nào chưa xong.</p>}
     </div>
   );
 }

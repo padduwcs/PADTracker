@@ -56,14 +56,14 @@ export type Command =
   | { type: 'library.save'; id?: string; task: TaskInput }
   | { type: 'library.archive'; id: string; archived: boolean }
   | { type: 'library.delete'; id: string }
-  | { type: 'daily.add'; libraryId?: string; task?: TaskInput }
+  /** `index`: where to insert in today's list (default: at the end). */
+  | { type: 'daily.add'; libraryId?: string; task?: TaskInput; index?: number }
   | { type: 'daily.edit'; id: string; task: TaskInput }
   | { type: 'daily.remove'; id: string }
   | { type: 'daily.complete'; id: string; completed: boolean }
   | { type: 'daily.reorder'; ids: string[] }
   | { type: 'timer.start'; id: string }
   | { type: 'timer.pause' }
-  | { type: 'timer.stop' }
   | { type: 'settings'; settings: Partial<Settings> }
   | { type: 'pet.reset' };
 export interface Bridge {

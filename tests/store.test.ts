@@ -87,20 +87,19 @@ describe('actual-time timer', () => {
     expect(store.snapshot().active).toBeNull();
     expect(() => store.execute({ type: 'timer.start', id })).toThrow();
   });
-  it('stops the timer without completing the task or losing time', () => {
-    const id = add();
-    store.execute({ type: 'timer.start', id });
-    advance(15000);
-    store.execute({ type: 'timer.stop' });
-    const state = store.snapshot();
-    expect(state.active).toBeNull();
-    expect(state.currentTaskId).toBeNull();
-    expect(state.tasks[0].completed).toBe(false);
-    expect(state.tasks[0].elapsed).toBe(15000);
-    advance(5000);
-    expect(store.snapshot().tasks[0].elapsed).toBe(15000);
-    store.execute({ type: 'timer.start', id });
-    expect(store.snapshot().active?.taskId).toBe(id);
+  it('inserts a task at the position it was dropped', () => {
+    const lib = store.snapshot().library;
+    store.execute({ type: 'daily.add', libraryId: lib[0].id });
+    store.execute({ type: 'daily.add', libraryId: lib[1].id });
+    store.execute({ type: 'daily.add', libraryId: lib[2].id, index: 1 });
+    store.execute({ type: 'daily.add', task, index: 0 });
+    store.execute({ type: 'daily.add', libraryId: lib[3].id, index: 99 });
+    const names = store
+      .snapshot()
+      .tasks.sort((a, b) => a.position - b.position)
+      .map((t) => t.name);
+    expect(names).toEqual([task.name, lib[0].name, lib[2].name, lib[1].name, lib[3].name]);
+    expect(() => store.execute({ type: 'daily.add', task, index: -1 })).toThrow();
   });
   it('keeps the pet corner and language valid, and a new corner replaces a dragged position', () => {
     store.execute({ type: 'settings', settings: { petX: 40, petY: 50 } });
