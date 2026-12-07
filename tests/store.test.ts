@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { TrackerStore } from '../electron/store';
 import { dateKey, elapsed, type Snapshot } from '../shared/model';
-import { rangeFor, statistics } from '../shared/stats';
+import { previousRange, rangeFor, statistics } from '../shared/stats';
 
 let dir: string;
 let store: TrackerStore;
@@ -86,6 +86,35 @@ describe('actual-time timer', () => {
     store.execute({ type: 'daily.complete', id, completed: true });
     expect(store.snapshot().active).toBeNull();
     expect(() => store.execute({ type: 'timer.start', id })).toThrow();
+  });
+  it('stops the timer without completing the task or losing time', () => {
+    const id = add();
+    store.execute({ type: 'timer.start', id });
+    advance(15000);
+    store.execute({ type: 'timer.stop' });
+    const state = store.snapshot();
+    expect(state.active).toBeNull();
+    expect(state.currentTaskId).toBeNull();
+    expect(state.tasks[0].completed).toBe(false);
+    expect(state.tasks[0].elapsed).toBe(15000);
+    advance(5000);
+    expect(store.snapshot().tasks[0].elapsed).toBe(15000);
+    store.execute({ type: 'timer.start', id });
+    expect(store.snapshot().active?.taskId).toBe(id);
+  });
+  it('keeps the pet corner and language valid, and a new corner replaces a dragged position', () => {
+    store.execute({ type: 'settings', settings: { petX: 40, petY: 50 } });
+    store.execute({ type: 'settings', settings: { petCorner: 'top-left' } });
+    const s = store.snapshot().settings;
+    expect(s.petCorner).toBe('top-left');
+    expect([s.petX, s.petY]).toEqual([null, null]);
+    expect(s.language).toBe('vi');
+    expect(() =>
+      store.execute({ type: 'settings', settings: { petCorner: 'middle' as never } }),
+    ).toThrow();
+    expect(() =>
+      store.execute({ type: 'settings', settings: { language: 'xx' as never } }),
+    ).toThrow();
   });
   it('ignores suspend or a long event-loop gap and remains paused on resume', () => {
     const id = add();
@@ -221,6 +250,27 @@ describe('statistics', () => {
     expect(stats.bars[0].value).toBe(40000);
     expect(statistics(state, range, time, lib.id).total).toBe(30000);
     expect(statistics(state, { start: '2026-12-01', end: '2026-12-06' }, time).total).toBe(0);
+  });
+  it('leaves sub-second time out of totals and shares, and finds the previous range', () => {
+    const a = add();
+    const b = add();
+    store.execute({ type: 'timer.start', id: a });
+    advance(5000);
+    store.execute({ type: 'timer.start', id: b });
+    time += 400;
+    store.pause();
+    const state = store.snapshot();
+    const stats = statistics(state, { start: state.today, end: state.today }, time);
+    expect(stats.total).toBe(5000);
+    expect(stats.groups).toHaveLength(1);
+    expect(previousRange({ start: '2026-12-07', end: '2026-12-13' })).toEqual({
+      start: '2026-11-30',
+      end: '2026-12-06',
+    });
+    expect(previousRange({ start: '2026-12-01', end: '2026-12-01' })).toEqual({
+      start: '2026-11-30',
+      end: '2026-11-30',
+    });
   });
   it('uses Monday-based weeks and calendar months', () => {
     const state = store.snapshot();

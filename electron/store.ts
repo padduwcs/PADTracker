@@ -11,6 +11,7 @@ import { dirname } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import {
   defaultSettings,
+  petCorners,
   dateKey,
   type Command,
   type DailyTask,
@@ -282,6 +283,11 @@ export class TrackerStore {
         case 'timer.pause':
           this.active = null;
           break;
+        case 'timer.stop':
+          // Ends the session and lets go of the focused task; recorded time stays, nothing is completed.
+          this.active = null;
+          this.db.run("DELETE FROM metadata WHERE key='focus'");
+          break;
         case 'settings': {
           const current = this.settings();
           const s = command.settings;
@@ -290,6 +296,10 @@ export class TrackerStore {
               throw new Error('Cài đặt không hợp lệ.');
           if (s.theme !== undefined && !['light', 'dark'].includes(s.theme))
             throw new Error('Giao diện không hợp lệ.');
+          if (s.language !== undefined && s.language !== 'vi')
+            throw new Error('Ngôn ngữ không hợp lệ.');
+          if (s.petCorner !== undefined && !petCorners.includes(s.petCorner))
+            throw new Error('Vị trí không hợp lệ.');
           for (const key of ['petX', 'petY'] as const)
             if (
               s[key] !== undefined &&
@@ -300,6 +310,11 @@ export class TrackerStore {
           const next: Settings = { ...current };
           for (const key of Object.keys(current) as (keyof Settings)[])
             if (s[key] !== undefined) (next as any)[key] = s[key];
+          // Choosing a corner moves the pet there, replacing a position dragged by hand.
+          if (s.petCorner !== undefined) {
+            next.petX = null;
+            next.petY = null;
+          }
           this.db.run('UPDATE settings SET json=? WHERE id=1', [JSON.stringify(next)]);
           break;
         }

@@ -1,19 +1,20 @@
 import { useEffect, useState, useCallback, lazy, Suspense } from 'react';
 import {
   CalendarDays,
-  Library,
+  BriefcaseBusiness,
   History as HistoryIcon,
   ChartNoAxesColumnIncreasing,
   Settings as SettingsIcon,
   Plus,
   X,
   Minus,
-  Maximize2,
+  Square,
   Download,
-  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Check,
 } from 'lucide-react';
-import { dateKey, type Snapshot, type Command } from '../shared/model';
+import { dateKey, dayDate, type Snapshot, type Command } from '../shared/model';
 import type { Editor } from './types';
 import Otter from './Otter';
 import Today from './pages/Today';
@@ -22,6 +23,7 @@ import HistoryPage from './pages/HistoryPage';
 import SettingsPage from './pages/SettingsPage';
 import TaskEditor from './components/TaskEditor';
 import Pet from './components/Pet';
+import QuickPanel from './components/QuickPanel';
 import { Dialog } from './components/ui';
 const StatsPage = lazy(() => import('./pages/StatsPage'));
 
@@ -35,7 +37,7 @@ const titles = {
 };
 const icons = {
   today: CalendarDays,
-  library: Library,
+  library: BriefcaseBusiness,
   history: HistoryIcon,
   stats: ChartNoAxesColumnIncreasing,
   settings: SettingsIcon,
@@ -56,7 +58,11 @@ export default function App() {
     action: () => Promise<unknown>;
   } | null>(null);
   const [busy, setBusy] = useState(false);
-  const petMode = new URLSearchParams(location.search).has('pet');
+  const params = new URLSearchParams(location.search);
+  const petMode = params.has('pet');
+  const flyoutMode = params.has('flyout');
+  // Pet and flyout are small transparent windows floating over the desktop.
+  const floating = petMode || flyoutMode;
   useEffect(() => {
     if (!window.pad) {
       setError('Hãy mở PADTracker bằng ứng dụng desktop (npm run dev hoặc npm start).');
@@ -81,9 +87,9 @@ export default function App() {
   }, []);
   useEffect(() => {
     document.documentElement.dataset.theme = state?.settings.theme || 'light';
-    document.body.classList.toggle('pet-mode', petMode);
-    document.documentElement.classList.toggle('pet-mode', petMode);
-  }, [state?.settings.theme, petMode]);
+    document.body.classList.toggle('pet-mode', floating);
+    document.documentElement.classList.toggle('pet-mode', floating);
+  }, [state?.settings.theme, floating]);
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(''), 4500);
@@ -124,6 +130,10 @@ export default function App() {
         <h2>PADTracker</h2>
         <p>{error || 'Chuẩn bị một ngày thật nhẹ nhàng…'}</p>
       </div>
+    );
+  if (flyoutMode)
+    return (
+      <QuickPanel state={state} now={now} run={run} error={error} dismiss={() => setError('')} />
     );
   if (petMode)
     return <Pet state={state} now={now} run={run} error={error} dismiss={() => setError('')} />;
@@ -172,7 +182,7 @@ export default function App() {
               <Minus size={15} />
             </button>
             <button aria-label="Phóng to" onClick={() => window.pad.window('maximize')}>
-              <Maximize2 size={12} />
+              <Square size={11} />
             </button>
             <button
               className="window-close"
@@ -193,31 +203,38 @@ export default function App() {
             </div>
             <div className="header-right">
               {page === 'today' ? (
-                <>
+                <div className="date-nav">
+                  <button
+                    className="icon-button"
+                    aria-label="Xem ngày hôm qua"
+                    title="Xem ngày hôm qua"
+                    onClick={() => {
+                      const d = dayDate(state.today);
+                      d.setDate(d.getDate() - 1);
+                      setHistoryDay(dateKey(d));
+                      setPage('history');
+                    }}
+                  >
+                    <ChevronLeft size={16} />
+                  </button>
                   <button
                     className="date-pill"
+                    title="Mở lịch sử"
                     onClick={() => {
                       setHistoryDay(state.today);
                       setPage('history');
                     }}
                   >
-                    <CalendarDays size={16} />
-                    {new Date(state.today + 'T00:00:00').toLocaleDateString('vi-VN', {
+                    {dayDate(state.today).toLocaleDateString('vi-VN', {
                       weekday: 'long',
                       day: 'numeric',
                       month: 'short',
                     })}
-                    <ChevronDown size={14} />
                   </button>
-                  <button
-                    className="primary-button header-add"
-                    aria-label="Thêm công việc"
-                    title="Thêm công việc"
-                    onClick={() => setEditor({ scope: 'daily' })}
-                  >
-                    <Plus size={18} />
+                  <button className="icon-button" aria-label="Ngày sau" disabled>
+                    <ChevronRight size={16} />
                   </button>
-                </>
+                </div>
               ) : page === 'library' ? (
                 <button
                   className="primary-button header-add"

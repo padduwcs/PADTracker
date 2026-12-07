@@ -4,6 +4,7 @@ import { clock, elapsed, type Snapshot } from '../../shared/model';
 import type { Run } from '../types';
 import Otter from '../Otter';
 import { TaskIcon } from './ui';
+import { QuickList, quickTasks } from './QuickPanel';
 
 export default function Pet({
   state,
@@ -19,13 +20,7 @@ export default function Pet({
   dismiss: () => void;
 }) {
   const [expanded, setExpanded] = useState(false);
-  const tasks = state.tasks
-    .filter((t) => t.date === state.today && !t.removed && !t.completed)
-    .sort((a, b) => a.position - b.position);
-  const current =
-    tasks.find((t) => t.id === state.active?.taskId) ||
-    tasks.find((t) => t.id === state.currentTaskId) ||
-    tasks[0];
+  const { tasks, current } = quickTasks(state);
   useEffect(() => {
     window.pad.petResize(expanded);
   }, [expanded]);
@@ -39,6 +34,7 @@ export default function Pet({
         >
           <Otter working={!!state.active} />
         </button>
+        <div className="pet-cushion" aria-hidden="true" />
       </div>
       <div className="pet-controls">
         <TaskIcon task={current || { icon: '🌱', color: '#4d9993' }} small />
@@ -65,11 +61,10 @@ export default function Pet({
         </button>
         <button
           className="pet-stop"
-          disabled={!current}
-          aria-label="Hoàn thành"
-          onClick={() =>
-            current && run({ type: 'daily.complete', id: current.id, completed: true })
-          }
+          disabled={!state.active}
+          aria-label="Dừng"
+          title="Dừng tính giờ"
+          onClick={() => run({ type: 'timer.stop' })}
         >
           <Square size={13} fill="currentColor" />
         </button>
@@ -82,30 +77,7 @@ export default function Pet({
               <ChevronDown size={17} />
             </button>
           </div>
-          <div className="pet-quick-list">
-            {tasks
-              .filter((t) => t.id !== current?.id)
-              .map((t) => (
-                <div key={t.id}>
-                  <TaskIcon task={t} small />
-                  <strong>{t.name}</strong>
-                  <button
-                    className="row-play"
-                    aria-label={`Bắt đầu ${t.name}`}
-                    onClick={() => run({ type: 'timer.start', id: t.id })}
-                  >
-                    <Play size={11} fill="currentColor" />
-                  </button>
-                </div>
-              ))}
-            {tasks.length <= 1 && (
-              <p className="pet-empty">
-                {tasks.length
-                  ? 'Cứ tập trung vào một việc thôi.'
-                  : 'Thêm công việc trong PADTracker nhé.'}
-              </p>
-            )}
-          </div>
+          <QuickList tasks={tasks} current={current} run={run} />
           <button className="soft-button" onClick={() => window.pad.window('open')}>
             <ExternalLink size={15} />
             Mở PADTracker

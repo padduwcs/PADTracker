@@ -9,10 +9,17 @@ import {
   LogOut,
   FileDown,
 } from 'lucide-react';
-import type { Snapshot } from '../../shared/model';
+import { petCorners, type PetCorner, type Snapshot } from '../../shared/model';
 import type { Run } from '../types';
 import Otter from '../Otter';
 import { SettingRow, Toggle } from '../components/ui';
+
+const cornerNames: Record<PetCorner, string> = {
+  'bottom-right': 'Góc phải dưới',
+  'bottom-left': 'Góc trái dưới',
+  'top-right': 'Góc phải trên',
+  'top-left': 'Góc trái trên',
+};
 
 export default function SettingsPage({
   state,
@@ -63,7 +70,24 @@ export default function SettingsPage({
               </SettingRow>
               <div className="pet-position">
                 <strong>Vị trí</strong>
-                <button className="soft-button" onClick={() => run({ type: 'pet.reset' })}>
+                <select
+                  aria-label="Góc màn hình của pet"
+                  value={s.petCorner}
+                  onChange={(e) =>
+                    run({ type: 'settings', settings: { petCorner: e.target.value as PetCorner } })
+                  }
+                >
+                  {petCorners.map((c) => (
+                    <option key={c} value={c}>
+                      {cornerNames[c]}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  className="soft-button"
+                  title="Đưa pet về góc đã chọn"
+                  onClick={() => run({ type: 'pet.reset' })}
+                >
                   <RotateCcw size={13} />
                   Đặt lại vị trí
                 </button>
@@ -99,6 +123,19 @@ export default function SettingsPage({
               <span>Tối{s.theme === 'dark' && <Check size={12} />}</span>
             </button>
           </div>
+        </section>
+        <section className="panel settings-panel inline-panel">
+          <h2>Ngôn ngữ</h2>
+          <select
+            aria-label="Ngôn ngữ"
+            value={s.language}
+            title="Hiện PADTracker có giao diện tiếng Việt"
+            onChange={(e) =>
+              run({ type: 'settings', settings: { language: e.target.value as 'vi' } })
+            }
+          >
+            <option value="vi">Tiếng Việt</option>
+          </select>
         </section>
         <section className="panel settings-panel data-panel">
           <div className="data-primary">

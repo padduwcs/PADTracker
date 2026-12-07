@@ -4,7 +4,7 @@
 
 ![PADTracker — Hôm nay](docs/screenshots/today.png)
 
-[Kho công việc](docs/screenshots/library.png) · [Lịch sử](docs/screenshots/history.png) · [Thống kê](docs/screenshots/statistics.png) · [Cài đặt](docs/screenshots/settings-light.png) · [Desktop pet](docs/screenshots/pet.png)
+[Kho công việc](docs/screenshots/library.png) · [Lịch sử](docs/screenshots/history.png) · [Thống kê](docs/screenshots/statistics.png) · [Cài đặt](docs/screenshots/settings-light.png) · [Desktop pet](docs/screenshots/pet.png) · [Bảng nhanh ở khay](docs/screenshots/tray-flyout.png)
 
 ## Bản 1.1.0
 
@@ -47,26 +47,27 @@ Kết quả đóng gói nằm ở `release/`. Không có native SQLite addon c�
 ## Cách sử dụng
 
 1. Kho được chuẩn bị sẵn 8 công việc có thể chỉnh sửa. Không có phiên thời gian hay thống kê giả.
-2. Kéo công việc từ kho bên trái vào hôm nay, hoặc dùng nút `+`. Công việc vẫn được giữ trong kho.
-3. Dùng **Thêm công việc** ở màn hình Hôm nay để tạo việc phát sinh, không lưu vào kho.
+2. Kéo công việc từ kho bên trái vào ô nét đứt ở Hôm nay, hoặc dùng nút `+` của kho. Công việc vẫn được giữ trong kho.
+3. Bấm ô **Thêm công việc** ở màn hình Hôm nay để tạo việc phát sinh, không lưu vào kho. Mũi tên `‹` cạnh ngày mở lịch sử của hôm qua; bấm vào ngày để mở Lịch sử.
 4. Nhấn tên công việc (kể cả trên thẻ tập trung) để sửa tên, biểu tượng, màu và thời lượng riêng trong ngày. Đặt thời lượng **0** để làm linh hoạt.
 5. Kéo tay nắm bên trái để đổi thứ tự; dùng bàn phím Space, phím mũi tên và Space để sắp xếp.
 6. Nhấn Play để ghi thời gian. Bắt đầu việc khác sẽ tự tạm dừng việc đang chạy. Pause giữ nguyên công việc hiện tại để tiếp tục.
-7. Nút dấu kiểm hoặc nút vuông trên thẻ tập trung đánh dấu hoàn thành. Có thể nhấn lại dấu kiểm để mở lại công việc. Đồng hồ không tự hoàn thành khi đạt thời lượng dự kiến.
+7. Nút vuông **Dừng** kết thúc phiên đang chạy, giữ nguyên thời gian đã ghi và không đánh dấu hoàn thành. Để hoàn thành, dùng dấu kiểm trên từng dòng hoặc **Đánh dấu hoàn thành** trong menu `…` của thẻ tập trung; nhấn lại dấu kiểm để mở lại công việc. Đồng hồ không tự hoàn thành khi đạt thời lượng dự kiến.
 8. Rê chuột lên công việc để hiện dấu kiểm và menu `…` chỉnh sửa / bỏ khỏi hôm nay. Thời gian đã ghi vẫn tồn tại trong lịch sử. Menu trên thẻ tập trung cũng cho phép bỏ việc hiện tại hoặc đưa nó xuống cuối.
-9. Nhấn rái cá để mở bảng điều khiển nhanh. Kéo **vùng tai nghe / đỉnh đầu** để di chuyển pet; vị trí được lưu lại. Nút **Đặt lại vị trí** đưa pet về góc phải dưới.
-10. Nút `×` ẩn cửa sổ chính vào khay hệ thống; pet và đồng hồ tiếp tục hoạt động. Mở lại qua pet, nhấp đúp biểu tượng tray hoặc menu **Mở PADTracker**. Dùng **Thoát PADTracker** trong tray hoặc Cài đặt để thoát hoàn toàn.
+9. Nhấn rái cá để mở danh sách việc hôm nay ngay dưới pet. Kéo **vùng tai nghe / đỉnh đầu** để di chuyển pet; vị trí được lưu lại. Trong Cài đặt, chọn góc màn hình cho pet; **Đặt lại vị trí** đưa pet về góc đã chọn.
+10. Nhấn biểu tượng PADTracker ở khay hệ thống để mở **bảng nhanh**: việc đang chạy với Tạm dừng / Dừng, các việc khác của hôm nay và nút Mở PADTracker. Bảng tự đóng khi bấm ra ngoài.
+11. Nút `×` ẩn cửa sổ chính vào khay hệ thống; pet và đồng hồ tiếp tục hoạt động. Mở lại qua pet, nhấp đúp biểu tượng tray hoặc menu **Mở PADTracker**. Dùng **Thoát PADTracker** trong tray hoặc Cài đặt để thoát hoàn toàn.
 
 ## Chức năng
 
 - Kho công việc: tạo, chỉnh sửa, emoji, màu, thời lượng, tìm kiếm, lưu trữ / khôi phục, xóa, xem thống kê từng việc.
 - Hôm nay: kéo thả từ kho, sắp xếp bằng chuột / bàn phím, tạo việc riêng, chỉnh thời lượng, hoàn thành / mở lại, loại khỏi danh sách mà giữ lịch sử.
-- Đồng hồ: một nguồn trạng thái ở tiến trình chính; nhiều phiên cộng dồn; start, pause, resume, switch và complete; đo bằng timestamp thực.
+- Đồng hồ: một nguồn trạng thái ở tiến trình chính; nhiều phiên cộng dồn; start, pause, resume, stop, switch và complete; đo bằng timestamp thực.
 - Lịch sử: lịch tháng, chuyển ngày / tháng, chọn ngày bất kỳ trong quá khứ, xem từng phiên và xuất CSV UTF-8 cho Excel.
 - Thống kê: ngày, tuần bắt đầu thứ Hai, tháng, toàn bộ và khoảng tùy chọn; lọc theo việc; biểu đồ cột, biểu đồ phân bổ, tổng thời gian, số phiên, số việc hoàn thành.
 - Pet: cửa sổ riêng trong suốt không viền, đồng bộ trực tiếp với cửa sổ chính, điều khiển nhanh, kéo và lưu vị trí, luôn nổi tùy chọn.
-- Windows: khay hệ thống, chạy nền, chỉ một instance, tự khởi động tùy chọn, mở lại từ tray / pet.
-- Cài đặt: sáng / tối, pet, vị trí, tự khởi động, sao lưu / khôi phục SQLite, xuất CSV.
+- Windows: khay hệ thống với bảng nhanh, chạy nền, chỉ một instance, tự khởi động tùy chọn, mở lại từ tray / pet.
+- Cài đặt: sáng / tối, ngôn ngữ (hiện có tiếng Việt), pet, góc màn hình của pet, tự khởi động, sao lưu / khôi phục SQLite, xuất CSV.
 
 ## Dữ liệu và cơ chế đồng hồ
 
@@ -102,7 +103,7 @@ Sửa / xóa việc trong kho không thay đổi bản sao hay lịch sử. Các
 
 ```text
 electron/
-  main.ts          Cửa sổ, tray, power events, IPC, backup, Windows startup
+  main.ts          Cửa sổ, tray và bảng nhanh, power events, IPC, backup, Windows startup
   preload.ts       Bridge IPC giới hạn qua contextBridge
   store.ts         SQLite, timer tập trung, transaction, checkpoint / recovery
 shared/
@@ -111,7 +112,7 @@ shared/
 src/
   App.tsx          Khung cửa sổ, điều hướng, nhận trạng thái và thông báo
   pages/           Today, Library, History, Statistics, Settings
-  components/      Pet, TaskEditor và thành phần giao diện dùng chung
+  components/      Pet, QuickPanel (bảng nhanh ở khay), TaskEditor và thành phần dùng chung
   Otter.tsx        Hiển thị đồ họa 3D từ thiết kế tham chiếu
   base.css         Design tokens và dark mode
   styles.css       Layout, card, hiệu ứng, responsive desktop
