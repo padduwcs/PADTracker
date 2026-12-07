@@ -9,7 +9,14 @@ import {
   LogOut,
   FileDown,
 } from 'lucide-react';
-import { petCorners, type PetCorner, type Snapshot } from '../../shared/model';
+import {
+  petCorners,
+  PET_SCALE_MAX,
+  PET_SCALE_MIN,
+  PET_SCALE_STEP,
+  type PetCorner,
+  type Snapshot,
+} from '../../shared/model';
 import type { Run } from '../types';
 import Otter from '../Otter';
 import { SettingRow, Toggle } from '../components/ui';
@@ -68,6 +75,21 @@ export default function SettingsPage({
                   onChange={(alwaysOnTop) => run({ type: 'settings', settings: { alwaysOnTop } })}
                 />
               </SettingRow>
+              <div className="pet-size">
+                <strong>Kích thước</strong>
+                <input
+                  type="range"
+                  aria-label="Kích thước pet"
+                  min={PET_SCALE_MIN}
+                  max={PET_SCALE_MAX}
+                  step={PET_SCALE_STEP}
+                  value={s.petScale}
+                  onChange={(e) =>
+                    run({ type: 'settings', settings: { petScale: Number(e.target.value) } })
+                  }
+                />
+                <span>{Math.round(s.petScale * 100)}%</span>
+              </div>
               <div className="pet-position">
                 <strong>Vị trí</strong>
                 <select

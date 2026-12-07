@@ -53,9 +53,9 @@ export default function LibraryPage({
       </label>
       <div className="library-grid">
         {items.map((t) => {
-          const added = state.tasks.some(
+          const count = state.tasks.filter(
             (d) => d.date === state.today && !d.removed && d.libraryId === t.id,
-          );
+          ).length;
           return (
             <article className="library-card panel" key={t.id}>
               <div className="menu-holder card-menu">
@@ -104,21 +104,10 @@ export default function LibraryPage({
               </div>
               <button
                 className="card-content"
-                aria-label={
-                  archived
-                    ? `Khôi phục ${t.name}`
-                    : added
-                      ? `${t.name} đã có trong hôm nay`
-                      : `Thêm ${t.name} vào hôm nay`
-                }
+                aria-label={archived ? `Khôi phục ${t.name}` : `Thêm ${t.name} vào hôm nay`}
                 title={
-                  archived
-                    ? 'Khôi phục vào kho'
-                    : added
-                      ? 'Đã có trong hôm nay'
-                      : 'Thêm vào hôm nay'
+                  archived ? 'Khôi phục vào kho' : count ? 'Thêm một lần nữa' : 'Thêm vào hôm nay'
                 }
-                disabled={added && !archived}
                 onClick={async () => {
                   if (archived) await run({ type: 'library.archive', id: t.id, archived: false });
                   else if (await run({ type: 'daily.add', libraryId: t.id }))
@@ -128,13 +117,16 @@ export default function LibraryPage({
                 <TaskIcon task={t} />
                 <h3>{t.name}</h3>
                 <p>Mặc định: {t.duration ? durationText(t.duration * 60000) : 'Linh hoạt'}</p>
-              </button>
-              {added && !archived && (
-                <span className="card-added">
-                  <Check size={11} />
-                  Đã có trong hôm nay
+                {/* Always rendered so every card keeps the same layout. */}
+                <span className="card-today">
+                  {count > 0 && !archived && (
+                    <>
+                      <Check size={11} />
+                      Hôm nay: {count} lần
+                    </>
+                  )}
                 </span>
-              )}
+              </button>
             </article>
           );
         })}

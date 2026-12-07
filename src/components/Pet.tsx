@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react';
-import { Play, Pause, Square, ChevronDown, ExternalLink } from 'lucide-react';
-import { clock, elapsed, type Snapshot } from '../../shared/model';
+import { useEffect, useRef, useState } from 'react';
+import { ChevronDown, ExternalLink, Minus, Plus, X } from 'lucide-react';
+import { PET_SCALE_MAX, PET_SCALE_MIN, PET_SCALE_STEP, type Snapshot } from '../../shared/model';
 import type { Run } from '../types';
 import Otter from '../Otter';
-import { TaskIcon } from './ui';
-import { QuickList, quickTasks } from './QuickPanel';
+import { CurrentTask, QuickList, quickTasks } from './QuickPanel';
+
+/** Pointer travel (px) after which a press on the otter becomes a drag instead of a click. */
+const DRAG_THRESHOLD = 4;
 
 export default function Pet({
   state,
@@ -20,64 +22,108 @@ export default function Pet({
   dismiss: () => void;
 }) {
   const [expanded, setExpanded] = useState(false);
+  const press = useRef<{ x: number; y: number; dragging: boolean } | null>(null);
   const { tasks, current } = quickTasks(state);
+  const scale = state.settings.petScale;
   useEffect(() => {
     window.pad.petResize(expanded);
   }, [expanded]);
+  function resize(next: number) {
+    const value = Math.round(Math.min(PET_SCALE_MAX, Math.max(PET_SCALE_MIN, next)) * 10) / 10;
+    if (value !== scale) void run({ type: 'settings', settings: { petScale: value } });
+  }
+  function endPress() {
+    const p = press.current;
+    press.current = null;
+    if (p?.dragging) void window.pad.petDrag('end');
+    return p;
+  }
   return (
-    <div className={`desktop-pet ${expanded ? 'expanded' : ''}`}>
-      <div className="pet-character">
-        <div className="pet-drag-zone" title="Kéo để di chuyển" />
+    <div
+      className={`desktop-pet ${expanded ? 'expanded' : ''}`}
+      style={{ zoom: scale }}
+      onWheel={(e) => {
+        if (e.ctrlKey) resize(scale + (e.deltaY < 0 ? PET_SCALE_STEP : -PET_SCALE_STEP));
+      }}
+    >
+      <div className="pet-toolbar" role="toolbar" aria-label="Pet">
         <button
+          aria-label="Thu nhỏ pet"
+          title="Thu nhỏ (Ctrl + lăn chuột)"
+          disabled={scale <= PET_SCALE_MIN + 1e-9}
+          onClick={() => resize(scale - PET_SCALE_STEP)}
+        >
+          <Minus size={13} />
+        </button>
+        <button
+          aria-label="Phóng to pet"
+          title="Phóng to (Ctrl + lăn chuột)"
+          disabled={scale >= PET_SCALE_MAX - 1e-9}
+          onClick={() => resize(scale + PET_SCALE_STEP)}
+        >
+          <Plus size={13} />
+        </button>
+        <button
+          className="pet-hide"
+          aria-label="Ẩn pet"
+          title="Ẩn pet — bật lại trong Cài đặt hoặc menu ở khay hệ thống"
+          onClick={() => run({ type: 'settings', settings: { petVisible: false } })}
+        >
+          <X size={13} />
+        </button>
+      </div>
+      <div className="pet-character">
+        <button
+          className="pet-otter"
+          title="Kéo để di chuyển · bấm để xem việc hôm nay"
           aria-label={expanded ? 'Thu gọn bảng điều khiển' : 'Mở bảng điều khiển pet'}
-          onClick={() => setExpanded(!expanded)}
+          aria-expanded={expanded}
+          onPointerDown={(e) => {
+            if (e.button !== 0) return;
+            e.currentTarget.setPointerCapture(e.pointerId);
+            press.current = { x: e.screenX, y: e.screenY, dragging: false };
+          }}
+          onPointerMove={(e) => {
+            const p = press.current;
+            if (!p || p.dragging) return;
+            if (Math.hypot(e.screenX - p.x, e.screenY - p.y) > DRAG_THRESHOLD) {
+              p.dragging = true;
+              void window.pad.petDrag('start');
+            }
+          }}
+          onPointerUp={() => {
+            const p = endPress();
+            if (p && !p.dragging) setExpanded(!expanded);
+          }}
+          onLostPointerCapture={endPress}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setExpanded(!expanded);
+            }
+          }}
         >
           <Otter working={!!state.active} />
         </button>
         <div className="pet-cushion" aria-hidden="true" />
       </div>
-      <div className="pet-controls">
-        <TaskIcon task={current || { icon: '🌱', color: '#4d9993' }} small />
-        <button className="pet-task-name" onClick={() => setExpanded(!expanded)}>
-          <span>{current?.name || 'Một ngày thật nhẹ nhàng'}</span>
-          <strong>
-            {current ? clock(elapsed(current, state, now)) : 'Chọn việc bạn muốn làm'}
-          </strong>
-        </button>
-        <button
-          className="row-play playing"
-          disabled={!current}
-          aria-label={state.active ? 'Tạm dừng' : 'Bắt đầu'}
-          onClick={() =>
-            current &&
-            run(state.active ? { type: 'timer.pause' } : { type: 'timer.start', id: current.id })
-          }
-        >
-          {state.active ? (
-            <Pause size={15} fill="currentColor" />
-          ) : (
-            <Play size={14} fill="currentColor" />
-          )}
-        </button>
-        <button
-          className="pet-stop"
-          disabled={!state.active}
-          aria-label="Dừng"
-          title="Dừng tính giờ"
-          onClick={() => run({ type: 'timer.stop' })}
-        >
-          <Square size={13} fill="currentColor" />
-        </button>
-      </div>
+      <CurrentTask
+        state={state}
+        now={now}
+        run={run}
+        current={current}
+        className="pet-controls"
+        onName={() => setExpanded(!expanded)}
+      />
       {expanded && (
         <div className="pet-popup">
           <div className="pet-popup-title">
-            <strong>Hôm nay của bạn</strong>
+            <strong>Việc chưa xong hôm nay</strong>
             <button className="icon-button" aria-label="Thu gọn" onClick={() => setExpanded(false)}>
               <ChevronDown size={17} />
             </button>
           </div>
-          <QuickList tasks={tasks} current={current} run={run} />
+          <QuickList state={state} now={now} tasks={tasks} current={current} run={run} />
           <button className="soft-button" onClick={() => window.pad.window('open')}>
             <ExternalLink size={15} />
             Mở PADTracker

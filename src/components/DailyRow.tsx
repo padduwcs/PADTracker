@@ -5,6 +5,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { hoursMinutes, elapsed, type DailyTask, type Snapshot } from '../../shared/model';
 import type { Run } from '../types';
 import { TaskIcon, PopupMenu } from './ui';
+import { TaskName } from './QuickPanel';
 export default function DailyRow({
   task,
   state,
@@ -44,7 +45,7 @@ export default function DailyRow({
       <div className="daily-row-body">
         <div className="daily-row-title">
           <button className="task-name-button" onClick={edit}>
-            {task.name}
+            <TaskName task={task} state={state} />
           </button>
           <span className="row-time">
             {hoursMinutes(time)}{' '}
@@ -60,50 +61,54 @@ export default function DailyRow({
           />
         </div>
       </div>
-      <button
-        className={`row-play ${active ? 'playing' : ''}`}
-        disabled={task.completed}
-        aria-label={active ? `Tạm dừng ${task.name}` : `Bắt đầu ${task.name}`}
-        onClick={() => run(active ? { type: 'timer.pause' } : { type: 'timer.start', id: task.id })}
-      >
-        {task.completed ? (
-          <Check size={16} />
-        ) : active ? (
-          <Pause size={13} fill="currentColor" />
-        ) : (
-          <Play size={13} fill="currentColor" />
-        )}
-      </button>
-      <button
-        className={`complete-button ${task.completed ? 'checked' : ''}`}
-        title={task.completed ? 'Đánh dấu chưa hoàn thành' : 'Đánh dấu hoàn thành'}
-        aria-label={`${task.completed ? 'Mở lại' : 'Hoàn thành'} ${task.name}`}
-        onClick={() => run({ type: 'daily.complete', id: task.id, completed: !task.completed })}
-      >
-        <Check size={15} />
-      </button>
-      <div className="menu-holder">
+      {/* Play, complete and more sit in one row: complete and more fade in on hover, but their
+          space is always kept so nothing shifts or overlaps. */}
+      <div className="row-actions">
         <button
-          className="icon-button row-more"
-          aria-label={`Tùy chọn ${task.name}`}
-          onClick={() => setMenu(!menu)}
+          className={`row-play ${active ? 'playing' : ''}`}
+          disabled={task.completed}
+          aria-label={active ? `Tạm dừng ${task.name}` : `Bắt đầu ${task.name}`}
+          onClick={() =>
+            run(active ? { type: 'timer.pause' } : { type: 'timer.start', id: task.id })
+          }
         >
-          <MoreHorizontal size={16} />
+          {active ? (
+            <Pause size={13} fill="currentColor" />
+          ) : (
+            <Play size={13} fill="currentColor" />
+          )}
         </button>
-        {menu && (
-          <PopupMenu
-            close={() => setMenu(false)}
-            items={[
-              { label: 'Chỉnh sửa', icon: <Pencil size={14} />, action: edit },
-              {
-                label: 'Bỏ khỏi hôm nay',
-                icon: <Trash2 size={14} />,
-                action: remove,
-                danger: true,
-              },
-            ]}
-          />
-        )}
+        <button
+          className={`complete-button ${task.completed ? 'checked' : ''}`}
+          title={task.completed ? 'Đánh dấu chưa hoàn thành' : 'Đánh dấu hoàn thành'}
+          aria-label={`${task.completed ? 'Mở lại' : 'Hoàn thành'} ${task.name}`}
+          onClick={() => run({ type: 'daily.complete', id: task.id, completed: !task.completed })}
+        >
+          <Check size={14} />
+        </button>
+        <div className="menu-holder">
+          <button
+            className="icon-button row-more"
+            aria-label={`Tùy chọn ${task.name}`}
+            onClick={() => setMenu(!menu)}
+          >
+            <MoreHorizontal size={16} />
+          </button>
+          {menu && (
+            <PopupMenu
+              close={() => setMenu(false)}
+              items={[
+                { label: 'Chỉnh sửa', icon: <Pencil size={14} />, action: edit },
+                {
+                  label: 'Bỏ khỏi hôm nay',
+                  icon: <Trash2 size={14} />,
+                  action: remove,
+                  danger: true,
+                },
+              ]}
+            />
+          )}
+        </div>
       </div>
     </div>
   );

@@ -80,26 +80,71 @@ else {
     });
     load(main);
   }
+  // Pet window size at 100 %; the renderer zooms its content by settings.petScale.
+  const PET_WIDTH = 330;
+  const PET_HEIGHT = 300;
+  const PET_EXPANDED_HEIGHT = 580;
+  let petExpanded = false;
+  /** Where the collapsed pet was before its panel pushed it up, to return there on collapse. */
+  let petRestY: number | null = null;
+  let petDrag: ReturnType<typeof setInterval> | undefined;
+  function petSize(expanded = petExpanded) {
+    const scale = store.settings().petScale;
+    return {
+      width: Math.round(PET_WIDTH * scale),
+      height: Math.round((expanded ? PET_EXPANDED_HEIGHT : PET_HEIGHT) * scale),
+    };
+  }
+  /** Keeps the whole window on the display it is mostly on. */
+  function clampToDisplay(bounds: Electron.Rectangle): Electron.Rectangle {
+    const area = screen.getDisplayMatching(bounds).workArea;
+    return {
+      ...bounds,
+      x: Math.round(Math.max(area.x, Math.min(bounds.x, area.x + area.width - bounds.width))),
+      y: Math.round(Math.max(area.y, Math.min(bounds.y, area.y + area.height - bounds.height))),
+    };
+  }
+  function savePetPosition() {
+    if (!pet || pet.isDestroyed() || quitting) return;
+    const [petX, y] = pet.getPosition();
+    store.execute({ type: 'settings', settings: { petX, petY: petRestY ?? y } });
+    broadcast();
+  }
   function petPosition(reset = false) {
     if (!pet) return;
     const s = store.settings();
     const area = screen.getPrimaryDisplay().workArea;
+    const size = petSize(false);
     const left = s.petCorner.endsWith('left');
     const top = s.petCorner.startsWith('top');
-    const cornerX = left ? area.x + 20 : area.x + area.width - 350;
-    const cornerY = top ? area.y + 20 : area.y + area.height - 320;
-    let x = !reset && s.petX !== null ? s.petX : cornerX;
-    let y = !reset && s.petY !== null ? s.petY : cornerY;
-    const bounds = { x, y, width: 330, height: 300 };
-    const display = screen.getDisplayMatching(bounds).workArea;
-    x = Math.max(display.x, Math.min(x, display.x + display.width - 330));
-    y = Math.max(display.y, Math.min(y, display.y + display.height - 300));
-    pet.setPosition(Math.round(x), Math.round(y));
+    const cornerX = left ? area.x + 20 : area.x + area.width - size.width - 20;
+    const cornerY = top ? area.y + 20 : area.y + area.height - size.height - 20;
+    const x = !reset && s.petX !== null ? s.petX : cornerX;
+    const y = !reset && s.petY !== null ? s.petY : cornerY;
+    petRestY = null;
+    const rest = clampToDisplay({ x, y, ...size });
+    if (petExpanded) layoutPet(rest);
+    else pet.setBounds(rest);
+  }
+  /** Sizes the pet for its state and scale; an open panel never runs off the bottom of the screen. */
+  function layoutPet(from = pet?.getBounds()) {
+    if (!pet || !from) return;
+    const size = petSize();
+    const rest = petRestY ?? from.y;
+    if (petExpanded) {
+      const area = screen.getDisplayMatching(from).workArea;
+      const y = Math.min(rest, area.y + area.height - size.height);
+      petRestY = y !== rest ? rest : null;
+      pet.setBounds(clampToDisplay({ x: from.x, y, ...size }));
+    } else {
+      petRestY = null;
+      pet.setBounds(clampToDisplay({ x: from.x, y: rest, ...size }));
+    }
   }
   function createPet() {
+    petExpanded = false;
     pet = new BrowserWindow({
-      width: 330,
-      height: 300,
+      ...petSize(false),
       frame: false,
       transparent: true,
       resizable: false,
@@ -114,13 +159,9 @@ else {
       if (store.settings().petVisible) pet?.showInactive();
     });
     pet.on('moved', () => {
+      if (petDrag) return;
       clearTimeout(moving);
-      moving = setTimeout(() => {
-        if (!pet || pet.isDestroyed() || quitting) return;
-        const [petX, petY] = pet.getPosition();
-        store.execute({ type: 'settings', settings: { petX, petY } });
-        broadcast();
-      }, 350);
+      moving = setTimeout(savePetPosition, 350);
     });
     pet.on('close', (e) => {
       if (!quitting) {
@@ -133,7 +174,7 @@ else {
     load(pet, 'pet');
   }
   const FLYOUT_WIDTH = 300;
-  const FLYOUT_HEIGHT = 330;
+  const FLYOUT_HEIGHT = 380;
   function createFlyout() {
     flyout = new BrowserWindow({
       width: FLYOUT_WIDTH,
@@ -266,6 +307,8 @@ else {
           (command.type === 'settings' && command.settings.petCorner !== undefined)
         )
           petPosition(true);
+        else if (command.type === 'settings' && command.settings.petScale !== undefined)
+          layoutPet();
         broadcast();
         return state;
       });
@@ -295,15 +338,35 @@ else {
       });
       ipcMain.handle('pet:resize', (event, expanded: boolean) => {
         if (event.sender !== pet?.webContents || typeof expanded !== 'boolean') return;
-        const height = expanded ? 540 : 300;
-        const bounds = pet.getBounds();
-        const area = screen.getDisplayMatching(bounds).workArea;
-        pet.setBounds({
-          x: bounds.x,
-          y: Math.min(bounds.y, area.y + area.height - height),
-          width: 330,
-          height,
-        });
+        petExpanded = expanded;
+        layoutPet();
+      });
+      // Dragging is done here rather than with -webkit-app-region, so a click still opens the
+      // panel and the whole otter can be grabbed: the window follows the cursor until 'end'.
+      ipcMain.handle('pet:drag', (event, phase: 'start' | 'end') => {
+        if (event.sender !== pet?.webContents) return;
+        clearInterval(petDrag);
+        petDrag = undefined;
+        if (phase === 'start') {
+          const grab = screen.getCursorScreenPoint();
+          const start = pet.getBounds();
+          petRestY = null;
+          petDrag = setInterval(() => {
+            if (!pet || pet.isDestroyed() || !pet.isVisible()) {
+              clearInterval(petDrag);
+              petDrag = undefined;
+              return;
+            }
+            const at = screen.getCursorScreenPoint();
+            // Always the canonical size: at fractional display scaling Windows rounds each
+            // setBounds, and reusing the current size would let the window creep wider.
+            pet.setBounds({ x: start.x + at.x - grab.x, y: start.y + at.y - grab.y, ...petSize() });
+          }, 16);
+        } else if (phase === 'end') {
+          const [x, y] = pet.getPosition();
+          pet.setBounds(clampToDisplay({ x, y, ...petSize() }));
+          savePetPosition();
+        }
       });
       ipcMain.handle('backup', async () => {
         const result = await dialog.showSaveDialog({
@@ -382,7 +445,7 @@ else {
       });
       createMain();
       tray = new Tray(icon().resize({ width: 24, height: 24 }));
-      tray.setToolTip('PADTracker — Nhẹ nhàng, theo nhịp của bạn');
+      tray.setToolTip('PADTracker');
       tray.on('click', toggleFlyout);
       tray.on('double-click', () => {
         hideFlyout();
@@ -429,6 +492,7 @@ else {
     quitting = true;
     clearInterval(timer);
     clearTimeout(moving);
+    clearInterval(petDrag);
     if (store) store.close();
     tray?.destroy();
   });

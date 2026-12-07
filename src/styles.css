@@ -372,7 +372,7 @@ p {
 .library-mini > button {
   display: grid;
   place-items: center;
-  width: 18px;
+  width: 22px;
   height: 25px;
   color: var(--teal);
   opacity: 0;
@@ -381,14 +381,33 @@ p {
 .library-mini:focus-within > button {
   opacity: 1;
 }
-.library-mini.added > button {
-  opacity: 0.5;
+.library-icon {
+  position: relative;
+  flex-shrink: 0;
+  display: flex;
 }
-.library-mini.added {
-  background: linear-gradient(#f2efea, #e8e3dd);
-  box-shadow:
-    inset 0 1px #fff9,
-    0 2px 3px #76625115;
+/* How many times this task is already in today: a small badge on the icon's corner. */
+.library-count {
+  position: absolute;
+  top: -3px;
+  right: -4px;
+  font-style: normal;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+  color: #fff;
+  background: var(--teal);
+  box-shadow: 0 0 0 2px var(--panel);
+}
+.library-mini > button:hover {
+  background: var(--teal-soft);
+  border-radius: 6px;
 }
 .dragging {
   opacity: 0.35;
@@ -704,44 +723,46 @@ p {
   background: linear-gradient(#ffbb91, #ee8559);
   border-color: #ffc39f;
 }
-.complete-button {
-  width: 20px;
-  height: 20px;
+.row-actions {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+.row-actions .row-play {
+  margin-right: 3px;
+}
+.complete-button,
+.row-more {
+  width: 24px;
+  height: 24px;
   display: grid;
   place-items: center;
-  border: 1px solid var(--line-strong);
   border-radius: 50%;
+  color: var(--muted);
+  opacity: 0.4;
+  transition:
+    opacity 0.15s,
+    background 0.15s;
+}
+.complete-button {
+  border: 1px solid var(--line-strong);
   color: var(--teal);
-  opacity: 0;
-  position: absolute;
-  top: 2px;
-  right: 2px;
-  transform: translate(40%, -35%);
-  background: var(--panel);
-  z-index: 2;
 }
 .daily-row:hover .complete-button,
-.complete-button:focus-visible,
+.daily-row:hover .row-more,
+.daily-row:focus-within .complete-button,
+.daily-row:focus-within .row-more,
 .complete-button.checked {
   opacity: 1;
 }
-.complete-button.checked {
+.complete-button:hover {
   background: var(--teal-soft);
 }
-.row-more {
-  position: absolute;
-  right: -7px;
-  bottom: -10px;
-  width: 19px;
-  height: 19px;
-  opacity: 0;
-  background: var(--panel);
-  border-radius: 50%;
-  z-index: 2;
-}
-.daily-row:hover .row-more,
-.row-more:focus-visible {
-  opacity: 1;
+.complete-button.checked {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: #fff;
 }
 .add-daily {
   display: flex;
@@ -947,21 +968,20 @@ p {
 .card-menu > .icon-button {
   color: #273a3c;
 }
-.card-added {
-  position: absolute;
-  top: 10px;
-  left: 11px;
+.card-today {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 3px 9px;
-  border-radius: 20px;
+  min-height: 18px;
+  margin-top: 7px;
+  padding: 0 8px;
+  border-radius: 10px;
   font-size: 10px;
   font-weight: 600;
-  white-space: nowrap;
   color: var(--teal);
+}
+.card-today:not(:empty) {
   background: var(--teal-soft);
-  pointer-events: none;
 }
 .archive-link {
   display: flex;
@@ -1197,9 +1217,6 @@ p {
 }
 .session-list span {
   color: var(--muted);
-}
-.history-bottom {
-  display: none;
 }
 .empty-state {
   min-height: 240px;
@@ -1594,6 +1611,32 @@ p {
 }
 .pet-position strong {
   margin-right: auto;
+}
+.pet-size {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0 4px;
+}
+.pet-size strong {
+  font-size: 11px;
+  font-weight: 500;
+  min-width: 70px;
+}
+.pet-size input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  accent-color: var(--teal);
+}
+.pet-size span {
+  font-size: 11px;
+  min-width: 36px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
 }
 .pet-position select,
 .inline-panel select {
@@ -2018,13 +2061,47 @@ p {
 }
 .desktop-pet {
   width: 330px;
-  height: 100%;
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   padding: 0 13px 10px;
   background: transparent;
+}
+/* Shown while the pointer is over the pet: smaller, larger, hide. */
+.pet-toolbar {
+  position: absolute;
+  z-index: 10;
+  top: 8px;
+  right: 16px;
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 14px;
+  background: #fbf8f4e6;
+  border: 1px solid #ffffff;
+  box-shadow: 0 2px 5px #254b4133;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.desktop-pet:hover .pet-toolbar,
+.pet-toolbar:focus-within {
+  opacity: 1;
+}
+.pet-toolbar button {
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #3b4f50;
+}
+.pet-toolbar button:hover:not(:disabled) {
+  background: #e3ece7;
+}
+.pet-toolbar .pet-hide:hover {
+  background: #c86d5c !important;
+  color: #fff;
 }
 .pet-character {
   position: relative;
@@ -2033,6 +2110,26 @@ p {
   /* The timer pill sits on the cushion, in front of the otter's lower edge (as in the design). */
   margin: 0 auto -27px;
   flex-shrink: 0;
+}
+.pet-otter {
+  display: block;
+  height: 100%;
+  width: 100%;
+  position: relative;
+  z-index: 1;
+  cursor: grab;
+  touch-action: none;
+}
+.pet-otter:active {
+  cursor: grabbing;
+}
+.pet-otter .otter {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 274px;
+  max-width: none;
+  filter: drop-shadow(0 3px 2px #1e514129);
 }
 .pet-cushion {
   /* Behind the otter, matching the art's own cushion so its lower edge blends in. */
@@ -2050,96 +2147,108 @@ p {
     0 4px 7px #254b4133;
   pointer-events: none;
 }
-.pet-character > button {
-  display: block;
-  height: 100%;
-  width: 100%;
-  position: relative;
-}
-.pet-character .otter {
-  position: absolute;
-  z-index: 1;
-  bottom: 0;
-  left: 0;
-  width: 274px;
-  max-width: none;
-  filter: drop-shadow(0 3px 2px #1e514129);
-}
-.pet-drag-zone {
-  position: absolute;
-  z-index: 3;
-  top: 49px;
-  left: 65px;
-  width: 146px;
-  height: 25px;
-  -webkit-app-region: drag;
-  cursor: move;
-}
-.pet-controls {
+/* Running / next task: used by the pet pill and the tray flyout. */
+.current-task {
   display: flex;
   align-items: center;
   gap: 9px;
+}
+.current-task .task-icon {
+  width: 34px;
+  height: 34px;
+}
+.current-empty-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1.5px dashed var(--line-strong);
+  flex-shrink: 0;
+}
+.current-task-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  text-align: left;
+}
+.current-task-text > span {
+  font-size: 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.current-task-text > strong {
+  font-size: 17px;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.4px;
+  white-space: nowrap;
+}
+.current-task .timer-button {
+  width: 34px;
+  height: 34px;
+}
+.current-task .timer-button.cream {
+  width: 30px;
+  height: 30px;
+}
+.pet-controls {
   width: calc(100% - 22px);
-  padding: 11px 12px;
+  padding: 10px 12px;
   border-radius: 25px;
   position: relative;
   z-index: 5;
-  min-height: 65px;
+  min-height: 66px;
   border: 1px solid #f8fcf1;
-  background: linear-gradient(#f9f7f0, #d6e3d9);
+  background: linear-gradient(#f9f7f0, #dde7df);
   color: #243b3b;
   box-shadow:
     inset 0 1px white,
     0 4px 6px #254b4144;
 }
-.pet-controls > .task-icon {
-  width: 34px;
-  height: 34px;
+.pet-controls .task-progress {
+  background: #cfd8d0;
 }
-.pet-task-name {
-  flex: 1;
-  min-width: 0;
-  text-align: left;
+/* Spent / planned for one task: a thin bar in the task's colour, optionally with h:mm text. */
+.mini-progress {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
 }
-.pet-task-name > span {
-  font-size: 10px;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
-  max-width: 120px;
+.mini-progress .task-progress {
+  flex: 1;
+  height: 4px;
 }
-.pet-task-name > strong {
-  font-size: 17px;
+.mini-progress small {
+  font-size: 9.5px;
+  color: var(--muted);
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.4px;
   white-space: nowrap;
 }
-.pet-controls > .row-play {
-  height: 31px;
-  width: 31px;
+.current-task-text .mini-progress {
+  margin-top: 2px;
 }
-.pet-stop {
-  height: 29px;
-  width: 29px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: linear-gradient(#fffef7, #dde2d9);
-  border: 1px solid #fffaf2;
-  box-shadow: 0 2px 3px #536e6229;
-  color: #344e50;
+.part-tag {
+  font-style: normal;
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--teal);
+  background: var(--teal-soft);
+  border-radius: 8px;
+  padding: 1px 6px;
+  margin-left: 6px;
+  vertical-align: 1px;
+  white-space: nowrap;
 }
 .pet-popup {
   position: relative;
   width: 100%;
-  max-height: 252px;
   z-index: 4;
   /* A card of its own below the cushion, pointing back at the pet. */
   margin-top: 26px;
-  padding: 14px 13px 13px;
+  padding: 12px 13px 13px;
   background: var(--panel-gradient);
   border: 1px solid var(--white-line);
   border-radius: 19px;
@@ -2169,44 +2278,54 @@ p {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 5px;
+  margin-bottom: 2px;
 }
 .pet-popup-title strong {
-  font-size: 10px;
-  font-weight: 600;
+  font-size: 11px;
+  font-weight: 650;
 }
 .pet-quick-list {
   overflow: auto;
   min-height: 30px;
-  max-height: 145px;
+  max-height: 212px;
   margin-bottom: 10px;
 }
 .pet-quick-list > div {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 7px 1px;
-  border-bottom: 1px solid var(--line);
+  gap: 9px;
+  padding: 8px 2px;
+  border-bottom: 1px solid var(--line-strong);
+}
+.pet-quick-list > div:last-child {
+  border-bottom: none;
 }
 .pet-quick-list .task-icon {
   width: 28px;
   height: 28px;
 }
-.pet-quick-list strong {
-  font-size: 10px;
+.quick-row-body {
   flex: 1;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.quick-row-body > strong {
+  font-size: 11px;
+  font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .pet-quick-list .row-play {
-  height: 23px;
-  width: 23px;
+  height: 25px;
+  width: 25px;
 }
-.pet-popup > .soft-button {
+.pet-popup > .soft-button,
+.quick-open {
   font-size: 11px;
-  min-height: 31px;
+  min-height: 32px;
   background: linear-gradient(#e7eeea, #bbd1cd);
   color: #244b4b;
 }
@@ -2267,60 +2386,17 @@ p {
   background: #324144;
 }
 .quick-current {
-  display: flex;
-  align-items: center;
-  gap: 9px;
   padding: 9px 10px;
   border-radius: 15px;
   background: var(--button);
   border: 1px solid var(--white-line);
   box-shadow: var(--small-shadow);
-  margin-bottom: 6px;
-}
-.quick-current .task-icon {
-  width: 34px;
-  height: 34px;
-}
-.quick-current-name {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-.quick-current-name span {
-  font-size: 10px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.quick-current-name strong {
-  font-size: 17px;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.4px;
-  white-space: nowrap;
-}
-.quick-current .timer-button {
-  width: 34px;
-  height: 34px;
-}
-.quick-current .timer-button.cream {
-  width: 30px;
-  height: 30px;
+  margin-bottom: 4px;
 }
 .quick-panel .pet-quick-list {
   flex: 1;
   max-height: none;
   margin-bottom: 9px;
-}
-.quick-panel .pet-quick-list > div:last-child {
-  border-bottom: none;
-}
-.quick-open {
-  font-size: 11px;
-  min-height: 32px;
-  background: linear-gradient(#e7eeea, #bbd1cd);
-  color: #244b4b;
 }
 :root[data-theme='dark'] .quick-open,
 :root[data-theme='dark'] .pet-popup > .soft-button {
@@ -2348,9 +2424,6 @@ p {
 :root[data-theme='dark'] .today-library {
   background: #29383b66;
   border-color: var(--white-line);
-}
-:root[data-theme='dark'] .library-mini.added {
-  background: var(--soft);
 }
 :root[data-theme='dark'] .metric-row > svg {
   color: var(--text);

@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { TrackerStore } from '../electron/store';
-import { dateKey, elapsed, type Snapshot } from '../shared/model';
+import { dateKey, elapsed, partNumber, type Snapshot } from '../shared/model';
 import { previousRange, rangeFor, statistics } from '../shared/stats';
 
 let dir: string;
@@ -191,13 +191,40 @@ describe('storage and tasks', () => {
     expect(state.tasks[0].libraryId).toBeNull();
     expect(state.library).toHaveLength(8);
   });
-  it('prevents duplicate daily copies of a library task and validates input', () => {
+  it('adds a library task several times as independent parts and validates input', () => {
     const id = store.snapshot().library[0].id;
     store.execute({ type: 'daily.add', libraryId: id });
-    expect(() => store.execute({ type: 'daily.add', libraryId: id })).toThrow();
+    store.execute({ type: 'daily.add', libraryId: id });
+    const [first, second] = store.snapshot().tasks;
+    store.execute({ type: 'timer.start', id: second.id });
+    advance(7000);
+    store.pause();
+    let state = store.snapshot();
+    expect(state.tasks.find((t) => t.id === first.id)?.elapsed).toBe(0);
+    expect(state.tasks.find((t) => t.id === second.id)?.elapsed).toBe(7000);
+    expect([first, second].map((t) => partNumber(t, state.tasks))).toEqual([1, 2]);
+    store.execute({ type: 'daily.remove', id: first.id });
+    state = store.snapshot();
+    expect(
+      partNumber(
+        state.tasks.find((t) => t.id === second.id)!,
+        state.tasks,
+      ),
+    ).toBe(0);
+    expect(statistics(state, { start: state.today, end: state.today }, time).groups).toHaveLength(
+      1,
+    );
     expect(() => store.execute({ type: 'daily.add', task: { ...task, duration: -1 } })).toThrow();
     expect(() => store.execute({ type: 'daily.add', task: { ...task, name: ' ' } })).toThrow();
-    expect(store.snapshot().tasks).toHaveLength(1);
+    expect(store.snapshot().tasks).toHaveLength(2);
+  });
+  it('keeps the pet size within limits', () => {
+    store.execute({ type: 'settings', settings: { petScale: 1.3 } });
+    expect(store.snapshot().settings.petScale).toBe(1.3);
+    expect(() => store.execute({ type: 'settings', settings: { petScale: 3 } })).toThrow();
+    expect(() =>
+      store.execute({ type: 'settings', settings: { petScale: 'big' as never } }),
+    ).toThrow();
   });
   it('persists settings and real sessions through a restart', async () => {
     const id = add();

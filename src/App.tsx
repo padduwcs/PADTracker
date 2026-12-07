@@ -128,7 +128,7 @@ export default function App() {
       <div className="loading-screen">
         <div className="brand-mark">P</div>
         <h2>PADTracker</h2>
-        <p>{error || 'Chuẩn bị một ngày thật nhẹ nhàng…'}</p>
+        <p>{error || 'Đang tải dữ liệu…'}</p>
       </div>
     );
   if (flyoutMode)

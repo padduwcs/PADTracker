@@ -12,6 +12,8 @@ import { randomUUID } from 'node:crypto';
 import {
   defaultSettings,
   petCorners,
+  PET_SCALE_MIN,
+  PET_SCALE_MAX,
   dateKey,
   type Command,
   type DailyTask,
@@ -226,13 +228,7 @@ export class TrackerStore {
               command.libraryId,
             ])[0];
             if (!lib) throw new Error('Công việc không còn trong kho.');
-            if (
-              this.rows('SELECT id FROM daily WHERE libraryId=? AND date=? AND removed=0', [
-                command.libraryId,
-                dateKey(at),
-              ]).length
-            )
-              throw new Error('Công việc đã có trong hôm nay.');
+            // The same task may be added again: each copy is an independent part with its own time.
             this.addDaily(lib as TaskInput, command.libraryId);
           } else if (command.task) this.addDaily(command.task);
           else throw new Error('Thiếu thông tin công việc.');
@@ -300,6 +296,12 @@ export class TrackerStore {
             throw new Error('Ngôn ngữ không hợp lệ.');
           if (s.petCorner !== undefined && !petCorners.includes(s.petCorner))
             throw new Error('Vị trí không hợp lệ.');
+          if (
+            s.petScale !== undefined &&
+            (typeof s.petScale !== 'number' ||
+              !(s.petScale >= PET_SCALE_MIN - 1e-9 && s.petScale <= PET_SCALE_MAX + 1e-9))
+          )
+            throw new Error('Kích thước pet không hợp lệ.');
           for (const key of ['petX', 'petY'] as const)
             if (
               s[key] !== undefined &&
