@@ -1,10 +1,23 @@
 # PADTracker — Personal Activity & Duration Tracker
 
-Ứng dụng Windows giúp tổ chức những việc muốn làm trong ngày và ghi nhận thời gian thực tế. Hoạt động hoàn toàn offline, không yêu cầu tài khoản. Giao diện tiếng Việt, tông kem / xanh trầm / cam, có chế độ tối và rái cá đeo tai nghe được vẽ bằng SVG nguyên bản.
+Ứng dụng Windows giúp tổ chức những việc muốn làm trong ngày và ghi nhận thời gian thực tế. Hoạt động hoàn toàn offline, không yêu cầu tài khoản. Giao diện tiếng Việt, tông kem / xanh trầm / cam, có chế độ tối và rái cá 3D từ thiết kế tham chiếu.
+
+![PADTracker — Hôm nay](docs/screenshots/today.png)
+
+[Kho công việc](docs/screenshots/library.png) · [Lịch sử](docs/screenshots/history.png) · [Thống kê](docs/screenshots/statistics.png) · [Cài đặt](docs/screenshots/settings-light.png) · [Desktop pet](docs/screenshots/pet.png)
+
+## Bản 1.1.0
+
+Giao diện được dựng lại theo ảnh mẫu: bố cục ba cột gọn ở Hôm nay, đồ họa 3D từ ảnh tham chiếu, kho dạng lưới 4 cột, hai biểu đồ thống kê và cài đặt tối giản. Việc hiện tại chỉ xuất hiện ở thẻ tập trung; các thao tác phụ hiện khi rê chuột hoặc mở menu. Bộ lọc, bảng thống kê và tùy chọn dữ liệu nằm trong các phần mở rộng.
+
+Nguồn và giới hạn đồ họa được ghi tại [ARTWORK.md](docs/ARTWORK.md). Ảnh giao diện được chụp từ ứng dụng chạy thật, không chèn thời gian giả.
 
 ## Mở ứng dụng
 
-- **Bộ cài:** `release/PADTracker-Setup-1.0.0.exe` — chọn thư mục cài đặt, sau đó mở PADTracker từ desktop hoặc Start Menu.
+Tải bản phát hành tại [GitHub Releases](https://github.com/padduwcs/PADTracker/releases/tag/v1.1.0).
+
+- **Bộ cài:** `release/PADTracker-Setup-1.1.0.exe` — chọn thư mục cài đặt, sau đó mở PADTracker từ desktop hoặc Start Menu.
+- **Portable:** `release/PADTracker 1.1.0.exe`.
 - **Chạy trực tiếp không cài:** `release/win-unpacked/PADTracker.exe`. Giữ nguyên các tệp đi kèm trong thư mục `win-unpacked`.
 - Bản build Windows x64. Bản cài chưa ký số bằng chứng thư thương mại; Windows có thể hiển thị SmartScreen.
 
@@ -36,11 +49,11 @@ Kết quả đóng gói nằm ở `release/`. Không có native SQLite addon c�
 1. Kho được chuẩn bị sẵn 8 công việc có thể chỉnh sửa. Không có phiên thời gian hay thống kê giả.
 2. Kéo công việc từ kho bên trái vào hôm nay, hoặc dùng nút `+`. Công việc vẫn được giữ trong kho.
 3. Dùng **Thêm công việc** ở màn hình Hôm nay để tạo việc phát sinh, không lưu vào kho.
-4. Nhấn tên công việc để sửa tên, biểu tượng, màu và thời lượng riêng trong ngày. Đặt thời lượng **0** để làm linh hoạt.
+4. Nhấn tên công việc (kể cả trên thẻ tập trung) để sửa tên, biểu tượng, màu và thời lượng riêng trong ngày. Đặt thời lượng **0** để làm linh hoạt.
 5. Kéo tay nắm bên trái để đổi thứ tự; dùng bàn phím Space, phím mũi tên và Space để sắp xếp.
 6. Nhấn Play để ghi thời gian. Bắt đầu việc khác sẽ tự tạm dừng việc đang chạy. Pause giữ nguyên công việc hiện tại để tiếp tục.
 7. Nút dấu kiểm hoặc nút vuông trên thẻ tập trung đánh dấu hoàn thành. Có thể nhấn lại dấu kiểm để mở lại công việc. Đồng hồ không tự hoàn thành khi đạt thời lượng dự kiến.
-8. Dùng menu `…` để chỉnh sửa hoặc bỏ việc khỏi hôm nay. Thời gian đã ghi vẫn tồn tại trong lịch sử.
+8. Rê chuột lên công việc để hiện dấu kiểm và menu `…` chỉnh sửa / bỏ khỏi hôm nay. Thời gian đã ghi vẫn tồn tại trong lịch sử. Menu trên thẻ tập trung cũng cho phép bỏ việc hiện tại hoặc đưa nó xuống cuối.
 9. Nhấn rái cá để mở bảng điều khiển nhanh. Kéo **vùng tai nghe / đỉnh đầu** để di chuyển pet; vị trí được lưu lại. Nút **Đặt lại vị trí** đưa pet về góc phải dưới.
 10. Nút `×` ẩn cửa sổ chính vào khay hệ thống; pet và đồng hồ tiếp tục hoạt động. Mở lại qua pet, nhấp đúp biểu tượng tray hoặc menu **Mở PADTracker**. Dùng **Thoát PADTracker** trong tray hoặc Cài đặt để thoát hoàn toàn.
 
@@ -57,7 +70,7 @@ Kết quả đóng gói nằm ở `release/`. Không có native SQLite addon c�
 
 ## Dữ liệu và cơ chế đồng hồ
 
-Vị trí dữ liệu được hiển thị trong **Cài đặt → Dữ liệu của bạn**. Bản cài thường lưu ở:
+Vị trí dữ liệu được hiển thị trong **Cài đặt → Dữ liệu → Tùy chọn dữ liệu**. Bản cài thường lưu ở:
 
 ```text
 %APPDATA%\padtracker\padtracker.sqlite
@@ -99,7 +112,7 @@ src/
   App.tsx          Khung cửa sổ, điều hướng, nhận trạng thái và thông báo
   pages/           Today, Library, History, Statistics, Settings
   components/      Pet, TaskEditor và thành phần giao diện dùng chung
-  Otter.tsx        SVG mascot nguyên bản
+  Otter.tsx        Hiển thị đồ họa 3D từ thiết kế tham chiếu
   base.css         Design tokens và dark mode
   styles.css       Layout, card, hiệu ứng, responsive desktop
 scripts/
@@ -109,7 +122,7 @@ tests/
   store.test.ts    Đồng hồ, lưu trữ, recovery, nửa đêm và thống kê
 ```
 
-Renderer không có Node.js hay quyền đọc tệp trực tiếp: `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`. IPC nhận lệnh giới hạn, validate dữ liệu và truy vấn SQLite có bind parameter. Không mở liên kết hoặc điều hướng đến website bên ngoài. Font và SVG được cung cấp tại máy.
+Renderer không có Node.js hay quyền đọc tệp trực tiếp: `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`. IPC nhận lệnh giới hạn, validate dữ liệu và truy vấn SQLite có bind parameter. Không mở liên kết hoặc điều hướng đến website bên ngoài. Font và đồ họa được cung cấp tại máy.
 
 Thư viện: Electron, React, TypeScript, Vite, sql.js, dnd-kit, Recharts và Lucide. CSS sử dụng design tokens và CSS thuần để kiểm soát bóng, gradient và trạng thái theo mẫu giao diện. Biểu đồ được tải tách riêng khi mở màn hình Thống kê.
 
@@ -118,6 +131,6 @@ Thư viện: Electron, React, TypeScript, Vite, sql.js, dnd-kit, Recharts và Lu
 - Unit/integration tests sử dụng SQLite thật trong thư mục tạm và đồng hồ giả có kiểm soát. Bao gồm cộng dồn, chuyển việc, lệnh start lặp, thời gian thực giữa checkpoint, vượt thời lượng, ngắt heartbeat, clock rollback, restart, nửa đêm, độc lập lịch sử, thứ tự, validate, sao lưu / phục hồi và thống kê.
 - `npm run test:e2e` mở ứng dụng với dữ liệu tạm, thao tác giao diện thật, kiểm tra kéo thả, tạo / chuyển việc, đồng bộ pet, ẩn / mở cửa sổ, lịch sử, biểu đồ, sáng / tối và persistence sau restart. Ảnh từng màn hình nằm trong `test-results/`.
 - Đã tự động kiểm tra xử lý suspend bằng khoảng gián đoạn timestamp; việc sleep / resume vật lý và tự khởi động ở màn hình đăng nhập Windows cần kiểm tra trên máy sử dụng thực tế. Kiểm thử không tự khóa hay sleep máy của bạn.
-- Màn hình chính tối thiểu 1000 × 700 logical pixels, ưu tiên desktop. Pet có ba trạng thái cơ bản; không có hệ thống hoạt ảnh phức tạp.
+- Màn hình chính tối thiểu 1000 × 620 logical pixels, mặc định 1120 × 660, ưu tiên desktop. Pet có các trạng thái điều khiển cơ bản; không có hệ thống hoạt ảnh phức tạp.
 - Chưa có bộ cập nhật tự động và chứng thư ký số. Cài bản mới thủ công; bản gỡ cài đặt không xóa dữ liệu cá nhân.
 - `npm audit --omit=dev` kiểm tra các gói runtime. Một số phụ thuộc gián tiếp của công cụ đóng gói Electron còn cảnh báo mức vừa; không được nạp vào runtime ứng dụng. Các bản vá tar và minimatch được ghim bằng overrides và xác nhận qua build.

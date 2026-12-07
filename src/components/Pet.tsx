@@ -87,7 +87,7 @@ export default function Pet({
               .filter((t) => t.id !== current?.id)
               .map((t) => (
                 <div key={t.id}>
-                  <span>{t.icon}</span>
+                  <TaskIcon task={t} small />
                   <strong>{t.name}</strong>
                   <button
                     className="row-play"

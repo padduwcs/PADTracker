@@ -10,7 +10,7 @@ import {
   dialog,
 } from 'electron';
 import { join } from 'node:path';
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { TrackerStore } from './store';
 import type { Command } from '../shared/model';
 
@@ -57,10 +57,10 @@ else {
   };
   function createMain() {
     main = new BrowserWindow({
-      width: 1280,
-      height: 830,
+      width: 1120,
+      height: 660,
       minWidth: 1000,
-      minHeight: 700,
+      minHeight: 620,
       frame: false,
       show: false,
       backgroundColor: '#f6f2ec',

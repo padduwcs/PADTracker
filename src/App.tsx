@@ -10,14 +10,11 @@ import {
   Minus,
   Maximize2,
   Download,
-  ShieldCheck,
-  Leaf,
   ChevronDown,
   Check,
 } from 'lucide-react';
-import { dateKey, durationText, elapsed, type Snapshot, type Command } from '../shared/model';
+import { dateKey, type Snapshot, type Command } from '../shared/model';
 import type { Editor } from './types';
-import { longDate } from './format';
 import Otter from './Otter';
 import Today from './pages/Today';
 import LibraryPage from './pages/LibraryPage';
@@ -133,12 +130,9 @@ export default function App() {
   const todayTasks = state.tasks
     .filter((t) => t.date === state.today && !t.removed)
     .sort((a, b) => a.position - b.position);
-  const total = state.tasks
-    .filter((t) => t.date === state.today)
-    .reduce((sum, t) => sum + elapsed(t, state, now), 0);
   const HeadingIcon = icons[page];
   return (
-    <div className="app-shell">
+    <div className={`app-shell page-${page}`}>
       <aside className="sidebar">
         <div className="brand">
           <div className="brand-mark">P</div>
@@ -150,7 +144,6 @@ export default function App() {
             </span>
           </div>
         </div>
-        <div className="sidebar-label">KHÔNG GIAN CỦA BẠN</div>
         <nav aria-label="Điều hướng chính">
           {(Object.keys(titles) as Page[]).map((key) => {
             const Icon = icons[key];
@@ -168,23 +161,12 @@ export default function App() {
           })}
         </nav>
         <div className="sidebar-bottom">
-          <div className="daily-note">
-            <Leaf size={17} />
-            <span>
-              Mỗi chút tập trung,
-              <br />
-              một chút tiến bộ.
-            </span>
-          </div>
           <Otter working={!!state.active} />
-          <div className="offline">
-            <span /> Hoàn toàn offline <ShieldCheck size={13} />
-          </div>
         </div>
       </aside>
       <div className="main-shell">
         <div className="titlebar">
-          <span>Không gian nhỏ, cho một ngày của riêng bạn.</span>
+          <span />
           <div>
             <button aria-label="Thu nhỏ" onClick={() => window.pad.window('minimize')}>
               <Minus size={15} />
@@ -204,9 +186,6 @@ export default function App() {
         <main>
           <header className="page-header">
             <div>
-              <div className="eyebrow">
-                {page === 'today' ? 'CHÀO MỘT NGÀY MỚI' : 'PADTRACKER · KHÔNG GIAN CÁ NHÂN'}
-              </div>
               <h1>
                 <HeadingIcon />
                 {titles[page]}
@@ -223,18 +202,30 @@ export default function App() {
                     }}
                   >
                     <CalendarDays size={16} />
-                    {longDate(state.today)}
+                    {new Date(state.today + 'T00:00:00').toLocaleDateString('vi-VN', {
+                      weekday: 'long',
+                      day: 'numeric',
+                      month: 'short',
+                    })}
                     <ChevronDown size={14} />
                   </button>
-                  <button className="primary-button" onClick={() => setEditor({ scope: 'daily' })}>
+                  <button
+                    className="primary-button header-add"
+                    aria-label="Thêm công việc"
+                    title="Thêm công việc"
+                    onClick={() => setEditor({ scope: 'daily' })}
+                  >
                     <Plus size={18} />
-                    Thêm công việc
                   </button>
                 </>
               ) : page === 'library' ? (
-                <button className="primary-button" onClick={() => setEditor({ scope: 'library' })}>
+                <button
+                  className="primary-button header-add"
+                  aria-label="Tạo công việc"
+                  title="Tạo công việc"
+                  onClick={() => setEditor({ scope: 'library' })}
+                >
                   <Plus size={18} />
-                  Tạo công việc
                 </button>
               ) : page === 'history' ? (
                 <button
@@ -245,14 +236,7 @@ export default function App() {
                   <Download size={16} />
                   Xuất lịch sử
                 </button>
-              ) : page === 'settings' ? (
-                <span className="version-pill">Phiên bản 1.0.0</span>
-              ) : (
-                <span className="small-muted">
-                  <ShieldCheck size={15} />
-                  Từ thời gian bạn đã ghi nhận
-                </span>
-              )}
+              ) : null}
             </div>
           </header>
           {page === 'today' && (
@@ -282,7 +266,7 @@ export default function App() {
             <HistoryPage state={state} now={now} selected={historyDay} select={setHistoryDay} />
           )}
           {page === 'stats' && (
-            <Suspense fallback={<div className="small-empty">?ang m? th?ng k??</div>}>
+            <Suspense fallback={<div className="small-empty">Đang mở thống kê…</div>}>
               <StatsPage
                 state={state}
                 now={now}
@@ -294,12 +278,6 @@ export default function App() {
           {page === 'settings' && (
             <SettingsPage state={state} run={run} busy={busy} fileAction={fileAction} />
           )}
-          <footer className="page-footer">
-            <span>
-              <Leaf size={13} /> Theo nhịp của bạn, từng việc một.
-            </span>
-            <span>Hôm nay · {durationText(total)} đã ghi nhận</span>
-          </footer>
         </main>
       </div>
       {editor && (
