@@ -4,7 +4,9 @@
 
 ## Rái cá và biểu tượng công việc
 
-Các ảnh WebP trong `public/art/clay/` được tạo bằng công cụ ImageGen tích hợp. Ảnh được cắt sát theo kênh alpha rồi thu nhỏ trước khi đóng gói. Rái cá có hai tư thế, cùng tai nghe xanh, mõm kem và chất liệu đất sét mờ. `otter.webp` dùng cho Desktop Pet, thanh bên và Cài đặt. `otter-laptop.webp` và `desk-props.webp` dùng trong thẻ hẹn giờ ở Hôm nay. Desktop Pet thở nhẹ khi rảnh, đung đưa khi chạy giờ và nảy lên một lần với `spark.webp` khi vừa hoàn thành việc. Chuyển động tạm dừng khi kéo pet và tuân theo `prefers-reduced-motion`.
+Các ảnh WebP trong `public/art/clay/` được tạo bằng công cụ ImageGen tích hợp. Ảnh được cắt sát theo kênh alpha rồi thu nhỏ trước khi đóng gói. Rái cá có hai tư thế, cùng tai nghe xanh, mõm kem và chất liệu đất sét mờ. `otter.webp` dùng cho Desktop Pet, thanh bên và Cài đặt. `otter-laptop.webp` và `desk-props.webp` dùng trong thẻ hẹn giờ ở Hôm nay. Desktop Pet giữ nét nhắm mắt cười. Tai nghe và đầu nhúc nhích trong khi hai chân tựa trên đế. Khi hoàn thành việc, rái cá nhún một lần cùng `spark.webp`. Chuyển động tạm dừng khi kéo pet và tuân theo `prefers-reduced-motion`.
+
+Âm báo `public/audio/task-chime.wav` gồm ba nốt tổng hợp với âm lượng nhẹ và khoảng nghỉ giữa các lượt phát.
 
 `public/art/clay/icons/` chứa toàn bộ 16 biểu tượng trong trình sửa công việc. Dữ liệu vẫn lưu khóa emoji để các việc cũ tự nhận ảnh mới. Các emoji ngoài bộ này sử dụng phông emoji của hệ điều hành.
 
@@ -37,10 +39,14 @@ Các chương trình `scripts/cut-otter.py` và `scripts/cut-icons.py` tái tạ
 
 > Use case: stylized-concept. Create a compact understated desk-prop cutout for the PADTracker timer card. Provided reference is for matte tactile clay, palette, and soft upper-left light. Draw ONLY a small terracotta pot with three broad muted sage succulent leaves, slightly behind and above a tidy stack of two closed warm clay books with peach and muted honey covers. The objects sit at one coherent base line and form one tight compact cluster. View at the same slight three-quarter front angle as the laptop. The cluster will sit left and slightly behind the otter in the app, displayed around 65 pixels high, so clear proportions, softly rounded sculpted edges, very simple material, retreating muted colors. A truly transparent cutout with clear margins. No desk, horizon, floor, diffuse background shadows, letters, decals, characters, hanging ornaments, extra props, or scenery.
 
+**Chữ P trên thanh bên**
+
+> Use case: logo-brand. Create one small icon asset of a rounded friendly sculpted uppercase letter P for the PADTracker desktop sidebar. Use the little peach emblem at the top left of the cream/teal six-screen reference board as design reference; the cropped app screenshot is only placement context. A simple clean bold rounded P with one clear open transparent counter, a slightly forward lean, toasted peach/coral warm clay, matte tactile 3D volume, soft chamfered edges and subtle upper-left warm highlight. Nearly straight-on so the letter reads at 30 px. No other letters, subtitles, clocks, circles around the letter, character, stars, tags or background. Entire emblem tightly centered with a clear 10% border, truly transparent cutout, no opaque tile or outside shadow.
+
 </details>
 
 ## Logo và phông chữ
 
-Logo lấy từ bảng `docs/brand/logo-sheet.png` qua `scripts/cut-logo.py`. `public/icon.png` và `build/icon.ico` dùng cho cửa sổ, thanh tác vụ và bộ cài. `public/brand/tray.png` dùng trong khay hệ thống. `public/brand/tile.png` và `public/brand/wordmark.png` dùng ở thanh bên.
+Logo hệ thống lấy từ bảng `docs/brand/logo-sheet.png` qua `scripts/cut-logo.py`. `public/icon.png` và `build/icon.ico` dùng cho cửa sổ, thanh tác vụ và bộ cài. `public/brand/tray.png` dùng trong khay hệ thống. Thanh bên dùng chữ PADTracker từ `public/brand/wordmark.png` cạnh chữ P đất sét `public/art/clay/brand-p.webp`.
 
 Be Vietnam Pro (SIL Open Font License, gói `@fontsource/be-vietnam-pro`) được đóng gói với các độ đậm 400–700 và bộ ký tự Latin cùng tiếng Việt.

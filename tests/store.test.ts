@@ -195,18 +195,66 @@ describe('actual-time timer', () => {
     expect(store.snapshot().active).toBeNull();
     expect(store.snapshot().tasks[0].elapsed).toBe(10000);
   });
-  it('splits a live session across local midnight without loss or overlap', () => {
+  it('closes the old session at midnight and leaves the new plan empty', () => {
     time = new Date(2026, 11, 7, 23, 59, 55).getTime();
     store.tick();
     const id = add();
+    const libraryId = store.snapshot().library[0].id;
+    store.execute({ type: 'daily.add', libraryId });
     store.execute({ type: 'timer.start', id });
-    advance(15000);
-    store.pause();
+    time += 8000;
+    store.tick();
     const state = store.snapshot();
     expect(state.tasks).toHaveLength(2);
-    expect(state.tasks.map((t) => t.date)).toEqual(['2026-12-07', '2026-12-08']);
-    expect(state.tasks.map((t) => t.elapsed)).toEqual([5000, 10000]);
-    expect(state.sessions[0].endedAt).toBe(state.sessions[1].startedAt);
+    expect(state.today).toBe('2026-12-08');
+    expect(state.tasks.every((t) => t.date === '2026-12-07')).toBe(true);
+    expect(state.tasks.find((t) => t.id === id)?.elapsed).toBe(5000);
+    expect(state.active).toBeNull();
+    expect(state.currentTaskId).toBeNull();
+    expect(state.sessions[0].endedAt).toBe(new Date(2026, 11, 8).getTime());
+    expect(store.execute({ type: 'daily.add', libraryId }).tasks.at(-1)).toMatchObject({
+      date: state.today,
+      elapsed: 0,
+      completed: false,
+    });
+  });
+  it('alarms once on accumulated planned time and keeps recording until paused', async () => {
+    const id = add();
+    store.execute({ type: 'timer.start', id });
+    advance(30000);
+    store.pause();
+    store.execute({ type: 'timer.start', id });
+    advance(29999);
+    expect(store.snapshot().alarm).toBeNull();
+    advance(1);
+    expect(store.snapshot().alarm).toEqual({ taskId: id, name: task.name, kind: 'target' });
+    expect(store.execute({ type: 'alarm.dismiss', taskId: 'other' }).alarm?.taskId).toBe(id);
+    const dismissed = store.execute({ type: 'alarm.dismiss', taskId: id });
+    expect(dismissed.alarm).toBeNull();
+    expect(dismissed.active?.taskId).toBe(id);
+    advance(5000);
+    expect(store.snapshot().tasks[0].elapsed).toBe(65000);
+    expect(store.snapshot().tasks[0].completed).toBe(false);
+
+    store.close();
+    store = await TrackerStore.open(join(dir, 'test.sqlite'), undefined, () => time);
+    const completed = store.execute({ type: 'daily.complete', id, completed: true });
+    expect(completed.alarm).toBeNull();
+    expect(completed.tasks[0].completed).toBe(true);
+  });
+  it('alarms for manual completion on a flexible task and clears the notice at midnight', () => {
+    time = new Date(2026, 11, 7, 23, 59, 53).getTime();
+    store.tick();
+    const id = store.execute({ type: 'daily.add', task: { ...task, duration: 0 } }).tasks[0].id;
+    store.execute({ type: 'timer.start', id });
+    advance(4000);
+    expect(store.snapshot().alarm).toBeNull();
+    const completed = store.execute({ type: 'daily.complete', id, completed: true });
+    expect(completed.alarm).toMatchObject({ taskId: id, kind: 'completed' });
+    expect(completed.active).toBeNull();
+    advance(3000);
+    expect(store.snapshot().alarm).toBeNull();
+    expect(store.snapshot().tasks[0].completed).toBe(true);
   });
 });
 describe('storage and tasks', () => {
@@ -314,6 +362,7 @@ describe('storage and tasks', () => {
       sessions: [],
       active: null,
       currentTaskId: null,
+      alarm: null,
       settings: defaultSettings,
     };
     expect(store.snapshot()).toMatchObject(empty);

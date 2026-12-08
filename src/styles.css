@@ -18,45 +18,57 @@
   display: flex;
   flex-direction: column;
   background:
-    radial-gradient(ellipse 120% 60% at 0% 0%, #5e8794 0%, transparent 60%),
-    linear-gradient(155deg, #3a626d 0%, #25464b 70%, #1a343a 100%);
+    radial-gradient(ellipse at 6% -5%, #759caa6b, transparent 44%),
+    radial-gradient(ellipse at 36% 105%, #52858070, transparent 46%),
+    linear-gradient(148deg, #415f6c, #234750 61%, #19373e);
   color: #eef5f3;
   box-shadow:
-    inset -1px 0 0 #ffffff29,
-    3px 0 10px #10292b33;
+    inset 1px 1px 0 #d4edf01a,
+    inset -1px 0 0 #c8e4e538,
+    3px 0 12px #162e3538;
   overflow: hidden;
   z-index: 2;
 }
 :root[data-theme='dark'] .sidebar {
   background:
-    radial-gradient(ellipse 120% 60% at 0% 0%, #3f6670 0%, transparent 60%),
-    linear-gradient(170deg, #2a4c53 0%, #17333a 100%);
+    radial-gradient(ellipse at 6% -5%, #5b869861, transparent 44%),
+    radial-gradient(ellipse at 36% 105%, #48777969, transparent 46%),
+    linear-gradient(148deg, #2c4a55, #203f47 61%, #172f37);
 }
-/* The soft hill the otter rests on. */
-.sidebar-bottom:after {
+.sidebar-bottom::before,
+.sidebar-bottom::after {
   content: '';
   position: absolute;
-  left: -20%;
-  right: -20%;
-  bottom: -17px;
-  height: 30px;
-  border-radius: 50% 50% 0 0;
-  background: linear-gradient(180deg, #4c736f, #28464b);
-  box-shadow:
-    inset 0 1px 1px #cfe8d540,
-    0 -1px 5px #172e3a38;
   pointer-events: none;
+  z-index: -1;
+}
+.sidebar-bottom::before {
+  inset: auto -20% -17px -20%;
+  height: 37px;
+  border-radius: 44% 58% 0 0;
+  background: linear-gradient(166deg, #61938d, #416e6e 57%, #2a4b54);
+  box-shadow:
+    inset 0 1px 1px #d5fff04f,
+    0 -3px 10px #142d3466;
+}
+.sidebar-bottom::after {
+  inset: auto 20% 12px;
+  height: 13px;
+  border-radius: 50%;
+  background: #1b383f9c;
+  filter: blur(4px);
 }
 .brand {
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 28px 20px 30px;
+  gap: 10px;
+  padding: 26px 20px 25px;
   -webkit-app-region: drag;
 }
-.brand-tile {
-  width: 40px;
-  height: 40px;
+.brand-mark {
+  width: 35px;
+  height: 35px;
+  object-fit: contain;
   flex-shrink: 0;
   filter: drop-shadow(0 3px 5px #0f2f3366);
 }
@@ -68,7 +80,7 @@
 .sidebar nav {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
   padding: 0 12px;
   position: relative;
   z-index: 2;
@@ -76,9 +88,10 @@
 .nav-item {
   display: flex;
   align-items: center;
-  gap: 12px;
-  height: 42px;
-  padding: 0 14px;
+  gap: 10px;
+  height: 41px;
+  padding: 0 12px;
+  border: 1px solid transparent;
   border-radius: var(--r-md);
   text-align: left;
   font-size: var(--fs-lg);
@@ -86,27 +99,30 @@
   color: #dbe9e6;
 }
 .nav-item svg {
-  opacity: 0.85;
+  opacity: 0.91;
+  filter: drop-shadow(0 1px 1px #122b34a3);
 }
 .nav-item:hover {
-  background: #ffffff12;
+  background: linear-gradient(165deg, #f1fffa1a, #b3ded60a);
+  border-color: #c9ebeb1c;
   color: #fff;
 }
 .nav-item.selected {
-  background: linear-gradient(180deg, #f4f9f6 0%, #cfe2dd 100%);
+  background: linear-gradient(173deg, #f1f8f4 0%, #d6e8e1 57%, #bbd5d1 100%);
   color: #1c3f45;
   font-weight: 600;
+  border-color: #e8f8f0a6;
+  border-bottom-color: #739b98;
   box-shadow:
-    inset 0 1px 0 #fff,
-    inset 0 -1px 0 #2d5a5a26,
-    0 4px 10px -3px #06232b66;
+    inset 0 1px 1px #fff,
+    inset 0 -1px 0 #63908949,
+    0 3px 4px #142e3873,
+    0 8px 14px -6px #0d2a35a6;
 }
 .nav-item.selected svg {
   opacity: 1;
-  color: var(--teal);
-}
-:root[data-theme='dark'] .nav-item.selected svg {
   color: #2e716c;
+  filter: drop-shadow(0 1px 0 #ffffffc9);
 }
 .live-dot {
   width: 7px;
@@ -126,7 +142,7 @@
 }
 .sidebar-bottom .otter-rig {
   width: 130px;
-  margin-bottom: 9px;
+  margin-bottom: 13px;
   filter: drop-shadow(0 4px 5px #0b262b59);
 }
 .main-shell {
@@ -734,6 +750,11 @@ h2 {
   flex-direction: column;
   padding: 0 8px 8px;
   min-width: 0;
+  border-radius: var(--r-lg);
+  border: 1px solid var(--rim);
+  border-bottom-color: var(--edge);
+  background: var(--panel-grad);
+  box-shadow: var(--shadow-panel);
 }
 .section-title {
   display: flex;
@@ -741,8 +762,8 @@ h2 {
   justify-content: space-between;
   gap: 6px;
   padding: 0 4px 0 6px;
-  min-height: 44px;
-  margin-bottom: 16px;
+  min-height: 52px;
+  margin-bottom: 7px;
 }
 .section-title h2 {
   font-size: var(--fs-lg);
@@ -750,10 +771,7 @@ h2 {
 .library-stack {
   display: flex;
   flex-direction: column;
-  padding: 2px 5px;
-  border-radius: 12px;
-  background: var(--panel-grad);
-  box-shadow: var(--shadow-panel);
+  gap: 5px;
 }
 .library-stack:empty {
   display: none;
@@ -762,27 +780,38 @@ h2 {
   display: flex;
   align-items: center;
   gap: 2px;
-  min-height: 42px;
-  padding: 0 4px;
+  min-height: 40px;
+  padding: 0 5px;
+  border: 1px solid var(--rim);
+  border-bottom-color: var(--edge);
+  border-radius: var(--r-md);
+  background: var(--raised-grad);
+  box-shadow: var(--shadow-raised);
+  transition:
+    background 0.15s,
+    box-shadow 0.15s;
 }
-.library-mini + .library-mini {
-  border-top: 1px solid var(--line);
-}
-.library-mini:hover {
-  background: var(--line);
+.library-mini:hover,
+.library-mini:focus-within {
+  background: var(--raised-hover);
+  box-shadow: var(--shadow-hover);
 }
 .library-drag-handle {
   flex: 1;
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   align-self: stretch;
   cursor: grab;
   touch-action: none;
 }
 .library-mini .task-icon.small {
-  width: 28px;
+  width: 30px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: var(--shadow-sunken);
 }
 .library-name {
   font-size: var(--fs-md);
@@ -799,11 +828,12 @@ h2 {
   width: 26px;
   height: 26px;
   border-radius: 8px;
-  color: var(--teal);
+  color: var(--teal-strong);
   margin-left: 2px;
   flex-shrink: 0;
 }
-.library-add:hover {
+.library-add:hover,
+.library-add:focus-visible {
   background: var(--teal-soft);
 }
 .dragging {
@@ -2275,6 +2305,44 @@ button.task-name-button:hover {
   color: var(--danger);
   overflow-wrap: anywhere;
 }
+.task-alarm {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.task-alarm-bell {
+  margin-left: 2px;
+  color: var(--teal-strong);
+}
+.task-alarm-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.task-alarm-text span {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.task-alarm-text strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.task-alarm .soft-button {
+  flex-shrink: 0;
+  height: 32px;
+  padding: 0 10px;
+  color: var(--teal-ink);
+}
+.alarm-toast {
+  pointer-events: auto;
+  width: min(410px, calc(100% - 32px));
+  padding: 9px 12px;
+  border: 1px solid var(--rim);
+  border-radius: var(--r-md);
+  background: var(--panel-grad);
+  box-shadow: var(--shadow-pop);
+}
 .loading-screen {
   height: 100vh;
   display: flex;
@@ -2308,51 +2376,123 @@ button.task-name-button:hover {
   user-select: none;
 }
 .otter-sprite {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.otter-sprite img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: contain;
-  pointer-events: none;
-  transform-origin: 50% 98%;
-  animation: otter-breathe 4.6s ease-in-out infinite;
 }
-.otter-rig.working .otter-sprite {
-  animation: otter-groove 2.8s ease-in-out infinite;
+/* Overlap the two masks at the shoulders so the paws stay planted while the head moves. */
+.otter-body {
+  mask-image: linear-gradient(transparent 55%, #000 70%);
+}
+.otter-head {
+  position: absolute;
+  inset: 0;
+  mask-image: linear-gradient(#000 73%, transparent 90%);
+  transform-origin: 48% 76%;
+  animation: otter-breathe 12.4s ease-in-out infinite;
+  transition:
+    translate 0.27s cubic-bezier(0.22, 0.72, 0.32, 1),
+    rotate 0.33s ease-out;
+}
+.otter-rig.working .otter-head {
+  animation: otter-listen 11.8s ease-in-out infinite;
 }
 .otter-rig.happy .otter-sprite {
-  animation: otter-hop 0.9s ease-in-out;
+  transform-origin: 49% 98%;
+  animation: otter-cheer 0.96s ease-in-out;
 }
 @keyframes otter-breathe {
   0%,
+  43%,
   100% {
-    transform: rotate(-0.5deg);
+    transform: none;
   }
-  50% {
-    transform: translateY(-1.5%) rotate(0.8deg) scale(1.009, 1.028);
+  21% {
+    transform: translateY(-1.1%) scaleY(1.012);
+  }
+  66% {
+    transform: translate(-0.35%, -0.8%) rotate(-0.5deg) scaleY(1.008);
   }
 }
-@keyframes otter-groove {
+@keyframes otter-listen {
   0%,
+  56%,
   100% {
-    transform: rotate(-1.7deg);
+    transform: none;
   }
-  50% {
-    transform: translateY(-2%) rotate(1.7deg) scaleY(1.021);
+  19% {
+    transform: translate(-0.25%, -1%) rotate(-0.8deg);
+  }
+  28% {
+    transform: translate(-0.45%, 1.25%) rotate(-1.1deg) scaleY(0.984);
+  }
+  38% {
+    transform: translateY(-0.7%) rotate(-0.25deg) scaleY(1.008);
+  }
+  73% {
+    transform: translate(0.35%, -0.5%) rotate(0.7deg) scaleY(1.008);
+  }
+  85% {
+    transform: translateY(0.85%) rotate(0.52deg) scaleY(0.987);
   }
 }
-@keyframes otter-hop {
+.otter-notes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.otter-notes img {
+  position: absolute;
+  width: 12%;
+  top: 32%;
+  left: -6%;
+  opacity: 0;
+  animation: otter-note-float 11.8s ease-out infinite;
+}
+.otter-notes img + img {
+  width: 9%;
+  top: 26%;
+  left: 91%;
+  animation-delay: 5.2s;
+}
+@keyframes otter-note-float {
+  0%,
+  22% {
+    opacity: 0;
+    transform: translateY(8%) rotate(-10deg) scale(0.78);
+  }
+  29% {
+    opacity: 0.8;
+  }
+  49%,
+  100% {
+    opacity: 0;
+    transform: translate(15%, -92%) rotate(12deg) scale(1.06);
+  }
+}
+@keyframes otter-cheer {
   0%,
   100% {
-    transform: translateY(0) scale(1, 1);
+    transform: none;
   }
-  18% {
-    transform: translateY(0) scale(1.04, 0.95);
+  17% {
+    transform: scale(1.012, 0.971);
   }
-  45% {
-    transform: translateY(-6%) rotate(-1.3deg) scale(0.99, 1.04);
+  42% {
+    transform: translateY(-3.6%) rotate(-0.45deg) scaleY(1.016);
   }
-  75% {
-    transform: translateY(0) scale(1.03, 0.97);
+  68% {
+    transform: scaleY(0.984);
+  }
+  83% {
+    transform: translateY(-0.6%);
   }
 }
 .otter-celebration {
@@ -2479,8 +2619,20 @@ html.pet-mode,
 .pet-otter:hover .otter-rig {
   filter: drop-shadow(0 4px 5px #142d2b74);
 }
+@media (prefers-reduced-motion: no-preference) {
+  .desktop-pet:not(.is-dragging) .pet-otter:hover .otter-head {
+    translate: 0 -1.6%;
+    rotate: -1.35deg;
+  }
+  .desktop-pet:not(.is-dragging) .pet-otter:active .otter-head {
+    translate: 0 1.8%;
+    rotate: 0.35deg;
+  }
+}
 .desktop-pet.is-dragging .otter-sprite,
-.desktop-pet.is-dragging .otter-celebration img {
+.desktop-pet.is-dragging .otter-head,
+.desktop-pet.is-dragging .otter-celebration img,
+.desktop-pet.is-dragging .otter-notes img {
   animation-play-state: paused;
 }
 .pet-dock {
@@ -2782,9 +2934,9 @@ html.pet-mode,
   .brand-word {
     width: 104px;
   }
-  .brand-tile {
-    width: 36px;
-    height: 36px;
+  .brand-mark {
+    width: 32px;
+    height: 32px;
   }
   .sidebar nav {
     padding: 0 10px;

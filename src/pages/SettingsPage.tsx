@@ -24,7 +24,7 @@ export default function SettingsPage({
     <div className="settings-layout">
       <div className="settings-left">
         <section className="panel settings-panel startup-panel">
-          <h2>Khởi động</h2>
+          <h2>Ứng dụng</h2>
           <SettingRow title="Tự khởi động cùng Windows">
             <Toggle
               label="Khởi động cùng Windows"
@@ -32,12 +32,19 @@ export default function SettingsPage({
               onChange={(autoStart) => run({ type: 'settings', settings: { autoStart } })}
             />
           </SettingRow>
+          <SettingRow title="Âm báo công việc">
+            <Toggle
+              label="Âm báo công việc"
+              checked={s.alarmSound}
+              onChange={(alarmSound) => run({ type: 'settings', settings: { alarmSound } })}
+            />
+          </SettingRow>
         </section>
         <section className="panel settings-panel">
           <h2>Desktop Pet</h2>
           <div className="pet-settings">
             <div className="pet-preview">
-              <Otter />
+              <Otter playful />
               <span className="pet-preview-cushion" />
             </div>
             <div>

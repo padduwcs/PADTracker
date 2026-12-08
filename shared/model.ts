@@ -31,6 +31,7 @@ export interface Settings {
   autoStart: boolean;
   petVisible: boolean;
   alwaysOnTop: boolean;
+  alarmSound: boolean;
   theme: 'light' | 'dark';
   language: 'vi';
   /** Pet size as a zoom factor, PET_SCALE_MIN … PET_SCALE_MAX. */
@@ -45,6 +46,7 @@ export interface Snapshot {
   settings: Settings;
   active: { taskId: string; sessionId: string; since: number } | null;
   currentTaskId: string | null;
+  alarm: { taskId: string; name: string; kind: 'target' | 'completed' } | null;
   today: string;
   dataPath: string;
 }
@@ -61,6 +63,7 @@ export type Command =
   | { type: 'daily.reorder'; ids: string[] }
   | { type: 'timer.start'; id: string }
   | { type: 'timer.pause' }
+  | { type: 'alarm.dismiss'; taskId: string }
   | { type: 'settings'; settings: Partial<Settings> };
 export interface Bridge {
   getState(): Promise<Snapshot>;
@@ -83,6 +86,7 @@ export const defaultSettings: Settings = {
   autoStart: false,
   petVisible: true,
   alwaysOnTop: true,
+  alarmSound: true,
   theme: 'light',
   language: 'vi',
   petScale: 1,
