@@ -147,18 +147,35 @@ try {
         .find((w) => w.webContents.getURL().includes('pet=1'))
         .getBounds(),
     );
-  const before130 = await petBounds();
+  await app.evaluate(({ BrowserWindow, screen }) => {
+    const petWindow = BrowserWindow.getAllWindows().find((w) =>
+      w.webContents.getURL().includes('pet=1'),
+    );
+    const bounds = petWindow.getBounds();
+    const area = screen.getDisplayMatching(bounds).workArea;
+    petWindow.setPosition(area.x + area.width - bounds.width - 40, area.y + 20);
+  });
+  const beforeZoom = await petBounds();
+  const sameTopRight = async (reference) => {
+    const bounds = await petBounds();
+    return (
+      Math.abs(bounds.x + bounds.width - reference.x - reference.width) <= 2 &&
+      Math.abs(bounds.y - reference.y) <= 2
+    );
+  };
   await pet.getByRole('button', { name: 'Phóng to pet', exact: true }).click();
   // 330 px × 1.1; Windows may round by a pixel at fractional display scaling.
   await expect.poll(async () => Math.abs((await petBounds()).width - 363) <= 2).toBe(true);
+  await expect.poll(() => sameTopRight(beforeZoom)).toBe(true);
   await expect
     .poll(() => page.evaluate(async () => (await window.pad.getState()).settings.petScale))
     .toBe(1.1);
   await pet.getByRole('button', { name: 'Thu nhỏ pet', exact: true }).click();
   await expect
-    .poll(async () => Math.abs((await petBounds()).width - before130.width) <= 2)
+    .poll(async () => Math.abs((await petBounds()).width - beforeZoom.width) <= 2)
     .toBe(true);
-  check(true, 'Pet can be made larger and smaller from its hover toolbar');
+  await expect.poll(() => sameTopRight(beforeZoom)).toBe(true);
+  check(true, 'Pet zooms in and out around its top-right corner');
   await pet.evaluate(async () => {
     await window.pad.petDrag('start');
     await window.pad.petDrag('end');
@@ -280,7 +297,7 @@ try {
   await page.getByRole('menuitem', { name: 'Thêm vào hôm nay' }).click();
   await expect.poll(todayCount).toBe(countBefore + 1);
   await page.getByRole('button', { name: 'Thêm Thiền vào hôm nay' }).click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'Bỏ một lần khỏi hôm nay' }).click();
+  await page.getByRole('menuitem', { name: 'Bỏ khỏi hôm nay' }).click();
   await expect.poll(todayCount).toBe(countBefore);
   check(true, 'Right-click on a library card adds or removes one part');
   if (await page.locator('.toast .icon-button').count())
@@ -313,32 +330,62 @@ try {
   await page.getByRole('navigation').getByRole('button', { name: 'Cài đặt', exact: true }).click();
   await page.getByRole('button', { name: 'Tối', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await page.waitForTimeout(400); // let the 0.2 s colour transitions finish
   await page.screenshot({ path: join(output, '07-settings-dark.png') });
+  const nav = page.getByRole('navigation');
+  for (const [name, file] of [
+    ['Hôm nay', 'today'],
+    ['Kho công việc', 'library'],
+    ['Lịch sử', 'history'],
+    ['Thống kê', 'statistics'],
+  ]) {
+    await nav.getByRole('button', { name, exact: true }).click();
+    await page.screenshot({ path: join(output, `${file}-dark.png`) });
+  }
+  await nav.getByRole('button', { name: 'Kho công việc', exact: true }).click();
+  await page.getByRole('button', { name: 'Tạo công việc', exact: true }).click();
+  await expect(page.locator('.emoji-picker .task-glyph')).toHaveCount(8);
+  await page.screenshot({ path: join(output, 'task-editor-dark.png'), animations: 'disabled' });
+  await page.keyboard.press('Escape');
+  await pet.getByRole('button', { name: 'Thu gọn bảng điều khiển', exact: true }).click();
+  await expect(pet.locator('.pet-popup')).toHaveCount(0);
+  await expect(pet.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await pet.mouse.move(1, 1);
+  await pet.screenshot({ path: join(output, 'pet-dark.png'), omitBackground: true });
+  await nav.getByRole('button', { name: 'Cài đặt', exact: true }).click();
   await page.getByRole('button', { name: 'Sáng', exact: true }).click();
-  await page.waitForTimeout(400);
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await page.screenshot({ path: join(output, '08-settings-light.png') });
-  await expect(page.getByRole('button', { name: 'Sao lưu…' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Khôi phục…' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sao lưu', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Khôi phục', exact: true })).toBeVisible();
   check(true, 'Settings shows backup and restore');
-  const corner = page.getByRole('button', { name: 'Góc màn hình của pet' });
-  await corner.click();
-  await page.getByRole('option', { name: 'Góc trái dưới' }).click();
-  await expect(corner).toHaveText(/Góc trái dưới/);
+  await expect(page.getByText('Vị trí', { exact: true })).toHaveCount(0);
+  const petSlider = page.getByRole('slider', { name: 'Kích thước pet' });
+  await expect(petSlider).toBeVisible();
+  check(true, 'Pet settings expose size without a position control');
+  const collapsedBeforeZoom = await petBounds();
+  await petSlider.press('ArrowRight');
+  await expect.poll(async () => Math.abs((await petBounds()).width - 363) <= 2).toBe(true);
+  await expect.poll(() => sameTopRight(collapsedBeforeZoom)).toBe(true);
+  check(true, 'The size slider keeps the top-right corner of the collapsed pet fixed');
+  await pet.evaluate(() => window.pad.command({ type: 'settings', settings: { petScale: 1.5 } }));
+  await pet.getByRole('button', { name: 'Mở bảng điều khiển pet', exact: true }).click();
   await expect
-    .poll(() => page.evaluate(async () => (await window.pad.getState()).settings.petCorner))
-    .toBe('bottom-left');
-  await expect
-    .poll(() =>
-      app.evaluate(({ BrowserWindow, screen }) => {
-        const pet = BrowserWindow.getAllWindows().find((w) =>
-          w.webContents.getURL().includes('pet=1'),
-        );
-        return pet.getBounds().x - screen.getDisplayMatching(pet.getBounds()).workArea.x;
-      }),
-    )
-    .toBe(20);
-  check(true, 'Choosing a pet corner moves the pet there');
+    .poll(async () => {
+      const viewport = await pet.evaluate(() => ({ width: innerWidth, height: innerHeight }));
+      const dock = await pet.locator('.pet-dock').boundingBox();
+      const open = await pet.getByRole('button', { name: 'Mở PADTracker' }).boundingBox();
+      return (
+        dock &&
+        open &&
+        dock.x >= 0 &&
+        dock.x + dock.width <= viewport.width &&
+        open.y + open.height <= viewport.height
+      );
+    })
+    .toBe(true);
+  await pet.getByRole('button', { name: 'Thu gọn bảng điều khiển', exact: true }).click();
+  await pet.evaluate(() => window.pad.command({ type: 'settings', settings: { petScale: 1 } }));
+  check(true, 'The pet controls and expanded panel fit at 150%');
   check(
     /Tiếng Việt/.test(await page.getByRole('button', { name: 'Ngôn ngữ' }).innerText()),
     'Language setting shows Vietnamese',
@@ -346,18 +393,35 @@ try {
   await app.evaluate(({ BrowserWindow }) =>
     BrowserWindow.getAllWindows()
       .find((w) => !/[?&](pet|flyout)=1/.test(w.webContents.getURL()))
-      .setSize(1000, 700),
+      .setSize(1000, 620),
   );
-  await expect
-    .poll(() =>
-      page.evaluate(
-        () =>
-          document.querySelector('main').scrollWidth <=
-          document.querySelector('main').clientWidth + 1,
-      ),
-    )
-    .toBe(true);
-  check(true, 'Settings fits the minimum supported desktop window');
+  for (const name of ['Hôm nay', 'Kho công việc', 'Lịch sử', 'Thống kê', 'Cài đặt']) {
+    await nav.getByRole('button', { name, exact: true }).click();
+    await expect
+      .poll(() => page.locator('main').evaluate((main) => main.scrollWidth <= main.clientWidth + 1))
+      .toBe(true);
+    if (name === 'Lịch sử') {
+      const aligned = await page.locator('.history-task-list').evaluate((list) => {
+        const edges = (selector) =>
+          [...list.querySelectorAll(selector)].map((cell) => cell.getBoundingClientRect().right);
+        return [
+          edges('.history-column-headings > :nth-child(2), .history-time.actual'),
+          edges('.history-column-headings > :nth-child(3), .history-time.planned'),
+        ].every(([first, ...rest]) => rest.length >= 2 && rest.every((edge) => edge === first));
+      });
+      check(aligned, 'Recorded and planned durations align under their headers at minimum width');
+      await page.screenshot({ path: join(output, 'history-minimum-window.png') });
+    }
+  }
+  check(true, 'All five pages fit the minimum supported desktop window');
+  check(
+    await page.locator('.data-actions').evaluate((group) => {
+      const buttons = [...group.querySelectorAll('button')];
+      const tops = buttons.map((button) => button.getBoundingClientRect().top);
+      return tops.length === 3 && tops.every((top) => top === tops[0]);
+    }),
+    'Backup, restore and clear data share one row at minimum width',
+  );
   await page.screenshot({ path: join(output, '09-minimum-window.png') });
   await pet.getByRole('button', { name: 'Ẩn pet', exact: true }).click();
   await expect(page.getByRole('switch', { name: 'Hiện pet trên màn hình' })).toHaveAttribute(
@@ -395,8 +459,9 @@ try {
   await page.getByRole('navigation').getByRole('button', { name: 'Hôm nay', exact: true }).click();
   await page.getByRole('button', { name: 'Thêm Đọc sách vào hôm nay', exact: true }).click();
   await page.getByRole('button', { name: 'Thêm Đọc sách vào hôm nay', exact: true }).click();
-  await expect(page.locator('.daily-row .part-tag')).toHaveCount(2);
-  await expect(page.locator('.library-count')).toContainText(['×2']);
+  await expect(
+    page.locator('.daily-list').getByRole('button', { name: 'Đọc sách', exact: true }),
+  ).toHaveCount(2);
   state = await page.evaluate(() => window.pad.getState());
   check(
     state.tasks.filter((t) => t.name === 'Đọc sách' && !t.removed).length === 2,
@@ -416,6 +481,37 @@ try {
       !state.settings.petVisible &&
       state.library.length === 9,
     'Restart retains tasks, sessions, settings and excludes offline time',
+  );
+  const activeId = state.tasks.find((t) => !t.removed && !t.completed).id;
+  await page.evaluate((id) => window.pad.command({ type: 'timer.start', id }), activeId);
+  await page.getByRole('navigation').getByRole('button', { name: 'Cài đặt', exact: true }).click();
+  const clear = page.getByRole('button', { name: 'Xóa dữ liệu', exact: true });
+  await clear.click();
+  const resetDialog = page.getByRole('dialog', { name: 'Xóa toàn bộ dữ liệu?' });
+  await resetDialog.getByRole('button', { name: 'Hủy', exact: true }).click();
+  await expect(resetDialog).toHaveCount(0);
+  state = await page.evaluate(() => window.pad.getState());
+  check(
+    state.library.length === 9 && state.active?.taskId === activeId,
+    'Cancel leaves all data intact',
+  );
+  await clear.click();
+  await page.screenshot({
+    path: join(output, 'clear-data-confirmation.png'),
+    animations: 'disabled',
+  });
+  await resetDialog.getByRole('button', { name: 'Xóa toàn bộ', exact: true }).click();
+  await expect(page.getByRole('status')).toHaveText(/Đã xóa toàn bộ dữ liệu/);
+  state = await page.evaluate(() => window.pad.getState());
+  check(
+    !state.library.length &&
+      !state.tasks.length &&
+      !state.sessions.length &&
+      !state.active &&
+      !state.currentTaskId &&
+      state.settings.petVisible &&
+      state.settings.petX === null,
+    'Confirmed reset clears the library, history and running timer and restores settings',
   );
   check(errors.length === 0, `No renderer exceptions (${errors.join('; ')})`);
   console.log(`\n${assertions} end-to-end checks passed. Screenshots: ${output}`);

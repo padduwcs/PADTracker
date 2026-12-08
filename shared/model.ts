@@ -33,7 +33,6 @@ export interface Settings {
   alwaysOnTop: boolean;
   theme: 'light' | 'dark';
   language: 'vi';
-  petCorner: PetCorner;
   /** Pet size as a zoom factor, PET_SCALE_MIN … PET_SCALE_MAX. */
   petScale: number;
   petX: number | null;
@@ -49,8 +48,6 @@ export interface Snapshot {
   today: string;
   dataPath: string;
 }
-export type PetCorner = 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left';
-export const petCorners: PetCorner[] = ['bottom-right', 'bottom-left', 'top-right', 'top-left'];
 export type TaskInput = { name: string; icon: string; color: string; duration: number };
 export type Command =
   | { type: 'library.save'; id?: string; task: TaskInput }
@@ -64,8 +61,7 @@ export type Command =
   | { type: 'daily.reorder'; ids: string[] }
   | { type: 'timer.start'; id: string }
   | { type: 'timer.pause' }
-  | { type: 'settings'; settings: Partial<Settings> }
-  | { type: 'pet.reset' };
+  | { type: 'settings'; settings: Partial<Settings> };
 export interface Bridge {
   getState(): Promise<Snapshot>;
   command(command: Command): Promise<Snapshot>;
@@ -73,6 +69,8 @@ export interface Bridge {
   window(action: 'minimize' | 'maximize' | 'close' | 'open' | 'quit'): Promise<void>;
   backup(): Promise<string | null>;
   restore(): Promise<boolean>;
+  /** Erase the local database and return whether every app-managed backup was removed. */
+  clearData(): Promise<boolean>;
   exportCsv(): Promise<string | null>;
   petResize(expanded: boolean): Promise<void>;
   /** The pet window follows the mouse between 'start' and 'end'; 'end' saves the position. */
@@ -87,7 +85,6 @@ export const defaultSettings: Settings = {
   alwaysOnTop: true,
   theme: 'light',
   language: 'vi',
-  petCorner: 'bottom-right',
   petScale: 1,
   petX: null,
   petY: null,
@@ -124,17 +121,6 @@ export function durationText(ms: number): string {
       : ms > 0
         ? `${ms / 1000} giây`
         : '0 phút';
-}
-/**
- * When the same library task was added to one day several times, its 1-based part number
- * (in list order); 0 when it appears only once.
- */
-export function partNumber(task: DailyTask, tasks: DailyTask[]): number {
-  if (!task.libraryId) return 0;
-  const parts = tasks
-    .filter((t) => t.date === task.date && !t.removed && t.libraryId === task.libraryId)
-    .sort((a, b) => a.position - b.position);
-  return parts.length > 1 ? parts.findIndex((t) => t.id === task.id) + 1 : 0;
 }
 export function elapsed(task: DailyTask, state: Snapshot, now: number): number {
   return (

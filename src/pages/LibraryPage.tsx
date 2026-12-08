@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import {
-  Check,
   MoreHorizontal,
   Pencil,
   ChartNoAxesColumnIncreasing,
   Archive,
+  ArchiveRestore,
   Trash2,
-  Clock3,
   Plus,
   Minus,
 } from 'lucide-react';
@@ -48,13 +47,13 @@ export default function LibraryPage({
       t.archived === archived &&
       t.name.toLocaleLowerCase('vi').includes(search.toLocaleLowerCase('vi')),
   );
+  const addedToday = new Set(
+    state.tasks.filter((t) => t.date === state.today && !t.removed).map((t) => t.libraryId),
+  );
   return (
     <div className="library-page">
       <div className="library-grid">
         {items.map((t) => {
-          const count = state.tasks.filter(
-            (d) => d.date === state.today && !d.removed && d.libraryId === t.id,
-          ).length;
           return (
             <article
               className="library-card panel"
@@ -64,10 +63,30 @@ export default function LibraryPage({
                 setMenu(t.id);
               }}
             >
+              <div className="card-details">
+                <TaskIcon task={t} />
+                <div>
+                  <h3 title={t.name}>{t.name}</h3>
+                  <p>{t.duration ? durationText(t.duration * 60000) : 'Linh hoạt'}</p>
+                </div>
+              </div>
+              <button
+                className="icon-button card-action"
+                aria-label={archived ? `Khôi phục ${t.name}` : `Thêm ${t.name} vào hôm nay`}
+                title={archived ? 'Khôi phục' : 'Thêm vào hôm nay'}
+                onClick={() =>
+                  archived
+                    ? run({ type: 'library.archive', id: t.id, archived: false })
+                    : add(t.id, t.name)
+                }
+              >
+                {archived ? <ArchiveRestore size={16} /> : <Plus size={17} />}
+              </button>
               <div className="menu-holder card-menu">
                 <button
                   className="icon-button"
                   aria-label={`Tùy chọn ${t.name}`}
+                  aria-expanded={menu === t.id}
                   onClick={() => setMenu(menu === t.id ? '' : t.id)}
                 >
                   <MoreHorizontal size={19} />
@@ -80,14 +99,14 @@ export default function LibraryPage({
                         ? []
                         : [
                             {
-                              label: count ? 'Thêm một lần nữa' : 'Thêm vào hôm nay',
+                              label: 'Thêm vào hôm nay',
                               icon: <Plus size={14} />,
                               action: () => void add(t.id, t.name),
                             },
-                            ...(count
+                            ...(addedToday.has(t.id)
                               ? [
                                   {
-                                    label: 'Bỏ một lần khỏi hôm nay',
+                                    label: 'Bỏ khỏi hôm nay',
                                     icon: <Minus size={14} />,
                                     action: () => removeOnePart(state, run, confirm, t.id, t.name),
                                   },
@@ -126,30 +145,6 @@ export default function LibraryPage({
                   />
                 )}
               </div>
-              <button
-                className="card-content"
-                aria-label={archived ? `Khôi phục ${t.name}` : `Thêm ${t.name} vào hôm nay`}
-                title={
-                  archived ? 'Khôi phục vào kho' : count ? 'Thêm một lần nữa' : 'Thêm vào hôm nay'
-                }
-                onClick={async () => {
-                  if (archived) await run({ type: 'library.archive', id: t.id, archived: false });
-                  else await add(t.id, t.name);
-                }}
-              >
-                <TaskIcon task={t} />
-                <h3>{t.name}</h3>
-                <p>
-                  <Clock3 size={12} />
-                  {t.duration ? `Mặc định ${durationText(t.duration * 60000)}` : 'Linh hoạt'}
-                </p>
-                {count > 0 && !archived && (
-                  <i className="card-added" title={`Đã thêm ${count} lần vào hôm nay`}>
-                    <Check size={11} strokeWidth={3} />
-                    {count > 1 ? `Hôm nay ×${count}` : 'Đã thêm'}
-                  </i>
-                )}
-              </button>
             </article>
           );
         })}
@@ -166,7 +161,7 @@ export default function LibraryPage({
           ) : archived ? (
             'Chưa có công việc lưu trữ.'
           ) : (
-            'Nhấn + để tạo công việc đầu tiên.'
+            'Chưa có công việc trong kho.'
           )}
         </div>
       )}

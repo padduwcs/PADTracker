@@ -1,12 +1,5 @@
 import { Play, Pause, ExternalLink } from 'lucide-react';
-import {
-  clock,
-  elapsed,
-  hoursMinutes,
-  partNumber,
-  type DailyTask,
-  type Snapshot,
-} from '../../shared/model';
+import { clock, elapsed, hoursMinutes, type DailyTask, type Snapshot } from '../../shared/model';
 import type { Run } from '../types';
 import { TaskIcon } from './ui';
 
@@ -20,17 +13,6 @@ export function quickTasks(state: Snapshot) {
     tasks.find((t) => t.id === state.currentTaskId) ||
     tasks[0];
   return { tasks, current };
-}
-
-/** "Học tiếng Anh" or, when it was added several times today, "Học tiếng Anh · lần 2". */
-export function TaskName({ task, state }: { task: DailyTask; state: Snapshot }) {
-  const part = partNumber(task, state.tasks);
-  return (
-    <>
-      {task.name}
-      {part > 0 && <em className="part-tag">lần {part}</em>}
-    </>
-  );
 }
 
 /** Time spent against the plan, as text and as a bar in the task's colour. */
@@ -79,20 +61,27 @@ export function CurrentTask({
   onName?: () => void;
 }) {
   const running = !!current && state.active?.taskId === current.id;
+  const Details = onName ? 'button' : 'div';
+  if (!current)
+    return (
+      <div className={`current-task ${className}`}>
+        <Details className="current-task-empty" onClick={onName}>
+          Hôm nay đã hết việc
+        </Details>
+      </div>
+    );
   return (
     <div className={`current-task ${className}`}>
-      {current ? <TaskIcon task={current} small /> : <span className="current-empty-icon" />}
-      <button className="current-task-text" onClick={onName} tabIndex={onName ? 0 : -1}>
-        <span>{current ? <TaskName task={current} state={state} /> : 'Chưa có việc nào'}</span>
-        <strong>{current ? clock(elapsed(current, state, now)) : '00:00:00'}</strong>
-        {current && <TaskProgress task={current} state={state} now={now} showTime={false} />}
-      </button>
+      <TaskIcon task={current} small />
+      <Details className="current-task-text" onClick={onName}>
+        <span>{current.name}</span>
+        <strong>{clock(elapsed(current, state, now))}</strong>
+        <TaskProgress task={current} state={state} now={now} showTime={false} />
+      </Details>
       <button
         className="timer-button orange"
-        disabled={!current}
         aria-label={running ? 'Tạm dừng' : 'Bắt đầu'}
         onClick={() =>
-          current &&
           run(running ? { type: 'timer.pause' } : { type: 'timer.start', id: current.id })
         }
       >
@@ -119,6 +108,7 @@ export function QuickList({
   current: DailyTask | undefined;
   run: Run;
 }) {
+  if (!tasks.length) return null;
   return (
     <div className="pet-quick-list">
       {tasks.map((t) => {
@@ -127,9 +117,7 @@ export function QuickList({
           <div key={t.id} className={t.id === current?.id ? 'current' : ''}>
             <TaskIcon task={t} small />
             <div className="quick-row-body">
-              <strong>
-                <TaskName task={t} state={state} />
-              </strong>
+              <strong>{t.name}</strong>
               <TaskProgress task={t} state={state} now={now} />
             </div>
             <button
@@ -148,7 +136,6 @@ export function QuickList({
           </div>
         );
       })}
-      {!tasks.length && <p className="pet-empty">Hôm nay không còn việc nào chưa xong.</p>}
     </div>
   );
 }

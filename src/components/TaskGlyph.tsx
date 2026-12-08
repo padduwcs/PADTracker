@@ -13,6 +13,11 @@ const icons: Record<string, string> = {
 export default function TaskGlyph({ icon }: { icon: string }) {
   const file = icons[icon];
   // Other emoji are drawn by the system emoji font.
-  if (!file) return <span className="task-emoji">{icon}</span>;
+  if (!file)
+    return (
+      <span className="task-emoji" aria-hidden="true">
+        {icon}
+      </span>
+    );
   return <img className="task-glyph" src={`./art/icons/${file}.png`} alt="" draggable={false} />;
 }

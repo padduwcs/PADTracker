@@ -1,9 +1,8 @@
 /**
- * The otter mascot, cut from the design art into two layers (scripts/cut-otter.py) so it can
- * move: the head (with headphones) sits behind the body and paws and tilts around the neck.
+ * The otter moves as one sprite, keeping its headphones, head and paws aligned.
  *
  *   idle     breathes slowly and dozes, with a drifting "z"
- *   working  bobs its head to the music; notes rise from the headphones
+ *   working  moves to the music; notes rise from the headphones
  *   happy    a little hop with sparkles (a task was just finished)
  *
  * Motion is CSS only (transforms), and stops under prefers-reduced-motion.
@@ -68,10 +67,7 @@ export default function Otter({
       role="img"
       aria-label={m === 'working' ? 'Rái cá đang nghe nhạc' : 'Rái cá đeo tai nghe'}
     >
-      <div className="otter-breath">
-        <img className="otter-head" src="./art/otter/pet-head.png" alt="" draggable={false} />
-        <img className="otter-body" src="./art/otter/pet-body.png" alt="" draggable={false} />
-      </div>
+      <img className="otter-sprite" src="./art/otter/pet.png" alt="" draggable={false} />
       {effects && (
         <div className="otter-fx" aria-hidden="true">
           {m === 'working' && (

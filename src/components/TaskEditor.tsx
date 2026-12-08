@@ -70,7 +70,7 @@ export default function TaskEditor({
         }}
       >
         <div className="editor-name">
-          <TaskIcon task={{ icon, color }} />
+          <TaskIcon task={{ icon }} />
           <label>
             Tên công việc
             <input

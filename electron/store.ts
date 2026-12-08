@@ -9,11 +9,10 @@ import {
   readdirSync,
   unlinkSync,
 } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import {
   defaultSettings,
-  petCorners,
   PET_SCALE_MIN,
   PET_SCALE_MAX,
   dateKey,
@@ -56,6 +55,23 @@ function schemaOf(db: Database): number | null {
 const TICK_SAVE_INTERVAL = 30000;
 /** Daily copies of the data file kept in the `backups` folder next to it. */
 const DAILY_BACKUPS = 7;
+const DAILY_COPY = /^padtracker-\d{4}-\d{2}-\d{2}\.sqlite$/;
+
+function ensureTables(db: Database) {
+  db.run(`PRAGMA foreign_keys = ON;
+    CREATE TABLE IF NOT EXISTS library (id TEXT PRIMARY KEY, name TEXT NOT NULL, icon TEXT NOT NULL, color TEXT NOT NULL, duration INTEGER NOT NULL, archived INTEGER NOT NULL DEFAULT 0, createdAt INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS daily (id TEXT PRIMARY KEY, libraryId TEXT, date TEXT NOT NULL, name TEXT NOT NULL, icon TEXT NOT NULL, color TEXT NOT NULL, duration INTEGER NOT NULL, position INTEGER NOT NULL, completed INTEGER NOT NULL DEFAULT 0, removed INTEGER NOT NULL DEFAULT 0);
+    CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY, taskId TEXT NOT NULL REFERENCES daily(id), startedAt INTEGER NOT NULL, endedAt INTEGER NOT NULL CHECK(endedAt >= startedAt));
+    CREATE TABLE IF NOT EXISTS settings (id INTEGER PRIMARY KEY CHECK(id=1), json TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+    CREATE INDEX IF NOT EXISTS idx_daily_date ON daily(date);
+    CREATE INDEX IF NOT EXISTS idx_sessions_task ON sessions(taskId);`);
+}
+
+function initializeSettings(db: Database) {
+  db.run("INSERT INTO metadata VALUES ('schema',?)", [String(SCHEMA)]);
+  db.run('INSERT INTO settings VALUES (1,?)', [JSON.stringify(defaultSettings)]);
+}
 
 const examples: TaskInput[] = [
   { name: 'Lập trình', icon: '💻', color: '#4d9993', duration: 120 },
@@ -95,15 +111,7 @@ export class TrackerStore {
     this.db = existsSync(path) ? new sql.Database(readFileSync(path)) : new sql.Database();
     this.lastTick = now();
     this.lastDay = dateKey(now());
-    this.db.run('PRAGMA foreign_keys = ON');
-    this.db
-      .run(`CREATE TABLE IF NOT EXISTS library (id TEXT PRIMARY KEY, name TEXT NOT NULL, icon TEXT NOT NULL, color TEXT NOT NULL, duration INTEGER NOT NULL, archived INTEGER NOT NULL DEFAULT 0, createdAt INTEGER NOT NULL);
-      CREATE TABLE IF NOT EXISTS daily (id TEXT PRIMARY KEY, libraryId TEXT, date TEXT NOT NULL, name TEXT NOT NULL, icon TEXT NOT NULL, color TEXT NOT NULL, duration INTEGER NOT NULL, position INTEGER NOT NULL, completed INTEGER NOT NULL DEFAULT 0, removed INTEGER NOT NULL DEFAULT 0);
-      CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY, taskId TEXT NOT NULL REFERENCES daily(id), startedAt INTEGER NOT NULL, endedAt INTEGER NOT NULL CHECK(endedAt >= startedAt));
-      CREATE TABLE IF NOT EXISTS settings (id INTEGER PRIMARY KEY CHECK(id=1), json TEXT NOT NULL);
-      CREATE TABLE IF NOT EXISTS metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-      CREATE INDEX IF NOT EXISTS idx_daily_date ON daily(date);
-      CREATE INDEX IF NOT EXISTS idx_sessions_task ON sessions(taskId);`);
+    ensureTables(this.db);
     const version = schemaOf(this.db);
     if (version !== null && !(version >= 1 && version <= SCHEMA))
       throw new Error(
@@ -111,8 +119,7 @@ export class TrackerStore {
       );
     if (version !== null) migrate(this.db, version);
     else {
-      this.db.run("INSERT INTO metadata VALUES ('schema',?)", [String(SCHEMA)]);
-      this.db.run('INSERT INTO settings VALUES (1,?)', [JSON.stringify(defaultSettings)]);
+      initializeSettings(this.db);
       for (const task of examples) this.saveLibrary(task);
     }
     this.persist();
@@ -141,12 +148,12 @@ export class TrackerStore {
    * file, so a crash never leaves a half-written file. Before the first write of a day the
    * previous file is copied to backups/padtracker-YYYY-MM-DD.sqlite.
    */
-  private persist() {
+  private persist(keepDailyBackup = true) {
     mkdirSync(dirname(this.path), { recursive: true });
     const bytes = this.db.export();
     const temp = this.path + '.tmp';
     writeFileSync(temp, bytes, { flush: true });
-    if (existsSync(this.path)) this.dailyBackup();
+    if (keepDailyBackup && existsSync(this.path)) this.dailyBackup();
     renameSync(temp, this.path);
     this.lastSaved = this.now();
     this.dirty = false;
@@ -158,7 +165,7 @@ export class TrackerStore {
       mkdirSync(this.backupDir, { recursive: true });
       copyFileSync(this.path, target);
       const old = readdirSync(this.backupDir)
-        .filter((f) => /^padtracker-\d{4}-\d{2}-\d{2}\.sqlite$/.test(f))
+        .filter((f) => DAILY_COPY.test(f))
         .sort()
         .slice(0, -DAILY_BACKUPS);
       for (const f of old) unlinkSync(join(this.backupDir, f));
@@ -376,8 +383,6 @@ export class TrackerStore {
             throw new Error('Giao diện không hợp lệ.');
           if (s.language !== undefined && s.language !== 'vi')
             throw new Error('Ngôn ngữ không hợp lệ.');
-          if (s.petCorner !== undefined && !petCorners.includes(s.petCorner))
-            throw new Error('Vị trí không hợp lệ.');
           if (
             s.petScale !== undefined &&
             (typeof s.petScale !== 'number' ||
@@ -394,19 +399,7 @@ export class TrackerStore {
           const next: Settings = { ...current };
           for (const key of Object.keys(current) as (keyof Settings)[])
             if (s[key] !== undefined) (next as any)[key] = s[key];
-          // Choosing a corner moves the pet there, replacing a position dragged by hand.
-          if (s.petCorner !== undefined) {
-            next.petX = null;
-            next.petY = null;
-          }
           this.db.run('UPDATE settings SET json=? WHERE id=1', [JSON.stringify(next)]);
-          break;
-        }
-        case 'pet.reset': {
-          const s = this.settings();
-          s.petX = null;
-          s.petY = null;
-          this.db.run('UPDATE settings SET json=? WHERE id=1', [JSON.stringify(s)]);
           break;
         }
         default:
@@ -416,9 +409,12 @@ export class TrackerStore {
     return this.snapshot();
   }
   settings(): Settings {
+    const { petCorner: _oldCorner, ...saved } = JSON.parse(
+      this.rows('SELECT json FROM settings WHERE id=1')[0].json,
+    );
     return {
       ...defaultSettings,
-      ...JSON.parse(this.rows('SELECT json FROM settings WHERE id=1')[0].json),
+      ...saved,
     };
   }
   snapshot(): Snapshot {
@@ -441,6 +437,49 @@ export class TrackerStore {
   backup(): Uint8Array {
     this.pause();
     return this.db.export();
+  }
+  /** Replaces the live database without writing a recovery copy of the deleted data. */
+  clearData(): boolean {
+    const blank = new this.sql.Database();
+    const previous = this.db;
+    try {
+      ensureTables(blank);
+      initializeSettings(blank);
+      this.db = blank;
+      this.persist(false);
+    } catch (e) {
+      this.db = previous;
+      blank.close();
+      throw e;
+    }
+    this.active = null;
+    this.lastTick = this.now();
+    this.lastDay = dateKey(this.lastTick);
+    previous.close();
+
+    const prefix = `${basename(this.path)}.before-restore-`;
+    const dailyDeleted = this.deleteCopies(this.backupDir, (name) => DAILY_COPY.test(name));
+    const restoreDeleted = this.deleteCopies(
+      dirname(this.path),
+      (name) => name.startsWith(prefix) && /^\d+\.sqlite$/.test(name.slice(prefix.length)),
+    );
+    return dailyDeleted && restoreDeleted;
+  }
+  private deleteCopies(directory: string, matches: (name: string) => boolean): boolean {
+    try {
+      let allDeleted = true;
+      for (const entry of readdirSync(directory, { withFileTypes: true })) {
+        if (!entry.isFile() || !matches(entry.name)) continue;
+        try {
+          unlinkSync(join(directory, entry.name));
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code !== 'ENOENT') allDeleted = false;
+        }
+      }
+      return allDeleted;
+    } catch (error) {
+      return (error as NodeJS.ErrnoException).code === 'ENOENT';
+    }
   }
   restore(bytes: Uint8Array) {
     const candidate = new this.sql.Database(bytes);

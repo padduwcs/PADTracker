@@ -26,7 +26,6 @@ else {
   let store: TrackerStore;
   let quitting = false;
   let timer: ReturnType<typeof setInterval> | undefined;
-  let moving: ReturnType<typeof setTimeout> | undefined;
   let ready = false;
   const root = join(__dirname, '../..');
   const dev = !app.isPackaged && !!process.env.PAD_DEV_SERVER_URL;
@@ -93,8 +92,8 @@ else {
   }
   // Pet window size at 100 %; the renderer zooms its content by settings.petScale.
   const PET_WIDTH = 330;
-  const PET_HEIGHT = 300;
-  const PET_EXPANDED_HEIGHT = 580;
+  const PET_HEIGHT = 232;
+  const PET_EXPANDED_HEIGHT = 500;
   let petExpanded = false;
   /** Where the collapsed pet was before its panel pushed it up, to return there on collapse. */
   let petRestY: number | null = null;
@@ -107,8 +106,10 @@ else {
     };
   }
   /** Keeps the whole window on the display it is mostly on. */
-  function clampToDisplay(bounds: Electron.Rectangle): Electron.Rectangle {
-    const area = screen.getDisplayMatching(bounds).workArea;
+  function clampToDisplay(
+    bounds: Electron.Rectangle,
+    area = screen.getDisplayMatching(bounds).workArea,
+  ): Electron.Rectangle {
     return {
       ...bounds,
       x: Math.round(Math.max(area.x, Math.min(bounds.x, area.x + area.width - bounds.width))),
@@ -118,39 +119,35 @@ else {
   function savePetPosition() {
     if (!pet || pet.isDestroyed() || quitting) return;
     const [petX, y] = pet.getPosition();
-    store.execute({ type: 'settings', settings: { petX, petY: petRestY ?? y } });
-    broadcast();
+    return store.execute({ type: 'settings', settings: { petX, petY: petRestY ?? y } });
   }
-  function petPosition(reset = false) {
+  function petPosition() {
     if (!pet) return;
     const s = store.settings();
     const area = screen.getPrimaryDisplay().workArea;
     const size = petSize(false);
-    const left = s.petCorner.endsWith('left');
-    const top = s.petCorner.startsWith('top');
-    const cornerX = left ? area.x + 20 : area.x + area.width - size.width - 20;
-    const cornerY = top ? area.y + 20 : area.y + area.height - size.height - 20;
-    const x = !reset && s.petX !== null ? s.petX : cornerX;
-    const y = !reset && s.petY !== null ? s.petY : cornerY;
+    const x = s.petX ?? area.x + area.width - size.width - 20;
+    const y = s.petY ?? area.y + area.height - size.height - 20;
     petRestY = null;
     const rest = clampToDisplay({ x, y, ...size });
     if (petExpanded) layoutPet(rest);
     else pet.setBounds(rest);
   }
-  /** Sizes the pet for its state and scale; an open panel never runs off the bottom of the screen. */
-  function layoutPet(from = pet?.getBounds()) {
+  /** The list can scroll when the display cannot fit the expanded pet at its chosen scale. */
+  function layoutPet(from = pet?.getBounds(), anchorTopRight = false) {
     if (!pet || !from) return;
     const size = petSize();
+    const area = screen.getDisplayMatching(from).workArea;
+    const x = anchorTopRight ? from.x + from.width - size.width : from.x;
     const rest = petRestY ?? from.y;
+    let y = rest;
     if (petExpanded) {
-      const area = screen.getDisplayMatching(from).workArea;
-      const y = Math.min(rest, area.y + area.height - size.height);
-      petRestY = y !== rest ? rest : null;
-      pet.setBounds(clampToDisplay({ x: from.x, y, ...size }));
-    } else {
-      petRestY = null;
-      pet.setBounds(clampToDisplay({ x: from.x, y: rest, ...size }));
+      size.height = Math.min(size.height, area.height);
+      if (anchorTopRight) y = from.y;
     }
+    const bounds = clampToDisplay({ x, y, ...size }, area);
+    petRestY = petExpanded && bounds.y !== rest ? rest : null;
+    pet.setBounds(bounds);
   }
   function createPet() {
     petExpanded = false;
@@ -168,11 +165,6 @@ else {
     petPosition();
     pet.once('ready-to-show', () => {
       if (store.settings().petVisible) pet?.showInactive();
-    });
-    pet.on('moved', () => {
-      if (petDrag) return;
-      clearTimeout(moving);
-      moving = setTimeout(savePetPosition, 350);
     });
     pet.on('close', (e) => {
       if (!quitting) {
@@ -305,20 +297,17 @@ else {
       ipcMain.handle('state:get', () => store.snapshot());
       ipcMain.handle('command', (_event, command: Command) => {
         if (!command || typeof command.type !== 'string') throw new Error('Thao tác không hợp lệ.');
-        const state = store.execute(command);
+        let state = store.execute(command);
         if (
           command.type === 'settings' ||
           command.type === 'timer.start' ||
           command.type === 'timer.pause'
         )
           applySettings();
-        if (
-          command.type === 'pet.reset' ||
-          (command.type === 'settings' && command.settings.petCorner !== undefined)
-        )
-          petPosition(true);
-        else if (command.type === 'settings' && command.settings.petScale !== undefined)
-          layoutPet();
+        if (command.type === 'settings' && command.settings.petScale !== undefined) {
+          layoutPet(undefined, true);
+          state = savePetPosition() ?? state;
+        }
         broadcast();
         return state;
       });
@@ -370,12 +359,17 @@ else {
             const at = screen.getCursorScreenPoint();
             // Always the canonical size: at fractional display scaling Windows rounds each
             // setBounds, and reusing the current size would let the window creep wider.
-            pet.setBounds({ x: start.x + at.x - grab.x, y: start.y + at.y - grab.y, ...petSize() });
+            const bounds = { x: start.x + at.x - grab.x, y: start.y + at.y - grab.y, ...petSize() };
+            bounds.height = Math.min(
+              bounds.height,
+              screen.getDisplayMatching(bounds).workArea.height,
+            );
+            pet.setBounds(bounds);
           }, 16);
         } else if (phase === 'end') {
-          const [x, y] = pet.getPosition();
-          pet.setBounds(clampToDisplay({ x, y, ...petSize() }));
+          layoutPet();
           savePetPosition();
+          broadcast();
         }
       });
       ipcMain.handle('backup', async () => {
@@ -414,6 +408,16 @@ else {
         petPosition();
         broadcast();
         return true;
+      });
+      ipcMain.handle('clear-data', (event) => {
+        if (event.sender !== main?.webContents) throw new Error('Thao tác không hợp lệ.');
+        const copiesDeleted = store.clearData();
+        clearInterval(petDrag);
+        petDrag = undefined;
+        applySettings();
+        petPosition();
+        broadcast();
+        return copiesDeleted;
       });
       ipcMain.handle('export:csv', async () => {
         const result = await dialog.showSaveDialog({
@@ -501,7 +505,6 @@ else {
   app.on('before-quit', () => {
     quitting = true;
     clearInterval(timer);
-    clearTimeout(moving);
     clearInterval(petDrag);
     if (store) store.close();
     tray?.destroy();

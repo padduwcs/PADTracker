@@ -9,10 +9,10 @@ Nguồn: ảnh thiết kế **Bộ giao diện PADTracker cùng thú cưng rái 
 `python scripts/cut-otter.py docs/art/padtracker-reference.png public/art/otter [ảnh-xem-trước.png]` tạo trong `public/art/otter/`:
 
 - `pet-head.png`, `pet-body.png`: rái cá ở giữa đáy ảnh, tách nền trong suốt và chia hai lớp. Đường viền được dò tay trên ảnh phóng 9 lần (`OUTLINE`), rồi tinh chỉnh mép bằng màu: nền và nhân vật được ước lượng ở hai phía đường viền, độ trong suốt tính theo vị trí màu điểm ảnh giữa hai màu đó. Riêng viền tai nghe gần trùng màu nền nên dùng đường dò tay. Lớp đầu (đầu + tai nghe) nằm _sau_ lớp thân (vai, chân, đuôi) và kéo dài xuống dưới đường chia, nên khi đầu nghiêng không hở khe. Hai lớp cùng kích thước khung, chồng lên nhau bằng vị trí.
-- `pet.png`: rái cá nguyên khối (xem trước).
+- `pet.png`: rái cá nguyên khối dùng cho pet, thanh bên và ảnh xem trước trong Cài đặt.
 - `hero.png`: cảnh rái cá bên laptop của thẻ tập trung, cắt bên trong thẻ để không dính chữ, đồng hồ và nút vẽ sẵn của ảnh mẫu.
 
-`src/Otter.tsx` ghép hai lớp và điều khiển bằng CSS (`transform`): thở chậm và gật gù khi rảnh (có chữ “z”), lắc đầu theo nhịp và nốt nhạc bay lên khi đồng hồ chạy, nhảy lên kèm lấp lánh khi vừa hoàn thành một việc. Tất cả dừng khi Windows bật giảm chuyển động (`prefers-reduced-motion`). Ảnh lưu ở 3 lần kích thước gốc và làm nét nhẹ; nguồn vẫn là vùng ~210 × 120 px của ảnh mẫu nên chi tiết có giới hạn.
+`src/Otter.tsx` chuyển động toàn bộ ảnh bằng CSS (`transform`). Tai nghe và chân luôn đi cùng thân. Đế điều khiển đè lên mép cắt của ảnh. Chuyển động dừng khi Windows bật giảm chuyển động (`prefers-reduced-motion`). Ảnh lưu ở 3 lần kích thước gốc với nguồn khoảng 210 × 120 px từ ảnh mẫu.
 
 ## Biểu tượng
 

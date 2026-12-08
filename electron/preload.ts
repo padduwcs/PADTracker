@@ -11,6 +11,7 @@ const bridge: Bridge = {
   window: (action) => ipcRenderer.invoke('window', action),
   backup: () => ipcRenderer.invoke('backup'),
   restore: () => ipcRenderer.invoke('restore'),
+  clearData: () => ipcRenderer.invoke('clear-data'),
   exportCsv: () => ipcRenderer.invoke('export:csv'),
   petResize: (expanded) => ipcRenderer.invoke('pet:resize', expanded),
   petDrag: (phase) => ipcRenderer.invoke('pet:drag', phase),
