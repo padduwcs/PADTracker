@@ -1,5 +1,5 @@
 import { _electron as electron, expect } from '@playwright/test';
-import { mkdtempSync, mkdirSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve, join } from 'node:path';
 
@@ -62,6 +62,34 @@ try {
     await page.getByRole('heading', { name: 'Hôm nay', exact: true }).isVisible(),
     'Today renders in a sandboxed Electron window',
   );
+  const mainWindowState = () =>
+    app.evaluate(({ BrowserWindow }) => {
+      const window = BrowserWindow.getAllWindows().find(
+        (w) => !/[?&](pet|flyout)=1/.test(w.webContents.getURL()),
+      );
+      return { maximized: window.isMaximized(), minimized: window.isMinimized() };
+    });
+  const maximize = page.getByRole('button', { name: 'Phóng to', exact: true });
+  await maximize.click();
+  await expect.poll(async () => (await mainWindowState()).maximized).toBe(true);
+  await maximize.click();
+  await expect.poll(async () => (await mainWindowState()).maximized).toBe(false);
+  await page.getByRole('button', { name: 'Thu nhỏ', exact: true }).click();
+  await expect.poll(async () => (await mainWindowState()).minimized).toBe(true);
+  await app.evaluate(({ BrowserWindow }) => {
+    BrowserWindow.getAllWindows()
+      .find((w) => !/[?&](pet|flyout)=1/.test(w.webContents.getURL()))
+      .restore();
+  });
+  check(true, 'Main window controls minimize, maximize and restore');
+  await page.getByRole('button', { name: 'Xem ngày hôm qua' }).click();
+  await expect(page.getByRole('heading', { name: 'Lịch sử', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Ngày sau', exact: true })).toBeEnabled();
+  await page.getByRole('navigation').getByRole('button', { name: 'Hôm nay', exact: true }).click();
+  await page.locator('.date-pill').click();
+  await expect(page.getByRole('button', { name: 'Ngày sau', exact: true })).toBeDisabled();
+  await page.getByRole('navigation').getByRole('button', { name: 'Hôm nay', exact: true }).click();
+  check(true, 'Today date controls open history on the intended day');
   const libName = await page.locator('.library-drag-handle').first().innerText();
   const source = await page.locator('.library-drag-handle').first().boundingBox();
   const target = await page.locator('.today-drop').boundingBox();
@@ -83,8 +111,30 @@ try {
   await page.locator('.focus-menu > .icon-button').hover();
   await page.locator('.focus-menu > .icon-button').click();
   await page.getByRole('menuitem', { name: 'Chỉnh sửa', exact: true }).click();
-  await page.getByRole('dialog').locator('#duration-input').fill('90');
-  await page.getByRole('dialog').getByRole('button', { name: 'Lưu thay đổi', exact: true }).click();
+  const editDialog = page.getByRole('dialog');
+  await expect(editDialog.getByLabel('Tên công việc')).toBeFocused();
+  const duration = editDialog.getByLabel('Thời lượng dự kiến');
+  const saveChanges = editDialog.getByRole('button', { name: 'Lưu thay đổi', exact: true });
+  await duration.fill('10081');
+  await saveChanges.click();
+  await expect(editDialog.getByRole('alert')).toHaveText(/Nhập số phút nguyên/);
+  await expect(duration).toBeFocused();
+  await duration.fill('89');
+  await duration.press('ArrowUp');
+  await expect(duration).toHaveValue('90');
+  await expect(editDialog.getByRole('alert')).toHaveCount(0);
+  check(
+    await duration.evaluate((input) => {
+      const style = getComputedStyle(input);
+      return style.outlineStyle === 'none' && style.appearance === 'textfield';
+    }),
+    'Duration uses one focus border, retains arrow-key editing and validates in Vietnamese',
+  );
+  await page.screenshot({
+    path: join(output, 'task-editor-duration-light.png'),
+    animations: 'disabled',
+  });
+  await saveChanges.click();
   await expect
     .poll(() =>
       page.evaluate(
@@ -103,6 +153,29 @@ try {
     .poll(() => page.evaluate(async () => (await window.pad.getState()).tasks.length))
     .toBe(3);
   check(true, 'Create a standalone daily task with a custom duration');
+  const oneOffHandle = page.getByRole('button', { name: 'Sắp xếp Việc phát sinh' });
+  const dailyNames = page.locator('.daily-list .task-name-button');
+  async function moveWithKeyboard(key) {
+    await oneOffHandle.press('Space');
+    const preview = page.locator('.drag-preview-row');
+    await expect(preview).toBeVisible();
+    // dnd-kit measures the drop targets on the frame after the drag starts.
+    await page.evaluate(
+      () => new Promise((ready) => requestAnimationFrame(() => requestAnimationFrame(ready))),
+    );
+    const start = (await preview.boundingBox()).y;
+    await page.keyboard.press(key);
+    await expect
+      .poll(async () => Math.abs((await preview.boundingBox()).y - start))
+      .toBeGreaterThan(15);
+    await page.keyboard.press('Space');
+    await expect(preview).toHaveCount(0);
+  }
+  await moveWithKeyboard('ArrowUp');
+  await expect(dailyNames).toHaveText(['Lập trình', 'Việc phát sinh', 'Học tiếng Anh']);
+  await moveWithKeyboard('ArrowDown');
+  await expect(dailyNames).toHaveText(['Lập trình', 'Học tiếng Anh', 'Việc phát sinh']);
+  check(true, 'Daily tasks can be reordered from their keyboard handles');
   await page.getByRole('button', { name: 'Bắt đầu', exact: true }).click();
   await expect
     .poll(() => page.evaluate(async () => (await window.pad.getState()).active?.taskId))
@@ -120,6 +193,16 @@ try {
   const pet = app.windows().find((w) => w.url().includes('pet=1'));
   if (!pet) throw new Error('Pet did not open');
   await pet.waitForSelector('.desktop-pet');
+  const sprite = pet.locator('.otter-sprite');
+  await expect(sprite).toHaveCSS('animation-name', 'otter-groove');
+  const pose = await sprite.evaluate((node) => getComputedStyle(node).transform);
+  await expect
+    .poll(() => sprite.evaluate((node) => getComputedStyle(node).transform))
+    .not.toBe(pose);
+  await pet.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(sprite).toHaveCSS('animation-name', 'none');
+  await pet.emulateMedia({ reducedMotion: 'no-preference' });
+  check(true, 'Pet motion changes pose and respects the reduced-motion preference');
   check(
     await pet.evaluate(
       () => getComputedStyle(document.documentElement).backgroundColor === 'rgba(0, 0, 0, 0)',
@@ -134,6 +217,7 @@ try {
   await expect
     .poll(() => page.evaluate(async () => (await window.pad.getState()).active))
     .toBeNull();
+  await expect(sprite).toHaveCSS('animation-name', 'otter-breathe');
   check(true, 'Pet and main window share one timer in real time');
   await pet.getByRole('button', { name: 'Mở bảng điều khiển pet', exact: true }).click();
   await pet.getByRole('button', { name: 'Bắt đầu Lập trình', exact: true }).click();
@@ -262,6 +346,9 @@ try {
     )
     .toBe(true);
   check(true, 'Complete the focused task from the focus card');
+  await expect(pet.locator('.otter-celebration img')).toHaveCount(2);
+  await expect(pet.locator('.otter-celebration')).toHaveCount(0);
+  check(true, 'Completing a task plays a brief pet celebration');
   await page
     .getByRole('navigation')
     .getByRole('button', { name: 'Kho công việc', exact: true })
@@ -279,6 +366,9 @@ try {
   check(true, 'Create a reusable library task');
   await page.getByPlaceholder('Tìm công việc…').fill('Dự án');
   await expect(page.locator('.library-card')).toHaveCount(1);
+  await page.getByPlaceholder('Tìm công việc…').fill('Không trùng kết quả');
+  await expect(page.locator('.library-card')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Xóa tìm kiếm' })).toHaveCount(1);
   await page.getByRole('button', { name: 'Xóa tìm kiếm' }).click();
   check(true, 'Library search filters real tasks');
   await page.locator('.toast .icon-button').click();
@@ -288,18 +378,47 @@ try {
       return s.tasks.filter((t) => t.date === s.today && !t.removed).length;
     });
   const countBefore = await todayCount();
-  await page.getByRole('button', { name: 'Thêm Thiền vào hôm nay' }).click();
+  const meditation = page.locator('.library-card').filter({
+    has: page.getByRole('heading', { name: 'Thiền', exact: true }),
+  });
+  await meditation.getByRole('button', { name: 'Tùy chọn Thiền' }).click();
+  await page.getByRole('menuitem', { name: 'Thêm vào hôm nay' }).click();
   await expect.poll(todayCount).toBe(countBefore + 1);
   await page.locator('.toast').getByRole('button', { name: 'Hoàn tác' }).click();
   await expect.poll(todayCount).toBe(countBefore);
   check(true, 'Adding from a library card can be undone from the notice');
-  await page.getByRole('button', { name: 'Thêm Thiền vào hôm nay' }).click({ button: 'right' });
+  await meditation.getByRole('heading').click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'Thêm vào hôm nay' }).click();
   await expect.poll(todayCount).toBe(countBefore + 1);
-  await page.getByRole('button', { name: 'Thêm Thiền vào hôm nay' }).click({ button: 'right' });
+  await meditation.getByRole('heading').click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'Bỏ khỏi hôm nay' }).click();
   await expect.poll(todayCount).toBe(countBefore);
   check(true, 'Right-click on a library card adds or removes one part');
+  const project = page.locator('.library-card').filter({
+    has: page.getByRole('heading', { name: 'Dự án cá nhân', exact: true }),
+  });
+  const projectMenu = project.getByRole('button', { name: 'Tùy chọn Dự án cá nhân' });
+  await projectMenu.press('Enter');
+  await expect(page.getByRole('menuitem', { name: 'Thêm vào hôm nay' })).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('menuitem', { name: 'Chỉnh sửa' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(projectMenu).toBeFocused();
+  await projectMenu.click();
+  await page.getByRole('menuitem', { name: 'Lưu trữ', exact: true }).click();
+  await expect(project).toHaveCount(0);
+  await page.getByRole('button', { name: 'Đã lưu trữ (1)' }).click();
+  await projectMenu.click();
+  await page.getByRole('menuitem', { name: 'Khôi phục vào kho' }).click();
+  await expect(project).toHaveCount(0);
+  await page.getByRole('button', { name: 'Quay lại kho công việc' }).click();
+  await expect(project).toBeVisible();
+  check(true, 'Library menus support keyboard focus and archive/restore');
+  await projectMenu.click();
+  await page.getByRole('menuitem', { name: 'Xem thống kê' }).click();
+  await expect(page.getByRole('button', { name: 'Lọc thống kê theo công việc' })).toHaveText(
+    'Dự án cá nhân',
+  );
   if (await page.locator('.toast .icon-button').count())
     await page.locator('.toast .icon-button').click();
   await page.getByRole('navigation').getByRole('button', { name: 'Lịch sử', exact: true }).click();
@@ -307,14 +426,26 @@ try {
   await page.locator('.history-task-summary').first().click();
   await expect(page.locator('.session-list')).toBeVisible();
   await page.locator('.history-task-summary').first().click();
+  await page.getByRole('button', { name: 'Tháng trước' }).click();
+  await page.getByRole('button', { name: 'Về hôm nay' }).click();
+  await page.getByRole('button', { name: 'Tháng trước' }).click();
+  await page.locator('.calendar-grid button').last().click();
+  await expect(page.getByRole('heading', { name: 'Ngày này chưa có dữ liệu' })).toBeVisible();
+  await page.getByRole('button', { name: 'Tháng sau' }).click();
+  await page.getByRole('button', { name: 'Về hôm nay' }).click();
+  await page.getByRole('button', { name: 'Ngày trước', exact: true }).click();
+  await page.getByRole('button', { name: 'Ngày sau', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Ngày sau', exact: true })).toBeDisabled();
   await page.mouse.move(450, 30);
   await page.screenshot({ path: join(output, '05-history.png') });
   check(true, 'History displays recorded sessions and completion');
   await page.getByRole('navigation').getByRole('button', { name: 'Thống kê', exact: true }).click();
+  const statsFilter = page.getByRole('button', { name: 'Lọc thống kê theo công việc' });
+  await statsFilter.click();
+  await page.getByRole('option', { name: 'Tất cả công việc' }).click();
   await expect(page.locator('.stats-table tbody tr')).toHaveCount(2);
   await page.screenshot({ path: join(output, '06-statistics.png') });
   check(true, 'Statistics uses actual recorded sessions');
-  const statsFilter = page.getByRole('button', { name: 'Lọc thống kê theo công việc' });
   await statsFilter.click();
   await page.getByRole('option', { name: 'Lập trình', exact: true }).click();
   await expect(statsFilter).toHaveText(/Lập trình/);
@@ -326,6 +457,8 @@ try {
     await page.getByRole('button', { name: period, exact: true }).click();
     await expect(page.getByRole('button', { name: period, exact: true })).toHaveClass(/active/);
   }
+  await page.getByRole('button', { name: 'Khoảng trước' }).click();
+  await page.getByRole('button', { name: 'Khoảng sau' }).click();
   check(true, 'Statistics filters by task and switches period');
   await page.getByRole('navigation').getByRole('button', { name: 'Cài đặt', exact: true }).click();
   await page.getByRole('button', { name: 'Tối', exact: true }).click();
@@ -343,11 +476,28 @@ try {
   }
   await nav.getByRole('button', { name: 'Kho công việc', exact: true }).click();
   await page.getByRole('button', { name: 'Tạo công việc', exact: true }).click();
-  await expect(page.locator('.emoji-picker .task-glyph')).toHaveCount(8);
+  const clayIcons = page.locator('.emoji-picker .task-glyph');
+  await expect(clayIcons).toHaveCount(16);
+  await expect
+    .poll(() => clayIcons.evaluateAll((icons) => icons.every((img) => img.naturalWidth > 0)))
+    .toBe(true);
+  const sticker = page.getByRole('button', { name: 'Chọn biểu tượng 🎸', exact: true });
+  await sticker.click();
+  await expect(sticker).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.editor-name .task-glyph')).toHaveAttribute('src', /guitar\.webp$/);
+  await page.getByRole('button', { name: 'Chọn màu #9297c9' }).click();
+  await expect(page.getByRole('button', { name: 'Chọn màu #9297c9' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await page.getByRole('button', { name: 'Linh hoạt', exact: true }).click();
+  await expect(page.getByLabel('Thời lượng dự kiến')).toHaveValue('0');
+  check(true, 'All 16 stickers load and the editor supports sticker, color and duration selection');
   await page.screenshot({ path: join(output, 'task-editor-dark.png'), animations: 'disabled' });
   await page.keyboard.press('Escape');
-  await pet.getByRole('button', { name: 'Thu gọn bảng điều khiển', exact: true }).click();
+  await pet.getByRole('button', { name: 'Thu gọn', exact: true }).press('Escape');
   await expect(pet.locator('.pet-popup')).toHaveCount(0);
+  await expect(pet.getByRole('button', { name: 'Mở bảng điều khiển pet' })).toBeFocused();
   await expect(pet.locator('html')).toHaveAttribute('data-theme', 'dark');
   await pet.mouse.move(1, 1);
   await pet.screenshot({ path: join(output, 'pet-dark.png'), omitBackground: true });
@@ -390,6 +540,29 @@ try {
     /Tiếng Việt/.test(await page.getByRole('button', { name: 'Ngôn ngữ' }).innerText()),
     'Language setting shows Vietnamese',
   );
+  const language = page.getByRole('button', { name: 'Ngôn ngữ' });
+  await language.press('ArrowDown');
+  await expect(page.getByRole('listbox', { name: 'Ngôn ngữ' })).toBeVisible();
+  await language.press('Tab');
+  await expect(page.getByRole('listbox', { name: 'Ngôn ngữ' })).toHaveCount(0);
+  const autoStart = page.getByRole('switch', { name: 'Khởi động cùng Windows' });
+  await autoStart.click();
+  await expect(autoStart).toHaveAttribute('aria-checked', 'true');
+  await autoStart.click();
+  const alwaysOnTop = page.getByRole('switch', { name: 'Luôn nổi lên trên' });
+  await alwaysOnTop.click();
+  await expect
+    .poll(() =>
+      app.evaluate(({ BrowserWindow }) =>
+        BrowserWindow.getAllWindows()
+          .find((w) => w.webContents.getURL().includes('pet=1'))
+          .isAlwaysOnTop(),
+      ),
+    )
+    .toBe(false);
+  await alwaysOnTop.click();
+  await expect(alwaysOnTop).toHaveAttribute('aria-checked', 'true');
+  check(true, 'Settings controls handle keyboard focus and persist startup and pet pinning');
   await app.evaluate(({ BrowserWindow }) =>
     BrowserWindow.getAllWindows()
       .find((w) => !/[?&](pet|flyout)=1/.test(w.webContents.getURL()))
@@ -411,6 +584,28 @@ try {
       });
       check(aligned, 'Recorded and planned durations align under their headers at minimum width');
       await page.screenshot({ path: join(output, 'history-minimum-window.png') });
+    }
+    if (name === 'Kho công việc') {
+      await projectMenu.click();
+      const menu = page.getByRole('menu');
+      await expect(menu).toBeVisible();
+      check(
+        await menu.evaluate((node) => {
+          const bounds = node.getBoundingClientRect();
+          return (
+            bounds.left >= 0 &&
+            bounds.right <= innerWidth &&
+            bounds.top >= 0 &&
+            bounds.bottom <= innerHeight
+          );
+        }),
+        'A menu on the last row stays inside the minimum window',
+      );
+      await page.screenshot({
+        path: join(output, 'library-menu-minimum-window.png'),
+        animations: 'disabled',
+      });
+      await page.keyboard.press('Escape');
     }
   }
   check(true, 'All five pages fit the minimum supported desktop window');
@@ -482,6 +677,55 @@ try {
       state.library.length === 9,
     'Restart retains tasks, sessions, settings and excludes offline time',
   );
+  // Exercise the actual IPC and files using deterministic destinations in place of OS pickers.
+  const backup = join(dataDir, 'smoke-backup.sqlite');
+  const csv = join(dataDir, 'smoke-history.csv');
+  await app.evaluate(
+    ({ dialog }, paths) => {
+      dialog.showSaveDialog = async (parent, options) => {
+        if (!parent) throw new Error('File dialog has no parent window');
+        return {
+          canceled: false,
+          filePath: options.title === 'Xuất lịch sử' ? paths.csv : paths.backup,
+        };
+      };
+      dialog.showOpenDialog = async (parent) => {
+        if (!parent) throw new Error('Restore dialog has no parent window');
+        return { canceled: false, filePaths: [paths.backup] };
+      };
+      dialog.showMessageBox = async () => ({ response: 1, checkboxChecked: false });
+    },
+    { backup, csv },
+  );
+  const reopenedNav = page.getByRole('navigation');
+  await reopenedNav.getByRole('button', { name: 'Lịch sử', exact: true }).click();
+  await page.getByRole('button', { name: 'Xuất CSV' }).click();
+  await expect(page.getByRole('status')).toHaveText(/Đã xuất lịch sử CSV/);
+  check(
+    readFileSync(csv, 'utf8').includes('Lập trình'),
+    'Export writes the recorded history as CSV',
+  );
+  await reopenedNav.getByRole('button', { name: 'Cài đặt', exact: true }).click();
+  await page.getByRole('button', { name: 'Sao lưu' }).click();
+  await expect(page.getByRole('status')).toHaveText(/Đã lưu bản sao lưu/);
+  check(
+    readFileSync(backup).subarray(0, 15).toString() === 'SQLite format 3',
+    'Backup produces a real SQLite file',
+  );
+  await reopenedNav.getByRole('button', { name: 'Kho công việc', exact: true }).click();
+  await page.getByRole('button', { name: 'Tùy chọn Dự án cá nhân' }).click();
+  await page.getByRole('menuitem', { name: 'Xóa công việc' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Xác nhận' }).click();
+  await expect(page.locator('.library-card')).toHaveCount(8);
+  await reopenedNav.getByRole('button', { name: 'Cài đặt', exact: true }).click();
+  await page.getByRole('button', { name: 'Khôi phục', exact: true }).click();
+  await expect(page.getByRole('status')).toHaveText(/Đã khôi phục dữ liệu/);
+  check(
+    (await page.evaluate(() => window.pad.getState())).library.some(
+      (task) => task.name === 'Dự án cá nhân',
+    ),
+    'Restore brings back the deleted library task',
+  );
   const activeId = state.tasks.find((t) => !t.removed && !t.completed).id;
   await page.evaluate((id) => window.pad.command({ type: 'timer.start', id }), activeId);
   await page.getByRole('navigation').getByRole('button', { name: 'Cài đặt', exact: true }).click();
@@ -514,6 +758,11 @@ try {
     'Confirmed reset clears the library, history and running timer and restores settings',
   );
   check(errors.length === 0, `No renderer exceptions (${errors.join('; ')})`);
+  const closed = app.waitForEvent('close');
+  await page.getByRole('button', { name: 'Thoát hẳn' }).click();
+  await closed;
+  app = null;
+  check(true, 'Quit exits all PADTracker windows');
   console.log(`\n${assertions} end-to-end checks passed. Screenshots: ${output}`);
 } catch (error) {
   if (app)

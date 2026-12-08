@@ -24,6 +24,7 @@ export default function Pet({
   const [expanded, setExpanded] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [happy, setHappy] = useState(false);
+  const petButton = useRef<HTMLButtonElement>(null);
   const press = useRef<{ x: number; y: number; dragging: boolean } | null>(null);
   const ignoreClick = useRef(false);
   const { tasks, current } = quickTasks(state);
@@ -36,11 +37,12 @@ export default function Pet({
   useEffect(() => {
     if (done > lastDone.current) {
       setHappy(true);
-      const t = setTimeout(() => setHappy(false), 2400);
+      const t = setTimeout(() => setHappy(false), 1050);
       lastDone.current = done;
       return () => clearTimeout(t);
     }
     lastDone.current = done;
+    setHappy(false);
   }, [done]);
   const mood: OtterMood = happy ? 'happy' : state.active ? 'working' : 'idle';
   useEffect(() => {
@@ -56,12 +58,16 @@ export default function Pet({
     setDragging(false);
     if (p?.dragging) void window.pad.petDrag('end');
   }
+  function collapse() {
+    setExpanded(false);
+    petButton.current?.focus({ preventScroll: true });
+  }
   return (
     <div
       className={`desktop-pet ${expanded ? 'expanded' : ''} ${dragging ? 'is-dragging' : ''}`}
       style={{ zoom: scale }}
       onKeyDown={(e) => {
-        if (e.key === 'Escape') setExpanded(false);
+        if (e.key === 'Escape' && expanded) collapse();
       }}
       onWheel={(e) => {
         if (e.ctrlKey) resize(scale + (e.deltaY < 0 ? PET_SCALE_STEP : -PET_SCALE_STEP));
@@ -95,6 +101,7 @@ export default function Pet({
       </div>
       <div className="pet-character">
         <button
+          ref={petButton}
           className="pet-otter"
           title="Kéo để di chuyển · bấm để xem việc hôm nay"
           aria-label={expanded ? 'Thu gọn bảng điều khiển' : 'Mở bảng điều khiển pet'}
@@ -123,7 +130,6 @@ export default function Pet({
         >
           <Otter mood={mood} />
         </button>
-        <div className="pet-cushion" aria-hidden="true" />
       </div>
       <div className="pet-dock">
         <CurrentTask
@@ -139,7 +145,7 @@ export default function Pet({
         <div className="pet-popup">
           <div className="pet-popup-title">
             {tasks.length > 0 && <strong>Việc chưa xong</strong>}
-            <button className="icon-button" aria-label="Thu gọn" onClick={() => setExpanded(false)}>
+            <button className="icon-button" aria-label="Thu gọn" onClick={collapse}>
               <ChevronDown size={17} />
             </button>
           </div>

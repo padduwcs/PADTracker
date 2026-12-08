@@ -373,7 +373,7 @@ else {
         }
       });
       ipcMain.handle('backup', async () => {
-        const result = await dialog.showSaveDialog({
+        const result = await dialog.showSaveDialog(main!, {
           title: 'Sao lưu PADTracker',
           defaultPath: `PADTracker-${new Date().toISOString().slice(0, 10)}.sqlite`,
           filters: [{ name: 'Cơ sở dữ liệu SQLite', extensions: ['sqlite'] }],
@@ -386,13 +386,13 @@ else {
         return result.filePath;
       });
       ipcMain.handle('restore', async () => {
-        const result = await dialog.showOpenDialog({
+        const result = await dialog.showOpenDialog(main!, {
           title: 'Khôi phục bản sao lưu',
           filters: [{ name: 'Cơ sở dữ liệu SQLite', extensions: ['sqlite'] }],
           properties: ['openFile'],
         });
         if (result.canceled) return false;
-        const confirm = await dialog.showMessageBox({
+        const confirm = await dialog.showMessageBox(main!, {
           type: 'question',
           buttons: ['Hủy', 'Khôi phục'],
           defaultId: 0,
@@ -420,7 +420,7 @@ else {
         return copiesDeleted;
       });
       ipcMain.handle('export:csv', async () => {
-        const result = await dialog.showSaveDialog({
+        const result = await dialog.showSaveDialog(main!, {
           title: 'Xuất lịch sử',
           defaultPath: 'PADTracker-lich-su.csv',
           filters: [{ name: 'CSV', extensions: ['csv'] }],

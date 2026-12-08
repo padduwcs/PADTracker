@@ -9,6 +9,8 @@ import {
   Trash2,
   ArrowDown,
   Minus,
+  Clock3,
+  Target,
 } from 'lucide-react';
 import {
   DndContext,
@@ -129,7 +131,8 @@ export default function Today({
       const ids = list.map((t) => t.id);
       const next = arrayMove(ids, ids.indexOf(String(active.id)), ids.indexOf(String(over.id)));
       setOrder(next);
-      await run({ type: 'daily.reorder', ids: next });
+      const result = await run({ type: 'daily.reorder', ids: next });
+      if (!result) setOrder(null);
     }
   }
   const draggedLibrary = library.find((t) => `lib:${t.id}` === dragging);
@@ -177,12 +180,14 @@ export default function Today({
           <div className="today-columns">
             <section className="today-center">
               <div className="focus-card">
-                <Otter laptop effects={false} />
+                <Otter laptop />
                 {current && (
                   <div className="menu-holder focus-menu">
                     <button
                       className="icon-button"
                       aria-label={`Tùy chọn ${current.name}`}
+                      aria-haspopup="menu"
+                      aria-expanded={currentMenu}
                       onClick={() => setCurrentMenu(!currentMenu)}
                     >
                       <MoreHorizontal size={18} />
@@ -340,13 +345,21 @@ export default function Today({
                 </div>
               )}
               <dl className="progress-totals">
-                <dt>Đã làm</dt>
-                <dd className="num">{durationText(total)}</dd>
+                <div>
+                  <dt>
+                    <Clock3 size={17} aria-hidden="true" />
+                    Đã làm
+                  </dt>
+                  <dd className="num">{durationText(total)}</dd>
+                </div>
                 {planned > 0 && (
-                  <>
-                    <dt>Mục tiêu</dt>
+                  <div>
+                    <dt>
+                      <Target size={17} aria-hidden="true" />
+                      Mục tiêu
+                    </dt>
                     <dd className="num">{durationText(planned)}</dd>
-                  </>
+                  </div>
                 )}
               </dl>
             </aside>
@@ -404,13 +417,14 @@ function LibraryDrag({
   onAdd: () => void;
   onRemoveOne: () => void;
 }) {
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: `lib:${task.id}` });
+  const { listeners, setNodeRef, isDragging } = useDraggable({ id: `lib:${task.id}` });
   const [menu, setMenu] = useState(false);
   return (
     <div
       ref={setNodeRef}
       className={`library-mini menu-holder ${isDragging ? 'dragging' : ''}`}
       onContextMenu={(e) => {
+        if (e.defaultPrevented) return;
         e.preventDefault();
         setMenu(true);
       }}
@@ -436,7 +450,7 @@ function LibraryDrag({
           ]}
         />
       )}
-      <div className="library-drag-handle" {...listeners} {...attributes}>
+      <div className="library-drag-handle" onPointerDown={(e) => listeners?.onPointerDown?.(e)}>
         <TaskIcon task={task} small />
         <span className="library-name" title={task.name}>
           {task.name}

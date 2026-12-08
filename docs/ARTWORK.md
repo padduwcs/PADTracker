@@ -1,39 +1,46 @@
-# Đồ họa PADTracker 1.1
+# Đồ họa PADTracker
 
-Nguồn: ảnh thiết kế **Bộ giao diện PADTracker cùng thú cưng rái cá 3D.png** do người dùng cung cấp cho dự án.
+Ảnh mẫu **Bộ giao diện PADTracker cùng thú cưng rái cá 3D.png** do người dùng cung cấp được lưu tại `docs/art/padtracker-reference.png`. Bản mẫu định hướng bố cục, chất liệu và tạo hình. Giao diện trong ứng dụng được dựng bằng React.
 
-Ảnh được lưu nguyên bản tại `docs/art/padtracker-reference.png` (chỉ dùng làm nguồn cắt, không đóng gói vào ứng dụng). Các dòng chữ, đồng hồ, nút, danh sách, biểu đồ và cài đặt là thành phần React hoạt động thực tế; không phải ảnh chụp màn hình giả lập chức năng.
+## Rái cá và biểu tượng công việc
 
-## Rái cá chuyển động
+Các ảnh WebP trong `public/art/clay/` được tạo bằng công cụ ImageGen tích hợp. Ảnh được cắt sát theo kênh alpha rồi thu nhỏ trước khi đóng gói. Rái cá có hai tư thế, cùng tai nghe xanh, mõm kem và chất liệu đất sét mờ. `otter.webp` dùng cho Desktop Pet, thanh bên và Cài đặt. `otter-laptop.webp` và `desk-props.webp` dùng trong thẻ hẹn giờ ở Hôm nay. Desktop Pet thở nhẹ khi rảnh, đung đưa khi chạy giờ và nảy lên một lần với `spark.webp` khi vừa hoàn thành việc. Chuyển động tạm dừng khi kéo pet và tuân theo `prefers-reduced-motion`.
 
-`python scripts/cut-otter.py docs/art/padtracker-reference.png public/art/otter [ảnh-xem-trước.png]` tạo trong `public/art/otter/`:
+`public/art/clay/icons/` chứa toàn bộ 16 biểu tượng trong trình sửa công việc. Dữ liệu vẫn lưu khóa emoji để các việc cũ tự nhận ảnh mới. Các emoji ngoài bộ này sử dụng phông emoji của hệ điều hành.
 
-- `pet-head.png`, `pet-body.png`: rái cá ở giữa đáy ảnh, tách nền trong suốt và chia hai lớp. Đường viền được dò tay trên ảnh phóng 9 lần (`OUTLINE`), rồi tinh chỉnh mép bằng màu: nền và nhân vật được ước lượng ở hai phía đường viền, độ trong suốt tính theo vị trí màu điểm ảnh giữa hai màu đó. Riêng viền tai nghe gần trùng màu nền nên dùng đường dò tay. Lớp đầu (đầu + tai nghe) nằm _sau_ lớp thân (vai, chân, đuôi) và kéo dài xuống dưới đường chia, nên khi đầu nghiêng không hở khe. Hai lớp cùng kích thước khung, chồng lên nhau bằng vị trí.
-- `pet.png`: rái cá nguyên khối dùng cho pet, thanh bên và ảnh xem trước trong Cài đặt.
-- `hero.png`: cảnh rái cá bên laptop của thẻ tập trung, cắt bên trong thẻ để không dính chữ, đồng hồ và nút vẽ sẵn của ảnh mẫu.
+Các chương trình `scripts/cut-otter.py` và `scripts/cut-icons.py` tái tạo bộ PNG của bản trước từ ảnh tham chiếu.
 
-`src/Otter.tsx` chuyển động toàn bộ ảnh bằng CSS (`transform`). Tai nghe và chân luôn đi cùng thân. Đế điều khiển đè lên mép cắt của ảnh. Chuyển động dừng khi Windows bật giảm chuyển động (`prefers-reduced-motion`). Ảnh lưu ở 3 lần kích thước gốc với nguồn khoảng 210 × 120 px từ ảnh mẫu.
+<details>
+<summary>Prompt ImageGen</summary>
 
-## Biểu tượng
+**Rái cá cho Desktop Pet và thanh bên**
 
-8 biểu tượng 3D trong kho được cắt khỏi ảnh tham chiếu thành PNG trong suốt (`public/art/icons/`) bằng `python scripts/cut-icons.py docs/art/padtracker-reference.png public/art/icons <ảnh-xem-trước.png>`: nền thẻ, quầng sáng và bóng đổ được nhận ra vì cùng màu với nền (chỉ khác độ sáng; bóng đổ có thể ấm hơn), riêng tách cà phê màu kem được tách theo đường viền tối của nó. Đường viền được làm mượt trên ảnh phóng 4 lần, mép lấy màu từ phía trong biểu tượng, ảnh lưu ở 2 lần kích thước gốc. Bóng đổ do CSS vẽ, nên biểu tượng không có viền sáng hay quầng trên nền tối. Biểu tượng công việc mặc định lấy từ các hình 3D trong kho của ảnh tham chiếu; emoji tùy chọn vẫn được hỗ trợ.
+> Use case: stylized-concept. Create original PADTracker desktop mascot artwork using the FIRST attached collage as visual reference; ignore the second screenshot. A single centered thumbnail-readable 3D clay river otter, chest and head with two front paws resting beside one another like on the edge of a desk, no visible desk, subtle rounded broad otter tail behind on the right. Match the small headphone-wearing otter at the bottom of the reference: toasted cinnamon matte clay body, warm light-cream two-lobed muzzle and cheeks, small dark horizontal oval nose, gentle closed smiling crescent eyes, two small rounded otter ears, two or three fine short whiskers per side, thick muted jade-blue over-ear headphones with a padded arch. Pleasant balanced horizontal silhouette, slight natural asymmetry, face near front, paws level along the bottom. Real volumetric sculpt and contact occlusion, soft studio daylight from upper left, smooth hand-finished satin ceramic/clay, no furry texture, crisp readable contours, no plastic glare. Entire isolated character including both headphones, paws, and tail, tightly composed with a modest clear border. True transparent alpha canvas, no floor, no rectangular background, no type, labels, platform, sound marks, stickers, soft shadow blob, or extraneous props.
 
-## Font
+**Rái cá và laptop**
 
-Be Vietnam Pro (SIL Open Font License, gói `@fontsource/be-vietnam-pro`) được đóng gói cùng ứng dụng, chỉ các độ đậm 400–700 và bộ ký tự Latin + tiếng Việt.
+> Use case: stylized-concept. Generate one new transparent cut-out illustration for the left half of a desktop timer card. The provided image is a character identity reference. Preserve the recognizable cinnamon/cream PADTracker river otter with round jade-blue headphones, closed crescent eyes, cream cheeks, short fine whiskers, and same tactile matte clay materials and upper-left soft studio light. This new image is a slightly pulled-back three-quarter view of that same otter sitting behind a small open muted warm-silver laptop, typing with its paws, eyes relaxed and face completely visible over the screen. Screen back faces the viewer in the foreground right, a single compact sage-gray laptop with physically plausible hinge and base. Otter silhouette on left center, face distinct at 140 px, slight viewing angle, warm and clean, floor-level crop under the full object. Only otter and laptop. Absolutely no desk, background, decals, lettering, icons, plant, stickers, shadow cloud, or floor. Real alpha, preserve clean well-defined contours and enough margin on each side.
 
-Giới hạn: nguồn hiện tại là ảnh tổng hợp 1536 × 1024, nên độ nét của các vùng nhỏ bị giới hạn khi phóng lớn. Nếu có asset gốc độ phân giải cao (nhất là rái cá tách lớp), có thể thay ảnh trong `public/art/otter/` mà không đổi logic. Phần thân rái cá bị thanh điều khiển che trong ảnh gốc không khôi phục được; tấm đệm CSS che đúng phần đó.
+**Bộ icon công việc**
 
-Đã thử công cụ imagegen tích hợp để tạo asset tách nền độ phân giải cao, nhưng công cụ trả về lỗi `Unsupported model route`. Không có ảnh AI nào được tạo thành công và không dùng API / CLI thay thế.
+> Use case: stylized-concept. Produce ONE unified 3D clay icon atlas for the PADTracker app. Precisely four columns by two rows, each cell equal, landscape 2:1 composition, each icon centered in its own cell with at least 18% transparent margin from the cell edges. Transparent alpha canvas and absolutely no backplates, borders, text, numbers, overlays, boxes, shadows falling outside the object or decoration. Top row in order left to right: a jade/teal desktop monitor with short stand and dark plain teal screen; a coral-orange open book with a clear central spine; a warm apricot open book, identical shape to the adjacent book; one compact muted blue-teal dumbbell. Bottom row, left to right: a simply sculpted salmon-pink lotus with five petals; a pale sand oval painter palette with small muted pigment dabs and one short coral-tipped brush; two connected rounded periwinkle musical notes; an ivory rounded coffee cup with brown coffee and a visible handle. All coherent material, same relative visual weight, carved from tactile matte ceramic/plasticine, soft upper-left reflection and subtle ambient occlusion, minimal sculpt shapes with recognizable silhouettes at 20 px, presentation three-quarter front view and with no background halos. There are exactly eight isolated objects, vertically and horizontally aligned to center of each invisible grid cell.
 
-## Prompt đã thử bằng công cụ tích hợp
+**Icon sổ tay**
 
-+> Use case: stylized-concept. Edit target: the supplied PADTracker design reference. Extract and faithfully recreate ONLY its adorable 3D otter mascot as a standalone high-resolution transparent-background production asset. Match the bottom center desktop otter and the sidebar otter in the reference: round chubby warm chocolate-brown otter lying comfortably on its belly, short broad paws in front, cream muzzle and face and belly, eyes closed in a delighted relaxed smile, small brown triangular nose, delicate whiskers, muted blue-teal over-ear padded headphones with metallic highlights. Premium tactile 3D clay/toy rendering with soft physically based lighting, smooth velvety subtly textured fur, soft ambient occlusion, rounded dimensional forms, soft studio key light from upper left. Front three-quarter pose, tail curled behind right. Entire character visible, centered in landscape 4:3 framing, tightly framed with a small margin. No laptop, no desk, no pedestal, no control panel, no UI, no text, no musical notes. Truly transparent alpha background, no solid rectangle and no checkerboard baked into the image. This is a production sprite cutout for the desktop app, NOT a flat vector, NOT line art, NOT a 2D cartoon. Preserve the character appearance from the reference.
+> Use case: stylized-concept. Generate exactly ONE isolated 3D app icon, a small warm cream memo pad and short peach-colored pencil laid diagonally against its lower-right corner, simple and instantly legible at 20 px. The supplied atlas is a material and lighting reference, do not reproduce the atlas. Match its tactility, front three-quarter camera, smooth matte clay, soft upper-left warm studio light, restrained palette, gentle occlusion. Pad has softly rounded corners and two small shallow ruled lines. Pencil overlaps pad with graphite tip pointing down left. No text, background, card, platform, decorative markings, ground or diffuse shadow around the cutout. Center whole icon on transparent alpha with generous margin.
 
-## Logo
+**Bảy sticker bổ sung và tia sáng khi hoàn thành việc**
 
-Logo lấy từ bảng logo do người dùng cung cấp (`docs/brand/logo-sheet.png`), cắt bằng `python scripts/cut-logo.py docs/brand/logo-sheet.png`:
+> Use case: stylized-concept. Create one production atlas of 8 tiny sculpted matte clay stickers for PADTracker, exactly four equal columns and two rows centered within each cell, landscape 2:1 atlas, truly transparent alpha. Image supplied is reference only for tactile satin clay, gentle upper-left studio lighting, simple iconic silhouettes and subdued warm colors. Row 1 left to right: walking boot with ankle and laces, sage and amber; small broom, honey bristles and terracotta handle; teal and coral bullseye with one arrow; seedling with two sage leaves and one small unglazed apricot terracotta pot. Row 2 left to right: a simple anatomical brain shape with rounded coral lobes; an acoustic guitar with warm amber wooden body and short distinct neck; a small dark teal frying pan with fried egg, cream white and golden yolk; a tiny toasted-gold four-point spark, softly beveled like a clay pin. These are individual three-dimensional objects, clear in one glance at 24 px. Consistent perspective, readable scale, little surface detail, no plates, halos, ambient floor shadows, hanging loops, signage, lettering, borders or decoration. Strict grid, all eight separate complete objects with clear gutters and no contact across cells.
 
-- `public/icon.png` và `build/icon.ico` (16–256 px): ô vuông xanh có rái cá ôm đồng hồ, dùng cho cửa sổ, thanh tác vụ, bộ cài.
-- `public/brand/tray.png`: ô xanh có chữ P đồng hồ, dạng đơn giản đọc rõ ở cỡ 16 px của khay hệ thống.
-- `public/brand/tile.png` và `public/brand/wordmark.png`: ô kem có rái cá và chữ PADTracker ở thanh bên. Chữ được tách nền theo màu mực rồi đổi màu cho nền xanh đậm: PAD xanh bạc hà, Tracker màu kem, ngôi sao giữ màu cam.
+**Chậu cây và sách cho thẻ hẹn giờ**
+
+> Use case: stylized-concept. Create a compact understated desk-prop cutout for the PADTracker timer card. Provided reference is for matte tactile clay, palette, and soft upper-left light. Draw ONLY a small terracotta pot with three broad muted sage succulent leaves, slightly behind and above a tidy stack of two closed warm clay books with peach and muted honey covers. The objects sit at one coherent base line and form one tight compact cluster. View at the same slight three-quarter front angle as the laptop. The cluster will sit left and slightly behind the otter in the app, displayed around 65 pixels high, so clear proportions, softly rounded sculpted edges, very simple material, retreating muted colors. A truly transparent cutout with clear margins. No desk, horizon, floor, diffuse background shadows, letters, decals, characters, hanging ornaments, extra props, or scenery.
+
+</details>
+
+## Logo và phông chữ
+
+Logo lấy từ bảng `docs/brand/logo-sheet.png` qua `scripts/cut-logo.py`. `public/icon.png` và `build/icon.ico` dùng cho cửa sổ, thanh tác vụ và bộ cài. `public/brand/tray.png` dùng trong khay hệ thống. `public/brand/tile.png` và `public/brand/wordmark.png` dùng ở thanh bên.
+
+Be Vietnam Pro (SIL Open Font License, gói `@fontsource/be-vietnam-pro`) được đóng gói với các độ đậm 400–700 và bộ ký tự Latin cùng tiếng Việt.
