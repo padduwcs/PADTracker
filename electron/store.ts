@@ -97,6 +97,7 @@ function input(task: TaskInput): TaskInput {
 export class TrackerStore {
   private db: Database;
   private active: { taskId: string; sessionId: string; since: number } | null = null;
+  private alarm: Snapshot['alarm'] = null;
   private lastTick: number;
   private lastDay: string;
   private lastSaved = 0;
@@ -180,12 +181,14 @@ export class TrackerStore {
   private transaction(fn: () => void, save = true) {
     this.db.run('BEGIN IMMEDIATE');
     const previous = this.active ? { ...this.active } : null;
+    const previousAlarm = this.alarm;
     try {
       fn();
       this.db.run('COMMIT');
     } catch (err) {
       this.db.run('ROLLBACK');
       this.active = previous;
+      this.alarm = previousAlarm;
       throw err;
     }
     if (save) this.persist();
@@ -245,37 +248,51 @@ export class TrackerStore {
       [id],
     );
   }
-  /** Account actual wall-clock intervals; split a session at local midnight. */
-  private account(at: number) {
-    if (!this.active || at <= this.active.since) return;
-    let task = this.task(this.active.taskId);
-    while (this.active && dateKey(this.active.since) !== dateKey(at)) {
-      const midnight = new Date(this.active.since);
-      midnight.setHours(24, 0, 0, 0);
-      const boundary = midnight.getTime();
-      this.db.run('UPDATE sessions SET endedAt=? WHERE id=?', [boundary, this.active.sessionId]);
-      const nextDate = dateKey(boundary);
-      const existing = task.libraryId
-        ? this.rows(
-            'SELECT * FROM daily WHERE date=? AND libraryId=? AND removed=0 AND completed=0 ORDER BY position LIMIT 1',
-            [nextDate, task.libraryId],
-          )[0]
-        : null;
-      const id = existing?.id || this.addDaily(task, task.libraryId, nextDate);
-      this.begin(id, boundary);
-      task = this.task(id);
-    }
-    if (this.active) {
-      this.db.run('UPDATE sessions SET endedAt=? WHERE id=?', [at, this.active.sessionId]);
-      this.active.since = at;
-    }
+  private raiseAlarm(task: DailyTask, kind: NonNullable<Snapshot['alarm']>['kind']) {
+    // Remember which daily task already rang so resuming or restarting cannot ring it again.
+    this.db.run("INSERT OR IGNORE INTO metadata (key,value) VALUES (?, '1')", [`alarm:${task.id}`]);
+    if (this.db.getRowsModified()) this.alarm = { taskId: task.id, name: task.name, kind };
   }
-  tick(): boolean {
-    const at = this.now();
+  /** Record to midnight at most. The next day starts with its own plan. */
+  private account(at: number) {
+    const active = this.active;
+    if (!active) return;
+    const task = this.task(active.taskId);
+    const today = dateKey(at);
+    if (task.date !== today) {
+      if (today > task.date && dateKey(active.since) === task.date) {
+        const midnight = new Date(active.since);
+        midnight.setHours(24, 0, 0, 0);
+        const end = Math.min(at, midnight.getTime());
+        if (end > active.since)
+          this.db.run('UPDATE sessions SET endedAt=? WHERE id=?', [end, active.sessionId]);
+      }
+      this.active = null;
+      return;
+    }
+    if (at <= active.since) return;
+
+    if (task.duration > 0) {
+      const target = task.duration * 60000;
+      const [{ elapsed }] = this.rows(
+        'SELECT COALESCE(SUM(endedAt-startedAt),0) AS elapsed FROM sessions WHERE taskId=?',
+        [active.taskId],
+      );
+      if (elapsed < target && elapsed + at - active.since >= target)
+        this.raiseAlarm(task, 'target');
+    }
+    this.db.run('UPDATE sessions SET endedAt=? WHERE id=?', [at, active.sessionId]);
+    active.since = at;
+  }
+  private syncClock(at: number): boolean {
     const gap = at - this.lastTick;
     this.lastTick = at;
-    const dayChanged = this.lastDay !== dateKey(at);
-    this.lastDay = dateKey(at);
+    const day = dateKey(at);
+    const dayChanged = this.lastDay !== day;
+    if (dayChanged) {
+      this.lastDay = day;
+      this.alarm = null;
+    }
     if (!this.active) return dayChanged;
     // A missed heartbeat means suspend, a clock jump or a blocked process: never count the gap.
     if (gap > 20000 || gap < 0) {
@@ -285,24 +302,29 @@ export class TrackerStore {
     }
     // Running time is kept in memory every tick and written every TICK_SAVE_INTERVAL; any
     // command, pause, suspend or quit writes it at once.
+    const previousAlarm = this.alarm;
     this.transaction(() => this.account(at), false);
-    if (at - this.lastSaved >= TICK_SAVE_INTERVAL || at < this.lastSaved) this.persist();
-    return true;
+    const changed = dayChanged || !this.active || previousAlarm !== this.alarm;
+    const checkpoint = changed || at - this.lastSaved >= TICK_SAVE_INTERVAL || at < this.lastSaved;
+    if (checkpoint) this.persist();
+    return checkpoint;
+  }
+  tick(): boolean {
+    return this.syncClock(this.now());
   }
   pause() {
-    const at = this.now();
-    this.transaction(() => {
-      if (at - this.lastTick <= 20000 && at >= this.lastTick) this.account(at);
-      this.active = null;
-    });
-    this.lastTick = at;
+    this.syncClock(this.now());
+    this.active = null;
+    this.flush();
   }
   execute(command: Command): Snapshot {
     const at = this.now();
-    if (at - this.lastTick > 20000 || at < this.lastTick) this.active = null;
-    this.lastTick = at;
+    this.syncClock(at);
+    if (command.type === 'alarm.dismiss') {
+      if (this.alarm?.taskId === command.taskId) this.alarm = null;
+      return this.snapshot();
+    }
     this.transaction(() => {
-      this.account(at);
       switch (command.type) {
         case 'library.save':
           this.saveLibrary(command.task, command.id);
@@ -345,14 +367,17 @@ export class TrackerStore {
           if (this.active?.taskId === command.id) this.active = null;
           this.db.run('UPDATE daily SET removed=1 WHERE id=?', [command.id]);
           break;
-        case 'daily.complete':
-          this.task(command.id);
+        case 'daily.complete': {
+          const task = this.task(command.id);
           if (command.completed && this.active?.taskId === command.id) this.active = null;
           this.db.run('UPDATE daily SET completed=? WHERE id=?', [
             command.completed ? 1 : 0,
             command.id,
           ]);
+          if (command.completed && !task.completed && task.date === dateKey(at))
+            this.raiseAlarm(task, 'completed');
           break;
+        }
         case 'daily.reorder': {
           if (!Array.isArray(command.ids) || new Set(command.ids).size !== command.ids.length)
             throw new Error('Thứ tự không hợp lệ.');
@@ -376,7 +401,7 @@ export class TrackerStore {
         case 'settings': {
           const current = this.settings();
           const s = command.settings;
-          for (const key of ['autoStart', 'petVisible', 'alwaysOnTop'] as const)
+          for (const key of ['autoStart', 'petVisible', 'alwaysOnTop', 'alarmSound'] as const)
             if (s[key] !== undefined && typeof s[key] !== 'boolean')
               throw new Error('Cài đặt không hợp lệ.');
           if (s.theme !== undefined && !['light', 'dark'].includes(s.theme))
@@ -418,6 +443,7 @@ export class TrackerStore {
     };
   }
   snapshot(): Snapshot {
+    const today = dateKey(this.now());
     return {
       library: this.rows('SELECT * FROM library ORDER BY createdAt,rowid').map((t) => ({
         ...t,
@@ -429,8 +455,13 @@ export class TrackerStore {
       sessions: this.rows('SELECT * FROM sessions ORDER BY startedAt') as Session[],
       settings: this.settings(),
       active: this.active ? { ...this.active } : null,
-      currentTaskId: this.rows("SELECT value FROM metadata WHERE key='focus'")[0]?.value || null,
-      today: dateKey(this.now()),
+      currentTaskId:
+        this.rows(
+          "SELECT d.id FROM metadata m JOIN daily d ON d.id=m.value WHERE m.key='focus' AND d.date=? AND d.removed=0 AND d.completed=0",
+          [today],
+        )[0]?.id || null,
+      alarm: this.alarm,
+      today,
       dataPath: this.path,
     };
   }
@@ -453,6 +484,7 @@ export class TrackerStore {
       throw e;
     }
     this.active = null;
+    this.alarm = null;
     this.lastTick = this.now();
     this.lastDay = dateKey(this.lastTick);
     previous.close();
@@ -510,9 +542,9 @@ export class TrackerStore {
     });
     const previous = this.db;
     this.db = candidate;
-    this.active = null;
     try {
       this.persist();
+      this.alarm = null;
       previous.close();
     } catch (e) {
       this.db = previous;

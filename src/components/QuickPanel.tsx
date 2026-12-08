@@ -2,6 +2,7 @@ import { Play, Pause, ExternalLink } from 'lucide-react';
 import { clock, elapsed, hoursMinutes, type DailyTask, type Snapshot } from '../../shared/model';
 import type { Run } from '../types';
 import { TaskIcon } from './ui';
+import { TaskAlarmNotice } from './TaskAlarm';
 
 /** Today's unfinished tasks in order, and the one the timer is on (or will start on). */
 export function quickTasks(state: Snapshot) {
@@ -152,7 +153,17 @@ export default function QuickPanel({
   const { tasks, current } = quickTasks(state);
   return (
     <div className="quick-panel">
-      <CurrentTask state={state} now={now} run={run} current={current} className="quick-current" />
+      {state.alarm ? (
+        <TaskAlarmNotice alarm={state.alarm} run={run} className="quick-current" />
+      ) : (
+        <CurrentTask
+          state={state}
+          now={now}
+          run={run}
+          current={current}
+          className="quick-current"
+        />
+      )}
       <QuickList state={state} now={now} tasks={tasks} current={current} run={run} />
       <button className="soft-button quick-open" onClick={() => window.pad.window('open')}>
         <ExternalLink size={15} />

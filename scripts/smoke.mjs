@@ -193,16 +193,21 @@ try {
   const pet = app.windows().find((w) => w.url().includes('pet=1'));
   if (!pet) throw new Error('Pet did not open');
   await pet.waitForSelector('.desktop-pet');
-  const sprite = pet.locator('.otter-sprite');
-  await expect(sprite).toHaveCSS('animation-name', 'otter-groove');
-  const pose = await sprite.evaluate((node) => getComputedStyle(node).transform);
-  await expect
-    .poll(() => sprite.evaluate((node) => getComputedStyle(node).transform))
-    .not.toBe(pose);
+  const head = pet.locator('.otter-head');
+  await expect(head).toHaveCSS('animation-name', 'otter-listen');
+  await expect(pet.locator('.otter-notes img')).toHaveCount(2);
+  const paws = pet.locator('.otter-body');
+  const pawBounds = await paws.boundingBox();
+  const pose = await head.evaluate((node) => getComputedStyle(node).transform);
+  await expect.poll(() => head.evaluate((node) => getComputedStyle(node).transform)).not.toBe(pose);
+  await expect.poll(() => paws.boundingBox()).toEqual(pawBounds);
+  await pet.getByRole('button', { name: 'Mở bảng điều khiển pet' }).hover();
+  await expect(head).toHaveCSS('rotate', '-1.35deg');
+  await pet.mouse.move(1, 1);
   await pet.emulateMedia({ reducedMotion: 'reduce' });
-  await expect(sprite).toHaveCSS('animation-name', 'none');
+  await expect(head).toHaveCSS('animation-name', 'none');
   await pet.emulateMedia({ reducedMotion: 'no-preference' });
-  check(true, 'Pet motion changes pose and respects the reduced-motion preference');
+  check(true, 'The otter moves its head with its paws planted and respects reduced motion');
   check(
     await pet.evaluate(
       () => getComputedStyle(document.documentElement).backgroundColor === 'rgba(0, 0, 0, 0)',
@@ -217,7 +222,7 @@ try {
   await expect
     .poll(() => page.evaluate(async () => (await window.pad.getState()).active))
     .toBeNull();
-  await expect(sprite).toHaveCSS('animation-name', 'otter-breathe');
+  await expect(head).toHaveCSS('animation-name', 'otter-breathe');
   check(true, 'Pet and main window share one timer in real time');
   await pet.getByRole('button', { name: 'Mở bảng điều khiển pet', exact: true }).click();
   await pet.getByRole('button', { name: 'Bắt đầu Lập trình', exact: true }).click();
@@ -349,6 +354,20 @@ try {
   await expect(pet.locator('.otter-celebration img')).toHaveCount(2);
   await expect(pet.locator('.otter-celebration')).toHaveCount(0);
   check(true, 'Completing a task plays a brief pet celebration');
+  const audio = page.locator('audio');
+  await expect
+    .poll(() => audio.evaluate((player) => !player.paused && player.duration > 0))
+    .toBe(true);
+  await expect(pet.locator('audio')).toHaveCount(0);
+  await expect(pet.getByRole('alert')).toHaveText(/Đã hoàn thành.*Lập trình/);
+  await pet.screenshot({ path: join(output, 'pet-alarm.png'), omitBackground: true });
+  await page.getByRole('button', { name: 'Đóng vào khay hệ thống' }).click();
+  await expect.poll(() => audio.evaluate((player) => !player.paused)).toBe(true);
+  await pet.getByRole('button', { name: 'Tắt chuông' }).click();
+  await expect(audio).toHaveCount(0);
+  await expect(pet.getByRole('button', { name: 'Tắt chuông' })).toHaveCount(0);
+  await pet.getByRole('button', { name: 'Mở PADTracker' }).click();
+  check(true, 'One audio source rings in the background and dismissal from the pet silences it');
   await page
     .getByRole('navigation')
     .getByRole('button', { name: 'Kho công việc', exact: true })
@@ -562,6 +581,11 @@ try {
     .toBe(false);
   await alwaysOnTop.click();
   await expect(alwaysOnTop).toHaveAttribute('aria-checked', 'true');
+  const alarmSound = page.getByRole('switch', { name: 'Âm báo công việc' });
+  await alarmSound.click();
+  await expect(alarmSound).toHaveAttribute('aria-checked', 'false');
+  await alarmSound.click();
+  await expect(alarmSound).toHaveAttribute('aria-checked', 'true');
   check(true, 'Settings controls handle keyboard focus and persist startup and pet pinning');
   await app.evaluate(({ BrowserWindow }) =>
     BrowserWindow.getAllWindows()

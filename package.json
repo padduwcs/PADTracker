@@ -1,10 +1,13 @@
 {
   "name": "padtracker",
   "productName": "PADTracker",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "PADTracker — Personal Activity & Duration Tracker",
   "author": "PADTracker",
   "private": true,
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "type": "module",
   "main": "dist-electron/electron/main.js",
   "scripts": {
@@ -13,11 +16,12 @@
     "build": "tsc -p tsconfig.json && vite build && npm run build:electron",
     "start": "electron .",
     "test": "vitest run",
-    "format": "prettier --write src shared electron tests scripts *.json *.ts *.html *.md",
-    "format:check": "prettier --check src shared electron tests scripts *.json *.ts *.html *.md",
+    "format": "prettier --write .github docs src shared electron tests scripts *.json *.ts *.html *.md",
+    "format:check": "prettier --check .github docs src shared electron tests scripts *.json *.ts *.html *.md",
     "test:e2e": "npm run build && node scripts/smoke.mjs",
-    "dist": "npm run build && electron-builder --win nsis --x64",
-    "dist:portable": "npm run build && electron-builder --win portable --x64"
+    "dist": "npm run build && electron-builder --win nsis --x64 --publish never",
+    "dist:portable": "npm run build && electron-builder --win portable --x64 --publish never",
+    "dist:windows": "npm run build && electron-builder --win nsis portable --x64 --publish never"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
@@ -85,6 +89,9 @@
       "shortcutName": "PADTracker",
       "artifactName": "PADTracker-Setup-${version}.${ext}",
       "deleteAppDataOnUninstall": false
+    },
+    "portable": {
+      "artifactName": "PADTracker-Portable-${version}.${ext}"
     }
   }
 }

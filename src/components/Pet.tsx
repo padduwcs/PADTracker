@@ -4,6 +4,7 @@ import { PET_SCALE_MAX, PET_SCALE_MIN, PET_SCALE_STEP, type Snapshot } from '../
 import type { Run } from '../types';
 import Otter, { type OtterMood } from '../Otter';
 import { CurrentTask, QuickList, quickTasks } from './QuickPanel';
+import { TaskAlarmNotice } from './TaskAlarm';
 
 /** Pointer travel (px) after which a press on the otter becomes a drag instead of a click. */
 const DRAG_THRESHOLD = 4;
@@ -128,18 +129,22 @@ export default function Pet({
             if (e.detail === 0 || !ignoreClick.current) setExpanded((open) => !open);
           }}
         >
-          <Otter mood={mood} />
+          <Otter mood={mood} playful />
         </button>
       </div>
       <div className="pet-dock">
-        <CurrentTask
-          state={state}
-          now={now}
-          run={run}
-          current={current}
-          className="pet-controls"
-          onName={() => setExpanded((open) => !open)}
-        />
+        {state.alarm ? (
+          <TaskAlarmNotice alarm={state.alarm} run={run} className="pet-controls" />
+        ) : (
+          <CurrentTask
+            state={state}
+            now={now}
+            run={run}
+            current={current}
+            className="pet-controls"
+            onName={() => setExpanded((open) => !open)}
+          />
+        )}
       </div>
       {expanded && (
         <div className="pet-popup">

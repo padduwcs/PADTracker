@@ -12,23 +12,48 @@ permissions:
 jobs:
   windows:
     runs-on: windows-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7.2.0
         with:
           node-version: 24
           cache: npm
       - run: npm ci
       - run: npm run format:check
-      - run: npm run build
       - run: npm test
-      - run: node scripts/smoke.mjs
-      - run: npx electron-builder --win nsis --x64
+      - name: Build installer and portable app
+        run: npm run dist:windows
+      - name: Test packaged app
+        env:
+          PAD_TEST_EXECUTABLE: ${{ github.workspace }}/release/win-unpacked/PADTracker.exe
+        run: node scripts/smoke.mjs
+      - name: Write download checksums
+        shell: pwsh
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $checksums = foreach ($name in "PADTracker-Setup-$version.exe", "PADTracker-Portable-$version.exe") {
+            $hash = Get-FileHash -LiteralPath (Join-Path release $name) -Algorithm SHA256
+            "$($hash.Hash.ToLowerInvariant())  $name"
+          }
+          $checksums | Set-Content -LiteralPath release/SHA256SUMS.txt -Encoding ascii
+      - name: Upload Windows downloads
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: PADTracker-Windows-x64
+          path: |
+            release/PADTracker-Setup-*.exe
+            release/PADTracker-Portable-*.exe
+            release/SHA256SUMS.txt
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
-          name: padtracker-windows
-          path: |
-            release/*.exe
-            test-results/*.png
+          name: PADTracker-test-screenshots
+          path: test-results/*.png
           if-no-files-found: ignore
+          retention-days: 7

@@ -23,6 +23,7 @@ else {
   let flyout: BrowserWindow | null = null;
   let flyoutHiddenAt = 0;
   let tray: Tray | null = null;
+  let trayStatus = '';
   let store: TrackerStore;
   let quitting = false;
   let timer: ReturnType<typeof setInterval> | undefined;
@@ -47,6 +48,7 @@ else {
   function broadcast() {
     if (!store) return;
     const state = store.snapshot();
+    refreshTray(state);
     windows().forEach((w) => w.webContents.send('state:changed', state));
   }
   function showMain() {
@@ -79,7 +81,7 @@ else {
       backgroundColor: '#f6f2ec',
       title: 'PADTracker — Personal Activity & Duration Tracker',
       icon: icon(),
-      webPreferences,
+      webPreferences: { ...webPreferences, autoplayPolicy: 'no-user-gesture-required' },
     });
     main.once('ready-to-show', () => main?.show());
     main.on('close', (e) => {
@@ -250,12 +252,29 @@ else {
       else pet.showInactive();
     } else pet?.hide();
     pet?.setAlwaysOnTop(s.alwaysOnTop);
-    tray?.setContextMenu(
+  }
+  function refreshTray(state: ReturnType<TrackerStore['snapshot']>) {
+    const { active, alarm, settings } = state;
+    const status = JSON.stringify([!!active, alarm?.taskId, settings.petVisible]);
+    if (!tray || trayStatus === status) return;
+    trayStatus = status;
+    tray.setContextMenu(
       Menu.buildFromTemplate([
         { label: 'Mở PADTracker', click: showMain },
+        ...(alarm
+          ? [
+              {
+                label: 'Tắt chuông',
+                click: () => {
+                  store.execute({ type: 'alarm.dismiss', taskId: alarm.taskId });
+                  broadcast();
+                },
+              },
+            ]
+          : []),
         {
           label: 'Tạm dừng đồng hồ',
-          enabled: !!store.snapshot().active,
+          enabled: !!active,
           click: () => {
             store.pause();
             broadcast();
@@ -265,9 +284,9 @@ else {
         {
           label: 'Hiện desktop pet',
           type: 'checkbox',
-          checked: s.petVisible,
+          checked: settings.petVisible,
           click: () => {
-            store.execute({ type: 'settings', settings: { petVisible: !s.petVisible } });
+            store.execute({ type: 'settings', settings: { petVisible: !settings.petVisible } });
             applySettings();
             broadcast();
           },
@@ -467,6 +486,7 @@ else {
       });
       createFlyout();
       applySettings();
+      refreshTray(store.snapshot());
       if (process.argv.includes('--background')) {
         main?.removeAllListeners('ready-to-show');
       }
@@ -478,7 +498,7 @@ else {
           broadcast();
           dialog.showErrorBox('Không thể lưu dữ liệu', String(e));
         }
-      }, 5000);
+      }, 1000);
       const pauseForSystem = () => {
         store.pause();
         broadcast();

@@ -24,6 +24,7 @@ import SettingsPage from './pages/SettingsPage';
 import TaskEditor from './components/TaskEditor';
 import Pet from './components/Pet';
 import QuickPanel from './components/QuickPanel';
+import { TaskAlarmAudio, TaskAlarmNotice } from './components/TaskAlarm';
 import { Dialog } from './components/ui';
 const StatsPage = lazy(() => import('./pages/StatsPage'));
 
@@ -257,9 +258,10 @@ export default function App() {
   );
   return (
     <div className={`app-shell page-${page}`}>
+      {state.alarm && state.settings.alarmSound && <TaskAlarmAudio />}
       <aside className="sidebar">
         <div className="brand">
-          <img className="brand-tile" src="./brand/tile.png" alt="" draggable={false} />
+          <img className="brand-mark" src="./art/clay/brand-p.webp" alt="" draggable={false} />
           <img
             className="brand-word"
             src="./brand/wordmark.png"
@@ -365,6 +367,7 @@ export default function App() {
           )}
         </main>
         <div className="toast-layer">
+          {state.alarm && <TaskAlarmNotice alarm={state.alarm} run={run} className="alarm-toast" />}
           {error && (
             <div className="error-toast" role="alert">
               <span>{error}</span>
