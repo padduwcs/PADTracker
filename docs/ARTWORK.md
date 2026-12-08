@@ -39,14 +39,10 @@ Các chương trình `scripts/cut-otter.py` và `scripts/cut-icons.py` tái tạ
 
 > Use case: stylized-concept. Create a compact understated desk-prop cutout for the PADTracker timer card. Provided reference is for matte tactile clay, palette, and soft upper-left light. Draw ONLY a small terracotta pot with three broad muted sage succulent leaves, slightly behind and above a tidy stack of two closed warm clay books with peach and muted honey covers. The objects sit at one coherent base line and form one tight compact cluster. View at the same slight three-quarter front angle as the laptop. The cluster will sit left and slightly behind the otter in the app, displayed around 65 pixels high, so clear proportions, softly rounded sculpted edges, very simple material, retreating muted colors. A truly transparent cutout with clear margins. No desk, horizon, floor, diffuse background shadows, letters, decals, characters, hanging ornaments, extra props, or scenery.
 
-**Chữ P trên thanh bên**
-
-> Use case: logo-brand. Create one small icon asset of a rounded friendly sculpted uppercase letter P for the PADTracker desktop sidebar. Use the little peach emblem at the top left of the cream/teal six-screen reference board as design reference; the cropped app screenshot is only placement context. A simple clean bold rounded P with one clear open transparent counter, a slightly forward lean, toasted peach/coral warm clay, matte tactile 3D volume, soft chamfered edges and subtle upper-left warm highlight. Nearly straight-on so the letter reads at 30 px. No other letters, subtitles, clocks, circles around the letter, character, stars, tags or background. Entire emblem tightly centered with a clear 10% border, truly transparent cutout, no opaque tile or outside shadow.
-
 </details>
 
 ## Logo và phông chữ
 
-Logo hệ thống lấy từ bảng `docs/brand/logo-sheet.png` qua `scripts/cut-logo.py`. `public/icon.png` và `build/icon.ico` dùng cho cửa sổ, thanh tác vụ và bộ cài. `public/brand/tray.png` dùng trong khay hệ thống. Thanh bên dùng chữ PADTracker từ `public/brand/wordmark.png` cạnh chữ P đất sét `public/art/clay/brand-p.webp`.
+Logo lấy từ bảng `docs/brand/logo-sheet.png` qua `scripts/cut-logo.py`. `public/brand/tile.png` là logo rái cá nền kem trên thanh bên, đặt cạnh chữ PADTracker trong `public/brand/wordmark.png`. `public/icon.png` là biểu tượng rái cá nền xanh dùng cho cửa sổ và khay hệ thống. `build/icon.ico` chứa cùng biểu tượng ở các kích thước dùng cho Start Menu và bộ cài.
 
 Be Vietnam Pro (SIL Open Font License, gói `@fontsource/be-vietnam-pro`) được đóng gói với các độ đậm 400–700 và bộ ký tự Latin cùng tiếng Việt.

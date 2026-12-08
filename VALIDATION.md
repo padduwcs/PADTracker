@@ -11,9 +11,9 @@
 
 GitHub Actions chạy cùng bộ kiểm thử đầu cuối trên `win-unpacked/PADTracker.exe` trước khi cung cấp artifact tải xuống. Xem [Windows build](https://github.com/padduwcs/PADTracker/actions/workflows/windows.yml) và [lệnh kiểm thử bản đóng gói](docs/DEVELOPMENT.md#kiểm-thử-và-đóng-gói).
 
-## Kết quả bản 1.2.0
+## Kết quả bản 1.2.1
 
-Kiểm tra định dạng, 29 kiểm thử đơn vị và 55 kiểm tra đầu cuối trên `win-unpacked/PADTracker.exe` đều đạt trên Windows x64. Bản đóng gói tạo đủ bộ cài NSIS và tệp portable.
+Kiểm tra định dạng, 29 kiểm thử đơn vị và 55 kiểm tra đầu cuối trên tệp `PADTracker.exe` đã cài đều đạt trên Windows x64. Bộ cài NSIS tạo mục PADTracker trong Start Menu. Mở từ lối tắt chạy đúng phiên bản 1.2.1 và giữ dữ liệu đang có.
 
 ## Các luồng được kiểm tra
 

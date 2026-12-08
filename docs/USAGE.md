@@ -4,10 +4,10 @@
 
 Tải tệp Windows x64 từ [Releases](https://github.com/padduwcs/PADTracker/releases/latest) hoặc từ [Windows build](https://github.com/padduwcs/PADTracker/actions/workflows/windows.yml?query=branch%3Amain+is%3Asuccess). Nếu tải từ Windows build, giải nén artifact **PADTracker-Windows-x64** trước khi mở tệp.
 
-| Tệp                         | Cách mở                                                                    |
-| --------------------------- | -------------------------------------------------------------------------- |
-| `PADTracker-Setup-*.exe`    | Chạy bộ cài, sau đó mở PADTracker từ Start Menu hoặc shortcut trên Desktop |
-| `PADTracker-Portable-*.exe` | Mở tệp trực tiếp. Dữ liệu vẫn lưu trong hồ sơ Windows của bạn              |
+| Tệp                         | Cách mở                                                         |
+| --------------------------- | --------------------------------------------------------------- |
+| `PADTracker-Setup-*.exe`    | Chạy bộ cài, sau đó bấm phím Windows và gõ **PADTracker** để mở |
+| `PADTracker-Portable-*.exe` | Mở tệp trực tiếp. Dữ liệu vẫn lưu trong hồ sơ Windows của bạn   |
 
 Bộ cài và portable chưa ký số nên Windows có thể hiện SmartScreen. Nếu cần xác minh tệp tải xuống, chạy `Get-FileHash -Algorithm SHA256 -LiteralPath 'tên-tệp.exe'` trong PowerShell và so với dòng của tệp trong `SHA256SUMS.txt` đi kèm.
 

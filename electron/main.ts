@@ -32,9 +32,9 @@ else {
   const dev = !app.isPackaged && !!process.env.PAD_DEV_SERVER_URL;
   const iconPath = join(root, 'dist/icon.png');
   const icon = () => nativeImage.createFromPath(iconPath);
-  /** The simplified "P clock" tile, sharp at every tray scale (16 DIP at 100–200 %). */
+  /** Use the same artwork as the app window and render it at each tray density. */
   const trayIcon = () => {
-    const source = nativeImage.createFromPath(join(root, 'dist/brand/tray.png'));
+    const source = icon();
     const image = nativeImage.createEmpty();
     for (const scaleFactor of [1, 1.25, 1.5, 2])
       image.addRepresentation({

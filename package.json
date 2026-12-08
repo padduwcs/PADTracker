@@ -1,7 +1,7 @@
 {
   "name": "padtracker",
   "productName": "PADTracker",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "PADTracker — Personal Activity & Duration Tracker",
   "author": "PADTracker",
   "private": true,
@@ -86,6 +86,7 @@
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
       "shortcutName": "PADTracker",
       "artifactName": "PADTracker-Setup-${version}.${ext}",
       "deleteAppDataOnUninstall": false
