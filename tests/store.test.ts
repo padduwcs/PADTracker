@@ -1,9 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { mkdtempSync, rmSync, readFileSync, readdirSync } from 'node:fs';
+import {
+  mkdtempSync,
+  mkdirSync,
+  rmSync,
+  rmdirSync,
+  readFileSync,
+  readdirSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import initSqlJs from 'sql.js';
 import { TrackerStore } from '../electron/store';
-import { dateKey, elapsed, partNumber, type Snapshot } from '../shared/model';
+import { dateKey, defaultSettings, elapsed, type Snapshot } from '../shared/model';
 import { previousRange, rangeFor, statistics } from '../shared/stats';
 
 let dir: string;
@@ -101,16 +110,18 @@ describe('actual-time timer', () => {
     expect(names).toEqual([task.name, lib[0].name, lib[2].name, lib[1].name, lib[3].name]);
     expect(() => store.execute({ type: 'daily.add', task, index: -1 })).toThrow();
   });
-  it('keeps the pet corner and language valid, and a new corner replaces a dragged position', () => {
-    store.execute({ type: 'settings', settings: { petX: 40, petY: 50 } });
-    store.execute({ type: 'settings', settings: { petCorner: 'top-left' } });
+  it('loads a saved pet position from a backup with the retired corner setting', async () => {
+    const sql = await initSqlJs();
+    const legacy = new sql.Database(store.backup());
+    legacy.run('UPDATE settings SET json=? WHERE id=1', [
+      JSON.stringify({ petCorner: 'top-left', petX: 40, petY: 50, theme: 'dark' }),
+    ]);
+    store.restore(legacy.export());
+    legacy.close();
     const s = store.snapshot().settings;
-    expect(s.petCorner).toBe('top-left');
-    expect([s.petX, s.petY]).toEqual([null, null]);
+    expect(s).not.toHaveProperty('petCorner');
+    expect([s.petX, s.petY, s.theme]).toEqual([40, 50, 'dark']);
     expect(s.language).toBe('vi');
-    expect(() =>
-      store.execute({ type: 'settings', settings: { petCorner: 'middle' as never } }),
-    ).toThrow();
     expect(() =>
       store.execute({ type: 'settings', settings: { language: 'xx' as never } }),
     ).toThrow();
@@ -237,15 +248,9 @@ describe('storage and tasks', () => {
     let state = store.snapshot();
     expect(state.tasks.find((t) => t.id === first.id)?.elapsed).toBe(0);
     expect(state.tasks.find((t) => t.id === second.id)?.elapsed).toBe(7000);
-    expect([first, second].map((t) => partNumber(t, state.tasks))).toEqual([1, 2]);
     store.execute({ type: 'daily.remove', id: first.id });
     state = store.snapshot();
-    expect(
-      partNumber(
-        state.tasks.find((t) => t.id === second.id)!,
-        state.tasks,
-      ),
-    ).toBe(0);
+    expect(state.tasks.filter((t) => !t.removed).map((t) => t.id)).toEqual([second.id]);
     expect(statistics(state, { start: state.today, end: state.today }, time).groups).toHaveLength(
       1,
     );
@@ -290,6 +295,50 @@ describe('storage and tasks', () => {
     add();
     expect(() => store.restore(new Uint8Array([1, 2, 3]))).toThrow();
     expect(store.snapshot().tasks).toHaveLength(1);
+  });
+  it('clears work, settings and managed backups without re-seeding the library', async () => {
+    const id = add();
+    store.execute({ type: 'settings', settings: { theme: 'dark', petScale: 1.2 } });
+    store.restore(store.backup());
+    store.execute({ type: 'timer.start', id });
+    advance(5000);
+    const manual = join(dir, 'my-backup.sqlite');
+    writeFileSync(manual, readFileSync(store.path));
+    expect(readdirSync(store.backupDir)).toHaveLength(1);
+    expect(readdirSync(dir).some((name) => name.includes('before-restore'))).toBe(true);
+
+    expect(store.clearData()).toBe(true);
+    const empty = {
+      library: [],
+      tasks: [],
+      sessions: [],
+      active: null,
+      currentTaskId: null,
+      settings: defaultSettings,
+    };
+    expect(store.snapshot()).toMatchObject(empty);
+    expect(readdirSync(store.backupDir)).toEqual([]);
+    expect(readdirSync(dir).some((name) => name.includes('before-restore'))).toBe(false);
+    expect(readFileSync(manual).length).toBeGreaterThan(0);
+    store.close();
+    store = await TrackerStore.open(join(dir, 'test.sqlite'), undefined, () => time);
+    expect(store.snapshot()).toMatchObject(empty);
+  });
+  it('keeps live data and its backups if writing the blank database fails', () => {
+    const id = add();
+    store.execute({ type: 'timer.start', id });
+    const original = readFileSync(store.path);
+    const copies = readdirSync(store.backupDir);
+    const temp = `${store.path}.tmp`;
+    mkdirSync(temp);
+    try {
+      expect(() => store.clearData()).toThrow();
+      expect(store.snapshot().active?.taskId).toBe(id);
+      expect(readFileSync(store.path)).toEqual(original);
+      expect(readdirSync(store.backupDir)).toEqual(copies);
+    } finally {
+      rmdirSync(temp);
+    }
   });
 });
 describe('statistics', () => {

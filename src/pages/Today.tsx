@@ -4,9 +4,6 @@ import {
   Play,
   Pause,
   Check,
-  Clock3,
-  Target,
-  CircleCheckBig,
   MoreHorizontal,
   Pencil,
   Trash2,
@@ -49,7 +46,6 @@ import Otter from '../Otter';
 import DailyRow from '../components/DailyRow';
 import { TaskIcon, PopupMenu } from '../components/ui';
 import { removeOnePart } from '../libraryParts';
-import { TaskName } from '../components/QuickPanel';
 
 const isLibraryDrag = (id: unknown) => String(id).startsWith('lib:');
 /**
@@ -104,7 +100,6 @@ export default function Today({
   );
   const planned = tasks.reduce((sum, t) => sum + t.duration * 60000, 0);
   const progress = planned ? Math.min(100, Math.round((total / planned) * 100)) : 0;
-  const done = tasks.filter((t) => t.completed).length;
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 7 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -140,15 +135,6 @@ export default function Today({
   const draggedLibrary = library.find((t) => `lib:${t.id}` === dragging);
   const draggedTask = tasks.find((t) => t.id === dragging);
   const spent = current ? elapsed(current, state, now) : 0;
-  const status = running
-    ? 'Đang tập trung'
-    : current && spent >= 1000
-      ? 'Đang tạm dừng'
-      : current
-        ? 'Việc tiếp theo'
-        : tasks.length
-          ? 'Hoàn thành'
-          : 'Bắt đầu ngày mới';
   return (
     <DndContext
       sensors={sensors}
@@ -174,13 +160,12 @@ export default function Today({
               <Plus size={16} />
             </button>
           </div>
-          <p className="library-hint">Kéo thả hoặc bấm + để thêm</p>
           <div className="library-stack">
             {library.map((t) => (
               <LibraryDrag
                 key={t.id}
                 task={t}
-                count={tasks.filter((d) => d.libraryId === t.id).length}
+                added={tasks.some((d) => d.libraryId === t.id)}
                 onAdd={() => run({ type: 'daily.add', libraryId: t.id })}
                 onRemoveOne={() => removeOnePart(state, run, confirm, t.id, t.name)}
               />
@@ -191,8 +176,8 @@ export default function Today({
           {header}
           <div className="today-columns">
             <section className="today-center">
-              <div className={`focus-card ${running ? 'is-running' : ''}`}>
-                <Otter laptop working={running} className="focus-art" />
+              <div className="focus-card">
+                <Otter laptop effects={false} />
                 {current && (
                   <div className="menu-holder focus-menu">
                     <button
@@ -241,10 +226,6 @@ export default function Today({
                   </div>
                 )}
                 <div className="focus-info">
-                  <span className="focus-status">
-                    {running && <i className="pulse" />}
-                    {status}
-                  </span>
                   {current ? (
                     <>
                       <h2>
@@ -252,15 +233,10 @@ export default function Today({
                           title="Chỉnh sửa công việc"
                           onClick={() => edit({ scope: 'daily', task: current })}
                         >
-                          <TaskName task={current} state={state} />
+                          {current.name}
                         </button>
                       </h2>
                       <div className="focus-time num">{clock(spent)}</div>
-                      <div className="focus-plan num">
-                        {current.duration
-                          ? `Dự kiến ${durationText(current.duration * 60000)}`
-                          : 'Thời lượng linh hoạt'}
-                      </div>
                       <div className="focus-controls">
                         <button
                           className="timer-button orange"
@@ -295,15 +271,12 @@ export default function Today({
                   ) : (
                     <>
                       <h2>{tasks.length ? 'Xong hết việc hôm nay' : 'Chưa có việc nào'}</h2>
-                      <p className="focus-plan">
-                        {tasks.length
-                          ? 'Nghỉ ngơi chút nhé, hoặc thêm việc mới.'
-                          : 'Kéo việc từ kho bên trái vào danh sách.'}
-                      </p>
-                      <button className="hero-add" onClick={() => edit({ scope: 'daily' })}>
-                        <Plus size={15} />
-                        Thêm công việc
-                      </button>
+                      {!tasks.length && (
+                        <button className="hero-add" onClick={() => edit({ scope: 'daily' })}>
+                          <Plus size={15} />
+                          Thêm công việc
+                        </button>
+                      )}
                     </>
                   )}
                 </div>
@@ -338,70 +311,44 @@ export default function Today({
                       {slot !== null && slot >= list.length && <DropSlot />}
                     </div>
                   </SortableContext>
-                ) : (
-                  <div className="empty-workspace">
-                    <p>Kéo việc từ kho vào đây hoặc</p>
-                    <button className="text-button" onClick={() => edit({ scope: 'daily' })}>
-                      <Plus size={14} />
-                      tạo việc mới
-                    </button>
-                  </div>
-                )}
+                ) : library.length ? (
+                  <div className="empty-workspace">Thả công việc từ kho vào đây</div>
+                ) : null}
                 {!!list.length && (
                   <button className="add-daily" onClick={() => edit({ scope: 'daily' })}>
                     <Plus size={14} />
-                    Thêm việc phát sinh
+                    Thêm công việc
                   </button>
                 )}
               </DailyDrop>
             </section>
             <aside className="panel progress-panel" aria-label="Tiến độ hôm nay">
               <h2>Tiến độ hôm nay</h2>
-              <div
-                className="progress-ring"
-                role="img"
-                aria-label={`Đã đạt ${progress}% thời gian dự kiến`}
-                style={{ '--progress': `${progress}%` } as React.CSSProperties}
-              >
-                <div>
-                  <strong className="num">
-                    {progress}
-                    <small>%</small>
-                  </strong>
-                  <span>thời gian dự kiến</span>
-                </div>
-              </div>
-              <div className="metric-list">
-                <div className="metric-row">
-                  <span className="metric-icon">
-                    <Clock3 size={17} />
-                  </span>
+              {planned > 0 && (
+                <div
+                  className="progress-ring"
+                  role="img"
+                  aria-label={`Đã đạt ${progress}% thời gian dự kiến`}
+                  style={{ '--progress': `${progress}%` } as React.CSSProperties}
+                >
                   <div>
-                    <span>Đã thực hiện</span>
-                    <strong className="num">{durationText(total)}</strong>
-                  </div>
-                </div>
-                <div className="metric-row">
-                  <span className="metric-icon">
-                    <Target size={17} />
-                  </span>
-                  <div>
-                    <span>Mục tiêu</span>
-                    <strong className="num">{planned ? durationText(planned) : '—'}</strong>
-                  </div>
-                </div>
-                <div className="metric-row">
-                  <span className="metric-icon">
-                    <CircleCheckBig size={17} />
-                  </span>
-                  <div>
-                    <span>Hoàn thành</span>
                     <strong className="num">
-                      {done} / {tasks.length} việc
+                      {progress}
+                      <small>%</small>
                     </strong>
                   </div>
                 </div>
-              </div>
+              )}
+              <dl className="progress-totals">
+                <dt>Đã làm</dt>
+                <dd className="num">{durationText(total)}</dd>
+                {planned > 0 && (
+                  <>
+                    <dt>Mục tiêu</dt>
+                    <dd className="num">{durationText(planned)}</dd>
+                  </>
+                )}
+              </dl>
             </aside>
           </div>
         </div>
@@ -419,9 +366,7 @@ export default function Today({
             <TaskIcon task={draggedTask} small />
             <div className="daily-row-body">
               <div className="daily-row-title">
-                <span className="task-name-button">
-                  <TaskName task={draggedTask} state={state} />
-                </span>
+                <span className="task-name-button">{draggedTask.name}</span>
                 <span className="row-time num">
                   {hoursMinutes(elapsed(draggedTask, state, now))}{' '}
                   <small>
@@ -450,12 +395,12 @@ function DailyDrop({ children }: { children: React.ReactNode }) {
 /** A library task in Today's side list: drag it in, or press + (again for another part). */
 function LibraryDrag({
   task,
-  count,
+  added,
   onAdd,
   onRemoveOne,
 }: {
   task: LibraryTask;
-  count: number;
+  added: boolean;
   onAdd: () => void;
   onRemoveOne: () => void;
 }) {
@@ -464,7 +409,7 @@ function LibraryDrag({
   return (
     <div
       ref={setNodeRef}
-      className={`library-mini menu-holder ${count ? 'added' : ''} ${isDragging ? 'dragging' : ''}`}
+      className={`library-mini menu-holder ${isDragging ? 'dragging' : ''}`}
       onContextMenu={(e) => {
         e.preventDefault();
         setMenu(true);
@@ -475,14 +420,14 @@ function LibraryDrag({
           close={() => setMenu(false)}
           items={[
             {
-              label: count ? 'Thêm một lần nữa' : 'Thêm vào hôm nay',
+              label: 'Thêm vào hôm nay',
               icon: <Plus size={14} />,
               action: onAdd,
             },
-            ...(count
+            ...(added
               ? [
                   {
-                    label: 'Bỏ một lần khỏi hôm nay',
+                    label: 'Bỏ khỏi hôm nay',
                     icon: <Minus size={14} />,
                     action: onRemoveOne,
                   },
@@ -493,17 +438,14 @@ function LibraryDrag({
       )}
       <div className="library-drag-handle" {...listeners} {...attributes}>
         <TaskIcon task={task} small />
-        <span className="library-name">{task.name}</span>
+        <span className="library-name" title={task.name}>
+          {task.name}
+        </span>
       </div>
-      {count > 0 && (
-        <i className="library-count" title={`Đã thêm ${count} lần vào hôm nay`}>
-          {count > 1 ? `×${count}` : <Check size={12} strokeWidth={3} />}
-        </i>
-      )}
       <button
         className="library-add"
         aria-label={`Thêm ${task.name} vào hôm nay`}
-        title={count ? 'Thêm một lần nữa' : 'Thêm vào hôm nay'}
+        title="Thêm vào hôm nay"
         onClick={onAdd}
       >
         <Plus size={15} />

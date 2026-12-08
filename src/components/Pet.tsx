@@ -25,6 +25,7 @@ export default function Pet({
   const [dragging, setDragging] = useState(false);
   const [happy, setHappy] = useState(false);
   const press = useRef<{ x: number; y: number; dragging: boolean } | null>(null);
+  const ignoreClick = useRef(false);
   const { tasks, current } = quickTasks(state);
   const scale = state.settings.petScale;
   // A little hop whenever one more of today's tasks is finished.
@@ -54,12 +55,14 @@ export default function Pet({
     press.current = null;
     setDragging(false);
     if (p?.dragging) void window.pad.petDrag('end');
-    return p;
   }
   return (
     <div
       className={`desktop-pet ${expanded ? 'expanded' : ''} ${dragging ? 'is-dragging' : ''}`}
       style={{ zoom: scale }}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') setExpanded(false);
+      }}
       onWheel={(e) => {
         if (e.ctrlKey) resize(scale + (e.deltaY < 0 ? PET_SCALE_STEP : -PET_SCALE_STEP));
       }}
@@ -98,6 +101,7 @@ export default function Pet({
           aria-expanded={expanded}
           onPointerDown={(e) => {
             if (e.button !== 0) return;
+            ignoreClick.current = false;
             e.currentTarget.setPointerCapture(e.pointerId);
             press.current = { x: e.screenX, y: e.screenY, dragging: false };
           }}
@@ -106,38 +110,35 @@ export default function Pet({
             if (!p || p.dragging) return;
             if (Math.hypot(e.screenX - p.x, e.screenY - p.y) > DRAG_THRESHOLD) {
               p.dragging = true;
+              ignoreClick.current = true;
               setDragging(true);
               void window.pad.petDrag('start');
             }
           }}
-          onPointerUp={() => {
-            const p = endPress();
-            if (p && !p.dragging) setExpanded(!expanded);
-          }}
+          onPointerUp={endPress}
           onLostPointerCapture={endPress}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              setExpanded(!expanded);
-            }
+          onClick={(e) => {
+            if (e.detail === 0 || !ignoreClick.current) setExpanded((open) => !open);
           }}
         >
           <Otter mood={mood} />
         </button>
         <div className="pet-cushion" aria-hidden="true" />
       </div>
-      <CurrentTask
-        state={state}
-        now={now}
-        run={run}
-        current={current}
-        className="pet-controls"
-        onName={() => setExpanded(!expanded)}
-      />
+      <div className="pet-dock">
+        <CurrentTask
+          state={state}
+          now={now}
+          run={run}
+          current={current}
+          className="pet-controls"
+          onName={() => setExpanded((open) => !open)}
+        />
+      </div>
       {expanded && (
         <div className="pet-popup">
           <div className="pet-popup-title">
-            <strong>Việc chưa xong hôm nay</strong>
+            {tasks.length > 0 && <strong>Việc chưa xong</strong>}
             <button className="icon-button" aria-label="Thu gọn" onClick={() => setExpanded(false)}>
               <ChevronDown size={17} />
             </button>

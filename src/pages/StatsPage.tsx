@@ -71,6 +71,8 @@ export default function StatsPage({
     return statistics(state, { start: dateKey(start), end: anchor }, now, library).bars;
   }, [period, data, state, anchor, now, library]);
   const focus = period === 'day' ? anchor : state.today;
+  const totalHours = Math.floor(data.total / 3600000);
+  const totalMinutes = Math.floor(data.total / 60000) % 60;
   // Days with nothing recorded keep a short grey bar, so the week still reads as a week.
   const peak = Math.max(0, ...barSource.map((b) => b.value));
   const bars = barSource.map((b) => ({
@@ -150,13 +152,15 @@ export default function StatsPage({
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={bars} margin={{ top: 10, right: 0, left: 0, bottom: 0 }}>
                 <defs>
-                  <linearGradient id="barGradient" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0" stopColor="#8cc4bd" />
-                    <stop offset="1" stopColor="#3a837d" />
+                  <linearGradient id="barGradient" x1="0" y1="0" x2="1" y2="0.75">
+                    <stop offset="0" stopColor="#aaded4" />
+                    <stop offset=".35" stopColor="#6aa69e" />
+                    <stop offset="1" stopColor="#30716d" />
                   </linearGradient>
-                  <linearGradient id="barFocus" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0" stopColor="#ffbe9c" />
-                    <stop offset="1" stopColor="#ee8758" />
+                  <linearGradient id="barFocus" x1="0" y1="0" x2="1" y2="0.75">
+                    <stop offset="0" stopColor="#ffcead" />
+                    <stop offset=".35" stopColor="#f8ad80" />
+                    <stop offset="1" stopColor="#cd774f" />
                   </linearGradient>
                 </defs>
                 <XAxis
@@ -214,15 +218,19 @@ export default function StatsPage({
                   <defs>
                     {data.groups.map((g, i) => (
                       <linearGradient id={`pie-${i}`} key={g.id} x1="0" y1="0" x2="1" y2="1">
-                        <stop offset="0" stopColor={g.color} stopOpacity=".78" />
-                        <stop offset="1" stopColor={g.color} />
+                        <stop offset="0" stopColor={`color-mix(in srgb, ${g.color}, white 30%)`} />
+                        <stop offset=".46" stopColor={g.color} />
+                        <stop
+                          offset="1"
+                          stopColor={`color-mix(in srgb, ${g.color}, #172e30 26%)`}
+                        />
                       </linearGradient>
                     ))}
                   </defs>
                   <Pie
                     data={data.total ? data.groups : [{ value: 1 }]}
                     dataKey="value"
-                    innerRadius="69%"
+                    innerRadius="64%"
                     outerRadius="91%"
                     stroke="var(--panel)"
                     strokeWidth={data.groups.length > 1 ? 2 : 0}
@@ -247,14 +255,14 @@ export default function StatsPage({
                 </PieChart>
               </ResponsiveContainer>
               <div className="donut-center">
-                <strong>
-                  {data.total < 60000
-                    ? Math.floor(data.total / 1000)
-                    : `${Math.floor(data.total / 3600000)}h`}
+                <strong className="num">
+                  {totalHours
+                    ? `${totalHours} giờ`
+                    : totalMinutes
+                      ? `${totalMinutes} phút`
+                      : `${Math.floor(data.total / 1000)} giây`}
                 </strong>
-                <span>
-                  {data.total < 60000 ? 'giây' : `${Math.floor(data.total / 60000) % 60}m`}
-                </span>
+                {!!totalHours && !!totalMinutes && <span className="num">{totalMinutes} phút</span>}
               </div>
             </div>
             <div className="chart-legend">
@@ -262,7 +270,7 @@ export default function StatsPage({
                 data.groups.map((g) => (
                   <div key={g.id}>
                     <i style={{ background: g.color }} />
-                    <span>{g.name}</span>
+                    <span title={g.name}>{g.name}</span>
                     <strong className="num">{Math.round((g.value / data.total) * 100)}%</strong>
                   </div>
                 ))
@@ -273,9 +281,9 @@ export default function StatsPage({
           </div>
         </section>
       </div>
-      <section className="stats-table">
-        <h2>Theo công việc</h2>
-        {data.groups.length ? (
+      {data.groups.length > 0 && (
+        <section className="panel stats-table">
+          <h2>Theo công việc</h2>
           <table>
             <thead>
               <tr>
@@ -301,10 +309,8 @@ export default function StatsPage({
               ))}
             </tbody>
           </table>
-        ) : (
-          <p className="small-empty">Chưa có dữ liệu.</p>
-        )}
-      </section>
+        </section>
+      )}
     </div>
   );
 }

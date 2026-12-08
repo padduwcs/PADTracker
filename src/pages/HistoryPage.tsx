@@ -17,7 +17,6 @@ import {
 } from '../../shared/model';
 import { longDate } from '../format';
 import { TaskIcon, EmptyState } from '../components/ui';
-import { TaskName } from '../components/QuickPanel';
 
 const time = (ms: number) =>
   new Date(ms).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
@@ -46,8 +45,6 @@ export default function HistoryPage({
     .filter((t) => t.date === selected && (!t.removed || spent(t) > 0))
     .sort((a, b) => Number(spent(b) > 0) - Number(spent(a) > 0) || a.position - b.position);
   const total = tasks.reduce((s, t) => s + spent(t), 0);
-  const sessions = tasks.reduce((s, t) => s + t.sessionCount, 0);
-  const planned = tasks.filter((t) => !t.removed);
   const days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
   const offset = (month.getDay() + 6) % 7;
   // Time per day, for the calendar's shading (relative to the busiest day of the month).
@@ -143,10 +140,7 @@ export default function HistoryPage({
           <button className="icon-button" aria-label="Ngày trước" onClick={() => step(-1)}>
             <ChevronLeft size={16} />
           </button>
-          <h2>
-            {longDate(selected)}
-            {selected === state.today && <span className="today-tag">Hôm nay</span>}
-          </h2>
+          <h2>{longDate(selected)}</h2>
           <button
             className="icon-button"
             aria-label="Ngày sau"
@@ -155,31 +149,21 @@ export default function HistoryPage({
           >
             <ChevronRight size={16} />
           </button>
-        </div>
-        <div className="day-summary">
-          <div>
-            <span>Tổng thời gian</span>
-            <strong className="num">{durationText(total)}</strong>
-          </div>
-          <div>
-            <span>Số phiên</span>
-            <strong className="num">{sessions}</strong>
-          </div>
-          <div>
-            <span>Hoàn thành</span>
-            <strong className="num">
-              {planned.filter((t) => t.completed).length} / {planned.length}
-            </strong>
-          </div>
+          {tasks.length > 0 && (
+            <p className="history-total">
+              Tổng <strong className="num">{durationText(total)}</strong>
+            </p>
+          )}
         </div>
         {!tasks.length ? (
-          <EmptyState
-            icon={<HistoryIcon size={26} />}
-            title="Ngày này chưa có dữ liệu"
-            text="Chọn một ngày có màu trên lịch để xem lại."
-          />
+          <EmptyState icon={<HistoryIcon size={26} />} title="Ngày này chưa có dữ liệu" />
         ) : (
           <div className="history-task-list">
+            <div className="history-column-headings">
+              <span>Công việc</span>
+              <span>Đã làm</span>
+              <span>Dự kiến</span>
+            </div>
             {tasks.map((t) => {
               const value = spent(t);
               const plan = t.duration * 60000;
@@ -193,7 +177,7 @@ export default function HistoryPage({
                     <TaskIcon task={t} small />
                     <div className="history-task-main">
                       <strong>
-                        <TaskName task={t} state={state} />
+                        <span title={t.name}>{t.name}</span>
                         {t.completed && (
                           <span className="done-mark" title="Đã hoàn thành">
                             <Check size={11} strokeWidth={3} />
@@ -209,9 +193,11 @@ export default function HistoryPage({
                         />
                       </div>
                     </div>
-                    <span className="history-time num">
+                    <span className="history-time actual num">
                       {value ? durationText(value) : 'Chưa làm'}
-                      {!!plan && <small>/ {durationText(plan)}</small>}
+                    </span>
+                    <span className="history-time planned num">
+                      {plan ? durationText(plan) : 'Linh hoạt'}
                     </span>
                     <ChevronDown className={expanded === t.id ? 'rotated' : ''} size={15} />
                   </button>

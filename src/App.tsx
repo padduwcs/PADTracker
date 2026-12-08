@@ -132,6 +132,22 @@ export default function App() {
       setBusy(false);
     }
   }
+  async function clearData() {
+    setBusy(true);
+    setError('');
+    setToast(null);
+    try {
+      const copiesDeleted = await window.pad.clearData();
+      setSearch('');
+      setHistoryDay(dateKey());
+      if (copiesDeleted) setToast({ text: 'Đã xóa toàn bộ dữ liệu' });
+      else setError('Đã xóa dữ liệu chính. Một số bản sao lưu tự động chưa xóa được.');
+    } catch (e) {
+      setError(String(e).replace(/^Error:.*?Error: /, ''));
+    } finally {
+      setBusy(false);
+    }
+  }
   if (!state)
     return (
       <div className="loading-screen">
@@ -338,7 +354,13 @@ export default function App() {
                 </Suspense>
               )}
               {page === 'settings' && (
-                <SettingsPage state={state} run={run} busy={busy} fileAction={fileAction} />
+                <SettingsPage
+                  state={state}
+                  run={run}
+                  busy={busy}
+                  fileAction={fileAction}
+                  clearData={clearData}
+                />
               )}
             </div>
           )}

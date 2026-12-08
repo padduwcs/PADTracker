@@ -2,18 +2,9 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Check, ChevronDown, X } from 'lucide-react';
 import TaskGlyph from './TaskGlyph';
 
-export function TaskIcon({
-  task,
-  small = false,
-}: {
-  task: { icon: string; color: string };
-  small?: boolean;
-}) {
+export function TaskIcon({ task, small = false }: { task: { icon: string }; small?: boolean }) {
   return (
-    <div
-      className={`task-icon ${small ? 'small' : ''}`}
-      style={{ '--task-color': task.color } as React.CSSProperties}
-    >
+    <div className={`task-icon ${small ? 'small' : ''}`}>
       <TaskGlyph icon={task.icon} />
     </div>
   );

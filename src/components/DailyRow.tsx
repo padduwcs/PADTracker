@@ -5,7 +5,6 @@ import { CSS } from '@dnd-kit/utilities';
 import { hoursMinutes, elapsed, type DailyTask, type Snapshot } from '../../shared/model';
 import type { Run } from '../types';
 import { TaskIcon, PopupMenu } from './ui';
-import { TaskName } from './QuickPanel';
 export default function DailyRow({
   task,
   state,
@@ -34,6 +33,7 @@ export default function DailyRow({
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       data-row
+      aria-current={current || undefined}
       // The whole row can be dragged with the pointer (after a 7 px move, so clicks still work);
       // the keyboard drag stays on the grip so Enter/Space on the row's buttons do not start one.
       onPointerDown={listeners?.onPointerDown as React.PointerEventHandler | undefined}
@@ -51,7 +51,7 @@ export default function DailyRow({
       <div className="daily-row-body">
         <div className="daily-row-title">
           <button className="task-name-button" onClick={edit}>
-            <TaskName task={task} state={state} />
+            {task.name}
           </button>
           <span className="row-time num">
             {hoursMinutes(time)}{' '}
@@ -67,8 +67,6 @@ export default function DailyRow({
           />
         </div>
       </div>
-      {/* Play, complete and more sit in one row: complete and more fade in on hover, but their
-          space is always kept so nothing shifts or overlaps. */}
       <div className="row-actions">
         <button
           className={`row-play ${active ? 'playing' : ''}`}
