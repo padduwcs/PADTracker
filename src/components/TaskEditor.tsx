@@ -3,7 +3,7 @@ import { Check, Clock3 } from 'lucide-react';
 import { durationText, type TaskInput } from '../../shared/model';
 import type { Editor } from '../types';
 import { Dialog, TaskIcon } from './ui';
-import TaskGlyph from './TaskGlyph';
+import TaskGlyph, { taskStickers } from './TaskGlyph';
 const colors = [
   '#4d9993',
   '#ee946c',
@@ -14,24 +14,8 @@ const colors = [
   '#b69a87',
   '#81a877',
 ];
-const emojiOptions = [
-  '💻',
-  '📖',
-  '📙',
-  '🏋️',
-  '🪷',
-  '🎨',
-  '🎵',
-  '☕',
-  '📝',
-  '🚶',
-  '🧹',
-  '🎯',
-  '🌱',
-  '🧠',
-  '🎸',
-  '🍳',
-];
+const stickerOptions = Object.keys(taskStickers);
+const maxDuration = 10080;
 
 export default function TaskEditor({
   editor,
@@ -46,7 +30,12 @@ export default function TaskEditor({
   const [icon, setIcon] = useState(editor.task?.icon || '📝');
   const [color, setColor] = useState(editor.task?.color || colors[0]);
   const [duration, setDuration] = useState(String(editor.task?.duration ?? 60));
+  const [durationInvalid, setDurationInvalid] = useState(false);
   const [saving, setSaving] = useState(false);
+  function changeDuration(value: string) {
+    setDuration(value);
+    setDurationInvalid(false);
+  }
   return (
     <Dialog
       title={
@@ -74,7 +63,7 @@ export default function TaskEditor({
           <label>
             Tên công việc
             <input
-              autoFocus
+              data-autofocus
               required
               maxLength={100}
               value={name}
@@ -83,13 +72,16 @@ export default function TaskEditor({
             />
           </label>
         </div>
-        <label className="field-label">Biểu tượng</label>
-        <div className="emoji-picker">
-          {emojiOptions.map((emoji) => (
+        <span className="field-label" id="task-sticker-label">
+          Biểu tượng
+        </span>
+        <div className="emoji-picker" role="group" aria-labelledby="task-sticker-label">
+          {stickerOptions.map((emoji) => (
             <button
               key={emoji}
               type="button"
               aria-label={`Chọn biểu tượng ${emoji}`}
+              aria-pressed={icon === emoji}
               className={icon === emoji ? 'selected' : ''}
               onClick={() => setIcon(emoji)}
             >
@@ -97,8 +89,10 @@ export default function TaskEditor({
             </button>
           ))}
         </div>
-        <label className="field-label">Màu sắc</label>
-        <div className="color-picker">
+        <span className="field-label" id="task-color-label">
+          Màu sắc
+        </span>
+        <div className="color-picker" role="group" aria-labelledby="task-color-label">
           {colors.map((c) => (
             <button
               type="button"
@@ -115,27 +109,40 @@ export default function TaskEditor({
         <label className="field-label" htmlFor="duration-input">
           Thời lượng dự kiến
         </label>
-        <div className="duration-field">
-          <Clock3 size={17} />
+        <div className={`duration-field ${durationInvalid ? 'invalid' : ''}`}>
+          <Clock3 size={17} aria-hidden="true" />
           <input
             id="duration-input"
             type="number"
+            inputMode="numeric"
             min="0"
-            max="10080"
+            max={maxDuration}
             step="1"
             required
             value={duration}
-            onChange={(e) => setDuration(e.target.value)}
+            aria-invalid={durationInvalid || undefined}
+            aria-describedby={durationInvalid ? 'duration-unit duration-error' : 'duration-unit'}
+            onChange={(e) => changeDuration(e.target.value)}
+            onInvalid={(e) => {
+              e.preventDefault();
+              setDurationInvalid(true);
+              e.currentTarget.focus();
+            }}
           />
-          <span>phút</span>
+          <span id="duration-unit">phút</span>
         </div>
+        {durationInvalid && (
+          <p className="field-error" id="duration-error" role="alert">
+            Nhập số phút nguyên từ 0 đến {maxDuration.toLocaleString('vi-VN')}.
+          </p>
+        )}
         <div className="duration-shortcuts">
           {[0, 15, 30, 60, 120].map((v) => (
             <button
               key={v}
               type="button"
-              className={Number(duration) === v ? 'active' : ''}
-              onClick={() => setDuration(String(v))}
+              aria-pressed={duration !== '' && Number(duration) === v}
+              onClick={() => changeDuration(String(v))}
             >
               {v === 0 ? 'Linh hoạt' : durationText(v * 60000)}
             </button>

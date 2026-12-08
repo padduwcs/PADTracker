@@ -37,7 +37,7 @@ export default function SettingsPage({
           <h2>Desktop Pet</h2>
           <div className="pet-settings">
             <div className="pet-preview">
-              <Otter working={!!state.active} effects={false} />
+              <Otter />
               <span className="pet-preview-cushion" />
             </div>
             <div>

@@ -19,11 +19,11 @@
   --r-lg: 18px;
   --r-xl: 22px;
 
-  --bg: #eae3da;
-  --bg-glow: #fffaf4;
-  --panel: #f5efe8;
-  --panel-start: #fcf8f2;
-  --panel-end: #eee6dc;
+  --bg: #e9e1d9;
+  --bg-glow: #f8f2ec;
+  --panel: #f5eee7;
+  --panel-start: #fffaf5;
+  --panel-end: #ede3d9;
   --panel-grad: linear-gradient(164deg, var(--panel-start), var(--panel-end));
   --raised-grad: linear-gradient(165deg, #fffdf8, #f0e9df);
   --raised-hover: linear-gradient(165deg, #fffefb, #f7eee3);
@@ -35,10 +35,10 @@
   --line: #7a62501c;
   --line-strong: #7a625033;
   --rim: #ffffffd9;
-  --edge: #aa938666;
-  --glyph-shadow: drop-shadow(0 1px 1px #513b2d5c) drop-shadow(0 3px 3px #513b2d22);
+  --edge: #a98f7d64;
+  --glyph-shadow: drop-shadow(0 1px 0.5px #523b3242) drop-shadow(0 4px 4px #523b3230);
 
-  --teal: #3a837d;
+  --teal: #327a74;
   --teal-strong: #2e716c;
   --teal-grad: linear-gradient(180deg, #6fb1a9 0%, #3a837d 100%);
   --teal-soft: #e0ece8;
@@ -51,17 +51,18 @@
   --shadow-raised: inset 0 1px 0 #ffffff, 0 2px 2px #5a46351a, 0 5px 9px -5px #5a463546;
   --shadow-hover:
     inset 0 1px 0 #ffffff, inset 0 -1px 0 #7a62500d, 0 2px 4px #5a46351a, 0 10px 20px -8px #5a463538;
-  --shadow-panel: inset 0 1px 0 #ffffff, 0 2px 3px #5a46351b, 0 11px 18px -10px #5a46354d;
+  --shadow-panel:
+    inset 0 1px 0 #fff, inset 0 -1px 0 #a0725421, 0 2px 3px #5a463524, 0 11px 20px -10px #5a463566;
   --shadow-sunken: inset 0 1px 2px #5a46351f, inset 0 -1px 0 #ffffffa6;
   --shadow-pop: 0 2px 6px #31291e1a, 0 16px 40px -12px #31291e40;
   color-scheme: light;
 }
 :root[data-theme='dark'] {
-  --bg: #192325;
-  --bg-glow: #2d3b3c;
-  --panel: #2a3536;
-  --panel-start: #343f40;
-  --panel-end: #252f31;
+  --bg: #182224;
+  --bg-glow: #273738;
+  --panel: #2c3838;
+  --panel-start: #394746;
+  --panel-end: #293536;
   --raised-grad: linear-gradient(165deg, #3e4949, #2d3839);
   --raised-hover: linear-gradient(165deg, #495656, #354242);
   --sunken: #202a2b;
@@ -71,9 +72,9 @@
   --muted: #a2b0aa;
   --line: #c8e6dc14;
   --line-strong: #c8e6dc26;
-  --rim: #dfefe321;
+  --rim: #c2dcd52e;
   --edge: #10191bcc;
-  --glyph-shadow: brightness(1.08) drop-shadow(0 2px 1px #111a1a85) drop-shadow(0 4px 4px #101a1b50);
+  --glyph-shadow: drop-shadow(0 1px 1px #0a13166b) drop-shadow(0 4px 4px #0a13165c);
 
   --teal: #78bcb1;
   --teal-strong: #8fcabf;
@@ -85,7 +86,9 @@
 
   --shadow-raised: inset 0 1px 0 #ffffff12, 0 2px 3px #07101259, 0 6px 10px -5px #0710127a;
   --shadow-hover: inset 0 1px 0 #ffffff17, 0 2px 4px #07101259, 0 10px 20px -8px #07101280;
-  --shadow-panel: inset 0 1px 0 #ffffff12, 0 2px 4px #0710127a, 0 12px 18px -10px #0710128c;
+  --shadow-panel:
+    inset 0 1px 0 #dbf7e917, inset 0 -1px 0 #0c1b1c54, 0 2px 4px #0710127a,
+    0 12px 20px -10px #0710128c;
   --shadow-sunken: inset 0 1px 2px #0710124d, inset 0 -1px 0 #ffffff0a;
   --shadow-pop: 0 2px 6px #0710124d, 0 16px 40px -12px #07101299;
   color-scheme: dark;
@@ -153,7 +156,8 @@ input {
 input::placeholder {
   color: var(--muted);
 }
-input:focus {
+input:not([type='range']):focus {
+  outline: none;
   border-color: var(--teal);
 }
 svg {

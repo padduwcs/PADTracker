@@ -1,4 +1,13 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import {
+  useEffect,
+  useEffectEvent,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { createPortal } from 'react-dom';
 import { Check, ChevronDown, X } from 'lucide-react';
 import TaskGlyph from './TaskGlyph';
 
@@ -75,39 +84,101 @@ export function PopupMenu({
   items: { label: string; icon: ReactNode; action: () => void; danger?: boolean }[];
   close: () => void;
 }) {
-  useEffect(() => {
-    const f = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') close();
+  const anchor = useRef<HTMLSpanElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLElement | null>(null);
+  function dismiss() {
+    trigger.current?.focus({ preventScroll: true });
+    close();
+  }
+  const closeOnScroll = useEffectEvent((event: Event) => {
+    if (event.target instanceof Node && menu.current?.contains(event.target)) return;
+    dismiss();
+  });
+  useLayoutEffect(() => {
+    const panel = menu.current!;
+    const holder = anchor.current!.parentElement!;
+    const button = holder.querySelector<HTMLElement>('button[aria-haspopup="menu"]');
+    trigger.current =
+      button ?? holder.querySelector('button') ?? (document.activeElement as HTMLElement);
+    const inset = 8;
+    const at = (button ?? holder).getBoundingClientRect();
+    const left = Math.max(inset, Math.min(at.right, innerWidth - inset) - panel.offsetWidth);
+    const below = at.bottom + 4;
+    const above = at.top - panel.offsetHeight - 4;
+    const top = below + panel.offsetHeight <= innerHeight - inset ? below : Math.max(inset, above);
+    panel.style.left = `${left}px`;
+    panel.style.top = `${top}px`;
+    panel.querySelector('button')?.focus({ preventScroll: true });
+    const closeMenu = (event: Event) => closeOnScroll(event);
+    window.addEventListener('scroll', closeMenu, true);
+    window.addEventListener('resize', closeMenu);
+    return () => {
+      window.removeEventListener('scroll', closeMenu, true);
+      window.removeEventListener('resize', closeMenu);
     };
-    window.addEventListener('keydown', f);
-    return () => window.removeEventListener('keydown', f);
-  }, [close]);
+  }, []);
   return (
     <>
-      <div
-        className="menu-scrim"
-        onClick={close}
-        onContextMenu={(e) => {
-          e.preventDefault();
-          close();
-        }}
-      />
-      <div className="popup-menu" role="menu">
-        {items.map((item) => (
-          <button
-            role="menuitem"
-            key={item.label}
-            className={item.danger ? 'danger' : ''}
-            onClick={() => {
-              close();
-              item.action();
+      <span ref={anchor} hidden />
+      {createPortal(
+        <>
+          <div
+            className="menu-scrim"
+            onClick={dismiss}
+            onPointerDown={(e) => e.stopPropagation()}
+            onContextMenu={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              dismiss();
+            }}
+          />
+          <div
+            ref={menu}
+            className="popup-menu"
+            role="menu"
+            onPointerDown={(e) => e.stopPropagation()}
+            onContextMenu={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape' || e.key === 'Tab') {
+                if (e.key === 'Escape') e.preventDefault();
+                e.stopPropagation();
+                dismiss();
+                return;
+              }
+              if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
+              e.preventDefault();
+              const buttons = [...e.currentTarget.querySelectorAll('button')];
+              const current = buttons.indexOf(document.activeElement as HTMLButtonElement);
+              let next = current + (e.key === 'ArrowUp' ? -1 : 1);
+              if (e.key === 'Home') next = 0;
+              if (e.key === 'End') next = buttons.length - 1;
+              buttons[(next + buttons.length) % buttons.length]?.focus();
             }}
           >
-            {item.icon}
-            {item.label}
-          </button>
-        ))}
-      </div>
+            {items.map((item) => (
+              <button
+                type="button"
+                role="menuitem"
+                tabIndex={-1}
+                key={item.label}
+                className={item.danger ? 'danger' : ''}
+                onClick={() => {
+                  dismiss();
+                  item.action();
+                }}
+              >
+                {item.icon}
+                {item.label}
+              </button>
+            ))}
+          </div>
+        </>,
+        document.body,
+      )}
     </>
   );
 }
@@ -122,14 +193,20 @@ export function Dialog({
   children: ReactNode;
   small?: boolean;
 }) {
-  useEffect(() => {
+  const content = useRef<HTMLElement>(null);
+  const dismiss = useEffectEvent(close);
+  useLayoutEffect(() => {
     const previously = document.activeElement as HTMLElement;
+    const section = content.current!;
+    (
+      section.querySelector<HTMLElement>('[data-autofocus]') ?? section.querySelector('button')
+    )?.focus();
     const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') close();
+      if (e.key === 'Escape' && !e.defaultPrevented) dismiss();
       if (e.key === 'Tab') {
         const focusable = [
-          ...document.querySelectorAll<HTMLElement>(
-            '.dialog button:not([disabled]), .dialog input, .dialog select',
+          ...section.querySelectorAll<HTMLElement>(
+            'button:not(:disabled), input:not(:disabled), select:not(:disabled)',
           ),
         ];
         const first = focusable[0];
@@ -144,14 +221,9 @@ export function Dialog({
       }
     };
     window.addEventListener('keydown', handler);
-    const timeout = setTimeout(
-      () => document.querySelector<HTMLElement>('.dialog input, .dialog button')?.focus(),
-      50,
-    );
     return () => {
-      clearTimeout(timeout);
       window.removeEventListener('keydown', handler);
-      previously?.focus();
+      previously?.focus({ preventScroll: true });
     };
   }, []);
   return (
@@ -162,6 +234,7 @@ export function Dialog({
       }}
     >
       <section
+        ref={content}
         className={`dialog ${small ? 'small' : ''}`}
         role="dialog"
         aria-modal="true"
@@ -220,7 +293,13 @@ export function Select<T extends string>({
     if (v !== value) onChange(v);
   }
   return (
-    <div className={`select ${open ? 'open' : ''} ${className}`} ref={root}>
+    <div
+      className={`select ${open ? 'open' : ''} ${className}`}
+      ref={root}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+      }}
+    >
       <button
         type="button"
         className="select-button"

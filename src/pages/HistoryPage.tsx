@@ -128,7 +128,7 @@ export default function HistoryPage({
           </span>
           <button
             className="text-button"
-            disabled={selected === state.today}
+            disabled={selected === state.today && monthKey === state.today.slice(0, 7)}
             onClick={() => go(dayDate(state.today))}
           >
             Về hôm nay

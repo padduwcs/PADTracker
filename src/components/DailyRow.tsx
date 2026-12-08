@@ -23,9 +23,15 @@ export default function DailyRow({
   remove: () => void;
 }) {
   const [menu, setMenu] = useState(false);
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
-    id: task.id,
-  });
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    setActivatorNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: task.id });
   const active = state.active?.taskId === task.id;
   const time = elapsed(task, state, now);
   return (
@@ -40,6 +46,7 @@ export default function DailyRow({
       className={`daily-row ${active ? 'active' : ''} ${current ? 'current' : ''} ${task.completed ? 'completed' : ''} ${isDragging ? 'dragging' : ''}`}
     >
       <button
+        ref={setActivatorNodeRef}
         className="drag-handle"
         aria-label={`Sắp xếp ${task.name}`}
         {...attributes}
@@ -94,6 +101,8 @@ export default function DailyRow({
           <button
             className="icon-button row-more"
             aria-label={`Tùy chọn ${task.name}`}
+            aria-haspopup="menu"
+            aria-expanded={menu}
             onClick={() => setMenu(!menu)}
           >
             <MoreHorizontal size={16} />

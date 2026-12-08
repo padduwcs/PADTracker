@@ -20,12 +20,10 @@ export function TaskProgress({
   task,
   state,
   now,
-  showTime = true,
 }: {
   task: DailyTask;
   state: Snapshot;
   now: number;
-  showTime?: boolean;
 }) {
   const spent = elapsed(task, state, now);
   const planned = task.duration * 60000;
@@ -35,16 +33,14 @@ export function TaskProgress({
       <div className="task-progress">
         <span style={{ width: `${share * 100}%`, background: task.color }} />
       </div>
-      {showTime && (
-        <small>
-          {hoursMinutes(spent)} / {planned ? hoursMinutes(planned) : '—'}
-        </small>
-      )}
+      <small>
+        {hoursMinutes(spent)} / {planned ? hoursMinutes(planned) : '—'}
+      </small>
     </div>
   );
 }
 
-/** The running (or next) task with its clock, progress and one start / pause button. */
+/** The running (or next) task with its clock and start / pause button. */
 export function CurrentTask({
   state,
   now,
@@ -76,7 +72,6 @@ export function CurrentTask({
       <Details className="current-task-text" onClick={onName}>
         <span>{current.name}</span>
         <strong>{clock(elapsed(current, state, now))}</strong>
-        <TaskProgress task={current} state={state} now={now} showTime={false} />
       </Details>
       <button
         className="timer-button orange"

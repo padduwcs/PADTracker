@@ -1,5 +1,9 @@
 # Kết quả kiểm chứng PADTracker 1.1.0
 
+## Rà soát giao diện 08/12/2026
+
+Build production, kiểm tra định dạng, 27 kiểm thử đơn vị và 54 kiểm tra đầu cuối trên Electron đều đạt. Lượt rà soát bao gồm năm màn hình ở chế độ sáng và tối, cửa sổ tối thiểu, menu bằng bàn phím, kéo thả, nhập thời lượng, cửa sổ pet và bảng nhanh ở khay. Kiểm thử xuất CSV, sao lưu và khôi phục ghi và đọc các tệp thật trong thư mục thử nghiệm. Hộp thoại chọn tệp dùng đường dẫn xác định trước trong bộ kiểm thử.
+
 ## Cập nhật 08/12/2026 — hoàn thiện theo ảnh mẫu
 
 Nút vuông thành **Dừng** (không còn đánh dấu hoàn thành), vòng tiến độ có nền xám, thời gian làm tròn giây thống nhất giữa các màn hình, điều hướng ngày, so sánh kỳ trước và cột giữ chỗ trong Thống kê, cài đặt ngôn ngữ và góc pet, đệm cho rái cá trên desktop, bảng nhanh ở khay hệ thống, huy hiệu biểu tượng ở chế độ tối.

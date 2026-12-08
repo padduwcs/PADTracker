@@ -287,7 +287,7 @@ export default function App() {
           })}
         </nav>
         <div className="sidebar-bottom">
-          <Otter working={!!state.active} />
+          <Otter mood={state.active ? 'working' : 'idle'} />
         </div>
       </aside>
       <div className="main-shell">
@@ -310,7 +310,7 @@ export default function App() {
             </button>
           </div>
         </div>
-        <main>
+        <main key={page}>
           {page === 'today' ? (
             <Today
               header={header}
@@ -328,7 +328,6 @@ export default function App() {
                 <LibraryPage
                   state={state}
                   search={search}
-                  clearSearch={() => setSearch('')}
                   run={run}
                   edit={setEditor}
                   confirm={setConfirm}

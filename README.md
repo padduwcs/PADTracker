@@ -47,7 +47,7 @@ Kết quả đóng gói nằm ở `release/`. Không có native SQLite addon c�
 ## Cách sử dụng
 
 1. Kho được chuẩn bị sẵn 8 công việc có thể chỉnh sửa. Không có phiên thời gian hay thống kê giả.
-2. Kéo công việc từ kho bên trái vào danh sách Hôm nay hoặc dùng nút `+` để thêm xuống cuối. Có thể thêm cùng một việc nhiều lần, mỗi dòng có đồng hồ riêng. Ở trang Kho công việc, nút `+` trên thẻ thêm việc vào hôm nay và hiện thông báo có nút **Hoàn tác**. Chuột phải vào công việc để thêm hoặc bỏ một dòng. Nếu công việc đã ghi thời gian, ứng dụng sẽ hỏi trước khi bỏ và giữ thời gian đó trong Lịch sử.
+2. Kéo công việc từ kho bên trái vào danh sách Hôm nay hoặc dùng nút `+` để thêm xuống cuối. Có thể thêm cùng một việc nhiều lần, mỗi dòng có đồng hồ riêng. Ở trang Kho công việc, mở menu `…` hoặc bấm chuột phải vào thẻ để thêm hoặc bỏ một dòng. Khi thêm, ứng dụng hiện thông báo có nút **Hoàn tác**. Nếu công việc đã ghi thời gian, ứng dụng sẽ hỏi trước khi bỏ và giữ thời gian đó trong Lịch sử.
 3. Bấm **+ Thêm công việc** dưới danh sách Hôm nay để tạo việc phát sinh, không lưu vào kho. Mũi tên `‹` cạnh ngày mở lịch sử của hôm qua; bấm vào ngày để mở Lịch sử.
 4. Nhấn tên công việc (kể cả trên thẻ tập trung) để sửa tên, biểu tượng, màu và thời lượng riêng trong ngày. Đặt thời lượng **0** để làm linh hoạt.
 5. Giữ chuột trên một dòng và kéo để đổi thứ tự (nhích chuột trên 7 px mới bắt đầu kéo, nên bấm nút trên dòng vẫn bình thường); với bàn phím, đưa focus vào tay nắm bên trái rồi dùng Space, phím mũi tên và Space.
@@ -62,7 +62,7 @@ Kết quả đóng gói nằm ở `release/`. Không có native SQLite addon c�
 
 ## Chức năng
 
-- Kho công việc: tạo, chỉnh sửa, biểu tượng (8 hình vẽ trong suốt hoặc emoji), màu, thời lượng, tìm kiếm, lưu trữ / khôi phục, xóa, xem thống kê từng việc.
+- Kho công việc: tạo, chỉnh sửa, 16 biểu tượng 3D, màu, thời lượng, tìm kiếm, lưu trữ / khôi phục, xóa, xem thống kê từng việc.
 - Hôm nay: kéo thả từ kho vào vị trí bất kỳ, sắp xếp bằng chuột / bàn phím, tạo việc riêng, chỉnh thời lượng, hoàn thành / mở lại, loại khỏi danh sách mà giữ lịch sử.
 - Đồng hồ: một nguồn trạng thái ở tiến trình chính; nhiều phiên cộng dồn; start, pause, resume, switch và complete; đo bằng timestamp thực.
 - Lịch sử: lịch tháng, chuyển ngày / tháng, chọn ngày bất kỳ trong quá khứ, xem từng phiên và xuất CSV UTF-8 cho Excel.
