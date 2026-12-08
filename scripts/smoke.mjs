@@ -58,6 +58,9 @@ try {
   app = launched.instance;
   let page = launched.page;
   await page.screenshot({ path: join(output, '01-today-empty.png') });
+  const sidebarLogo = page.locator('.brand-tile');
+  await expect(sidebarLogo).toHaveAttribute('src', './brand/tile.png');
+  await expect.poll(() => sidebarLogo.evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
   check(
     await page.getByRole('heading', { name: 'Hôm nay', exact: true }).isVisible(),
     'Today renders in a sandboxed Electron window',

@@ -261,7 +261,7 @@ export default function App() {
       {state.alarm && state.settings.alarmSound && <TaskAlarmAudio />}
       <aside className="sidebar">
         <div className="brand">
-          <img className="brand-mark" src="./art/clay/brand-p.webp" alt="" draggable={false} />
+          <img className="brand-tile" src="./brand/tile.png" alt="" draggable={false} />
           <img
             className="brand-word"
             src="./brand/wordmark.png"

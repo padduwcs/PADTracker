@@ -1,11 +1,32 @@
-# PADTracker
+<p align="center">
+  <img src="public/icon.png" alt="Logo rái cá của PADTracker" width="128" height="128">
+</p>
 
-Ứng dụng Windows tiếng Việt để lên kế hoạch trong ngày và ghi lại thời gian làm việc. Dữ liệu lưu trên máy. Bạn có thể sử dụng ứng dụng ngoại tuyến, không cần tài khoản trong app.
+<h1 align="center">PADTracker</h1>
+
+<p align="center">
+  <strong>Personal Activity &amp; Duration Tracker</strong><br>
+  Lên kế hoạch trong ngày và ghi lại thời gian làm việc trên Windows.
+</p>
+
+<p align="center">
+  <a href="https://github.com/padduwcs/PADTracker/actions/workflows/windows.yml?query=branch%3Amain"><img src="https://github.com/padduwcs/PADTracker/actions/workflows/windows.yml/badge.svg?branch=main" alt="Windows build"></a>
+  <a href="#tải-cho-windows-x64"><img src="https://img.shields.io/badge/Windows-x64-286D70" alt="Windows x64"></a>
+  <a href="#chạy-từ-mã-nguồn"><img src="https://img.shields.io/badge/Node.js-22.12%2B-517A55" alt="Node.js 22.12 trở lên"></a>
+</p>
+
+<p align="center">
+  <a href="#tải-cho-windows-x64"><strong>Tải PADTracker</strong></a>
+  · <a href="docs/USAGE.md">Hướng dẫn sử dụng</a>
+  · <a href="CHANGELOG.md">Có gì mới</a>
+</p>
+
+Giao diện tiếng Việt, chạy ngoại tuyến và lưu dữ liệu trên máy. Bạn có thể theo dõi công việc bằng đồng hồ, xem lại Lịch sử và điều khiển nhanh từ Desktop Pet.
 
 ## Tải cho Windows x64
 
-- **Bản phát hành** tại [GitHub Releases](https://github.com/padduwcs/PADTracker/releases/latest). Trong **Assets**, tải `PADTracker-Setup-*.exe` để cài hoặc `PADTracker-Portable-*.exe` để mở trực tiếp.
-- **Bản kiểm thử mới nhất trên `main`** tại [Windows build](https://github.com/padduwcs/PADTracker/actions/workflows/windows.yml?query=branch%3Amain+is%3Asuccess). Mở lần chạy thành công gần nhất, tải **PADTracker-Windows-x64** trong mục **Artifacts** rồi giải nén. Tệp ZIP chứa bộ cài, bản portable và mã SHA-256.
+- **Bản mới nhất đã qua kiểm thử** tại [Windows build](https://github.com/padduwcs/PADTracker/actions/workflows/windows.yml?query=branch%3Amain+is%3Asuccess). Mở lần chạy thành công gần nhất, tải **PADTracker-Windows-x64** trong mục **Artifacts** rồi giải nén. Chạy `PADTracker-Setup-*.exe` để cài, sau đó bấm phím Windows và gõ **PADTracker** để mở. Bản `PADTracker-Portable-*.exe` mở trực tiếp.
+- **Các bản phát hành** có sẵn tại [GitHub Releases](https://github.com/padduwcs/PADTracker/releases/latest).
 
 GitHub yêu cầu quyền truy cập repo để tải. Bộ cài và bản portable chạy trực tiếp trên Windows x64, không cần cài Node.js. Xem [hướng dẫn cài đặt và nâng cấp](docs/USAGE.md#cài-đặt-và-nâng-cấp) nếu Windows hiện SmartScreen hoặc bạn đang dùng bản cũ.
 

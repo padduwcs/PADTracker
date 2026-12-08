@@ -5,7 +5,6 @@
 Writes:
   public/icon.png              256 px teal app icon (window, taskbar)
   build/icon.ico               the same at 16-256 px for the installer and the .exe
-  public/brand/tray.png        64 px simplified "P clock" tile, legible at tray size
   public/brand/tile.png        160 px cream tile with the otter and clock (sidebar)
   public/brand/wordmark.png    "PADTracker" with transparent background, recoloured for
                                the dark-teal sidebar: PAD mint, Tracker cream
@@ -51,7 +50,6 @@ app.save(root / 'public/icon.png')
 app.save(root / 'build/icon.ico', sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
 out = root / 'public/brand'
 out.mkdir(exist_ok=True)
-tile((719, 832, 872, 981), 0.22, 64).save(out / 'tray.png')
 tile((458, 522, 676, 745), 0.22, 160).save(out / 'tile.png')
 
 # Wordmark: every pixel is the card mixed with one ink (teal, dark grey or the orange
