@@ -88,9 +88,11 @@ export interface Bridge {
   clearData(): Promise<boolean>;
   exportCsv(): Promise<string | null>;
   petResize(expanded: boolean): Promise<void>;
+  onPetAlarmSide(callback: (side: PetAlarmSide) => void): () => void;
   /** The pet window follows the mouse between 'start' and 'end'; 'end' saves the position. */
   petDrag(phase: 'start' | 'end'): Promise<void>;
 }
+export type PetAlarmSide = 'left' | 'right' | null;
 export const PET_SCALE_MIN = 0.7;
 export const PET_SCALE_MAX = 1.5;
 export const PET_SCALE_STEP = 0.1;

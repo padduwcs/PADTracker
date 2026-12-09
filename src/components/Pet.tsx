@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ChevronDown, ExternalLink, Minus, Plus, X } from 'lucide-react';
-import { PET_SCALE_MAX, PET_SCALE_MIN, PET_SCALE_STEP, type Snapshot } from '../../shared/model';
+import { ChevronDown, ExternalLink, Minus, Plus, TriangleAlert, X } from 'lucide-react';
+import {
+  PET_SCALE_MAX,
+  PET_SCALE_MIN,
+  PET_SCALE_STEP,
+  type PetAlarmSide,
+  type Snapshot,
+} from '../../shared/model';
+import { dailyPlan, planWarnings } from '../../shared/dailyPlan';
 import type { Notify, Run } from '../types';
 import Otter, { type OtterMood } from '../Otter';
 import { CurrentTask, QuickList, quickTasks } from './QuickPanel';
@@ -27,12 +34,15 @@ export default function Pet({
   dismiss: () => void;
 }) {
   const [expanded, setExpanded] = useState(false);
+  const [alarmSide, setAlarmSide] = useState<PetAlarmSide>(null);
   const [dragging, setDragging] = useState(false);
   const [happy, setHappy] = useState(false);
   const petButton = useRef<HTMLButtonElement>(null);
   const press = useRef<{ x: number; y: number; dragging: boolean } | null>(null);
   const ignoreClick = useRef(false);
   const { tasks, current } = quickTasks(state);
+  const warnings = planWarnings(dailyPlan(state, now));
+  const warningSummary = warnings.map(({ label }) => label).join(' · ');
   const scale = state.settings.petScale;
   // A little hop whenever one more of today's tasks is finished.
   const done = state.tasks.filter(
@@ -50,6 +60,7 @@ export default function Pet({
     setHappy(false);
   }, [done]);
   const mood: OtterMood = happy ? 'happy' : state.active ? 'working' : 'idle';
+  useEffect(() => window.pad.onPetAlarmSide(setAlarmSide), []);
   useEffect(() => {
     window.pad.petResize(expanded);
   }, [expanded]);
@@ -68,119 +79,141 @@ export default function Pet({
     petButton.current?.focus({ preventScroll: true });
   }
   return (
-    <div
-      className={`desktop-pet ${expanded ? 'expanded' : ''} ${dragging ? 'is-dragging' : ''}`}
-      style={{ zoom: scale }}
-      onKeyDown={(e) => {
-        if (e.key === 'Escape' && expanded && !(e.target as HTMLElement).closest('[role="dialog"]'))
-          collapse();
-      }}
-      onWheel={(e) => {
-        if (e.ctrlKey) resize(scale + (e.deltaY < 0 ? PET_SCALE_STEP : -PET_SCALE_STEP));
-      }}
-    >
-      <div className="pet-toolbar" role="toolbar" aria-label="Pet">
-        <button
-          aria-label="Thu nhỏ pet"
-          title="Thu nhỏ (Ctrl + lăn chuột)"
-          disabled={scale <= PET_SCALE_MIN + 1e-9}
-          onClick={() => resize(scale - PET_SCALE_STEP)}
-        >
-          <Minus size={13} />
-        </button>
-        <button
-          aria-label="Phóng to pet"
-          title="Phóng to (Ctrl + lăn chuột)"
-          disabled={scale >= PET_SCALE_MAX - 1e-9}
-          onClick={() => resize(scale + PET_SCALE_STEP)}
-        >
-          <Plus size={13} />
-        </button>
-        <button
-          className="pet-hide"
-          aria-label="Ẩn pet"
-          title="Ẩn pet — bật lại trong Cài đặt hoặc menu ở khay hệ thống"
-          onClick={() => run({ type: 'settings', settings: { petVisible: false } })}
-        >
-          <X size={13} />
-        </button>
-      </div>
-      <div className="pet-character">
-        <button
-          ref={petButton}
-          className="pet-otter"
-          title="Kéo để di chuyển · bấm để xem việc hôm nay"
-          aria-label={expanded ? 'Thu gọn bảng điều khiển' : 'Mở bảng điều khiển pet'}
-          aria-expanded={expanded}
-          onPointerDown={(e) => {
-            if (e.button !== 0) return;
-            ignoreClick.current = false;
-            e.currentTarget.setPointerCapture(e.pointerId);
-            press.current = { x: e.screenX, y: e.screenY, dragging: false };
-          }}
-          onPointerMove={(e) => {
-            const p = press.current;
-            if (!p || p.dragging) return;
-            if (Math.hypot(e.screenX - p.x, e.screenY - p.y) > DRAG_THRESHOLD) {
-              p.dragging = true;
-              ignoreClick.current = true;
-              setDragging(true);
-              void window.pad.petDrag('start');
-            }
-          }}
-          onPointerUp={endPress}
-          onLostPointerCapture={endPress}
-          onClick={(e) => {
-            if (e.detail === 0 || !ignoreClick.current) setExpanded((open) => !open);
-          }}
-        >
-          <Otter mood={mood} playful />
-        </button>
-        {(state.alarm || notice) && (
-          <div className="pet-messages">
-            {state.alarm && <TaskAlarmNotice alarm={state.alarm} run={run} className="pet-alarm" />}
-            {notice}
-          </div>
-        )}
-      </div>
-      <div className="pet-dock">
-        <CurrentTask
-          state={state}
-          now={now}
-          run={run}
-          current={current}
-          className="pet-controls"
-          notify={notify}
-          onName={() => setExpanded((open) => !open)}
-        />
-      </div>
-      {expanded && (
-        <div className="pet-popup">
-          <div className="pet-popup-title">
-            {tasks.length > 0 && <strong>Việc chưa xong</strong>}
-            <button className="icon-button" aria-label="Thu gọn" onClick={collapse}>
-              <ChevronDown size={17} />
-            </button>
-          </div>
-          <QuickList
-            state={state}
-            now={now}
-            tasks={tasks}
-            current={current}
-            run={run}
-            notify={notify}
-            currentTimeInDock
-          />
-          <button className="soft-button" onClick={() => window.pad.window('open')}>
-            <ExternalLink size={15} />
-            Mở PADTracker
+    <div className="pet-surface" style={{ zoom: scale }} data-alarm-side={alarmSide ?? undefined}>
+      <div
+        className={`desktop-pet ${expanded ? 'expanded' : ''} ${dragging ? 'is-dragging' : ''}`}
+        onKeyDown={(e) => {
+          if (
+            e.key === 'Escape' &&
+            expanded &&
+            !(e.target as HTMLElement).closest('[role="dialog"]')
+          )
+            collapse();
+        }}
+        onWheel={(e) => {
+          if (e.ctrlKey) resize(scale + (e.deltaY < 0 ? PET_SCALE_STEP : -PET_SCALE_STEP));
+        }}
+      >
+        <div className="pet-toolbar" role="toolbar" aria-label="Pet">
+          <button
+            aria-label="Thu nhỏ pet"
+            title="Thu nhỏ (Ctrl + lăn chuột)"
+            disabled={scale <= PET_SCALE_MIN + 1e-9}
+            onClick={() => resize(scale - PET_SCALE_STEP)}
+          >
+            <Minus size={13} />
+          </button>
+          <button
+            aria-label="Phóng to pet"
+            title="Phóng to (Ctrl + lăn chuột)"
+            disabled={scale >= PET_SCALE_MAX - 1e-9}
+            onClick={() => resize(scale + PET_SCALE_STEP)}
+          >
+            <Plus size={13} />
+          </button>
+          <button
+            className="pet-hide"
+            aria-label="Ẩn pet"
+            title="Ẩn pet — bật lại trong Cài đặt hoặc menu ở khay hệ thống"
+            onClick={() => run({ type: 'settings', settings: { petVisible: false } })}
+          >
+            <X size={13} />
           </button>
         </div>
-      )}
-      {error && (
-        <button className="pet-error" onClick={dismiss}>
-          {error}
-        </button>
+        <div className="pet-character">
+          <button
+            ref={petButton}
+            className="pet-otter"
+            title="Kéo để di chuyển · bấm để xem việc hôm nay"
+            aria-label={expanded ? 'Thu gọn bảng điều khiển' : 'Mở bảng điều khiển pet'}
+            aria-expanded={expanded}
+            onPointerDown={(e) => {
+              if (e.button !== 0) return;
+              ignoreClick.current = false;
+              e.currentTarget.setPointerCapture(e.pointerId);
+              press.current = { x: e.screenX, y: e.screenY, dragging: false };
+            }}
+            onPointerMove={(e) => {
+              const p = press.current;
+              if (!p || p.dragging) return;
+              if (Math.hypot(e.screenX - p.x, e.screenY - p.y) > DRAG_THRESHOLD) {
+                p.dragging = true;
+                ignoreClick.current = true;
+                setDragging(true);
+                void window.pad.petDrag('start');
+              }
+            }}
+            onPointerUp={endPress}
+            onLostPointerCapture={endPress}
+            onClick={(e) => {
+              if (e.detail === 0 || !ignoreClick.current) setExpanded((open) => !open);
+            }}
+          >
+            <Otter mood={mood} playful />
+          </button>
+          {notice && <div className="pet-messages">{notice}</div>}
+        </div>
+        <div className={`pet-dock ${warningSummary ? 'plan-at-risk' : ''}`}>
+          <CurrentTask
+            state={state}
+            now={now}
+            run={run}
+            current={current}
+            className="pet-controls"
+            notify={notify}
+            taskPicker={
+              <button
+                className="current-task-name"
+                aria-label="Danh sách công việc"
+                aria-description={warningSummary || undefined}
+                aria-expanded={expanded}
+                aria-controls={expanded ? 'pet-task-list' : undefined}
+                title={warningSummary ? `Chọn việc · ${warningSummary}` : 'Chọn việc'}
+                onClick={() => setExpanded((open) => !open)}
+              >
+                <span>{current?.name ?? 'Hôm nay đã hết việc'}</span>
+                {warningSummary && (
+                  <TriangleAlert className="pet-warning-icon" size={13} aria-hidden="true" />
+                )}
+                <ChevronDown className="task-picker-chevron" size={14} aria-hidden="true" />
+              </button>
+            }
+          />
+        </div>
+        {expanded && (
+          <div className="pet-popup" id="pet-task-list">
+            <div className="pet-popup-title">
+              {tasks.length > 0 && <strong>Việc chưa xong</strong>}
+              <button className="icon-button" aria-label="Thu gọn" onClick={collapse}>
+                <ChevronDown size={17} />
+              </button>
+            </div>
+            {warningSummary && <p className="pet-plan-summary">{warningSummary}</p>}
+            <QuickList
+              state={state}
+              now={now}
+              tasks={tasks}
+              current={current}
+              run={run}
+              notify={notify}
+              currentTimeInDock
+            />
+            <button className="soft-button" onClick={() => window.pad.window('open')}>
+              <ExternalLink size={15} />
+              Mở PADTracker
+            </button>
+          </div>
+        )}
+        {error && (
+          <button className="pet-error" onClick={dismiss}>
+            {error}
+          </button>
+        )}
+      </div>
+      {state.alarm && alarmSide && (
+        <div className="pet-side">
+          <TaskAlarmNotice alarm={state.alarm} run={run} className="pet-alarm" />
+        </div>
       )}
     </div>
   );

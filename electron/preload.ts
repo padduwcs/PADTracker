@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import type { Bridge, Snapshot } from '../shared/model';
+import type { Bridge, PetAlarmSide, Snapshot } from '../shared/model';
 const bridge: Bridge = {
   getState: () => ipcRenderer.invoke('state:get'),
   command: (command) => ipcRenderer.invoke('command', command),
@@ -14,6 +14,11 @@ const bridge: Bridge = {
   clearData: () => ipcRenderer.invoke('clear-data'),
   exportCsv: () => ipcRenderer.invoke('export:csv'),
   petResize: (expanded) => ipcRenderer.invoke('pet:resize', expanded),
+  onPetAlarmSide: (callback) => {
+    const listener = (_: unknown, side: PetAlarmSide) => callback(side);
+    ipcRenderer.on('pet:alarm-side', listener);
+    return () => ipcRenderer.removeListener('pet:alarm-side', listener);
+  },
   petDrag: (phase) => ipcRenderer.invoke('pet:drag', phase),
 };
 contextBridge.exposeInMainWorld('pad', bridge);

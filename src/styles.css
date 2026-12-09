@@ -2624,6 +2624,23 @@ html.pet-mode,
   background: transparent !important;
   overflow: hidden;
 }
+.pet-surface {
+  height: 100%;
+  display: grid;
+  grid-template-columns: min(100%, 330px) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+.pet-surface[data-alarm-side='left'] {
+  grid-template-columns: minmax(0, 1fr) min(100%, 330px);
+}
+.pet-surface[data-alarm-side='left'] .desktop-pet {
+  grid-column: 2;
+  grid-row: 1;
+}
+.pet-surface[data-alarm-side='left'] .pet-side {
+  grid-column: 1;
+  grid-row: 1;
+}
 .desktop-pet {
   height: 100%;
   position: relative;
@@ -2738,6 +2755,16 @@ html.pet-mode,
     0 3px 5px #142d2b42,
     0 7px 11px -5px #142d2b8c;
 }
+.pet-dock.plan-at-risk {
+  --pet-top: #f8e5dd;
+  --pet-base: #d88e80;
+  --pet-edge: #a65b50;
+}
+:root[data-theme='dark'] .pet-dock.plan-at-risk {
+  --pet-top: #925c53;
+  --pet-base: #653e39;
+  --pet-edge: #3b2421;
+}
 /* The running (or next) task: the pet's pill and the tray flyout. */
 .current-task {
   display: flex;
@@ -2808,14 +2835,42 @@ html.pet-mode,
   gap: 1px;
 }
 .current-task-name {
-  max-width: 100%;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  width: 100%;
+  min-height: 19px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 5px;
   text-align: left;
   font-size: var(--fs-sm);
   font-weight: 500;
   color: var(--text-2);
+}
+.current-task-name:hover {
+  background: var(--teal-soft);
+}
+.current-task-name > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.task-picker-chevron {
+  color: var(--teal-strong);
+}
+.current-task-name[aria-expanded='true'] .task-picker-chevron {
+  transform: rotate(180deg);
+}
+.pet-warning-icon,
+.pet-plan-summary {
+  color: color-mix(in srgb, var(--danger) 85%, var(--text));
+}
+.pet-plan-summary {
+  flex-shrink: 0;
+  padding: 0 4px 5px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
 }
 .time-control-dock .row-time {
   font-size: 19px;
@@ -2850,6 +2905,23 @@ html.pet-mode,
   border-radius: var(--r-md);
   background: var(--raised-grad);
   box-shadow: var(--shadow-pop);
+}
+.pet-side {
+  min-width: 0;
+  align-self: start;
+  margin-top: 142px;
+  padding: 0 8px;
+}
+.pet-side .task-alarm {
+  gap: 6px;
+}
+.pet-side .task-alarm-text span {
+  font-size: var(--fs-xs);
+}
+.pet-side .task-alarm .soft-button {
+  gap: 4px;
+  padding: 0 6px;
+  font-size: var(--fs-xs);
 }
 .pet-popup {
   position: relative;

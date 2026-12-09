@@ -1,5 +1,11 @@
 # Lịch sử thay đổi
 
+## 1.3.2
+
+- Bấm tên việc hoặc mũi tên trên pet để mở danh sách và chuyển việc. Thanh kéo vẫn hiện khi thu gọn.
+- Viền pet chuyển đỏ khi mục tiêu vượt 24 giờ hoặc kế hoạch thiếu thời gian trong ngày.
+- Thẻ chuông hiện bên cạnh pet để rái cá và đồng hồ vẫn nhìn thấy đầy đủ.
+
 ## 1.3.1
 
 - Hiện thanh chỉnh thời gian ngay trên mặt pet, kể cả khi thu gọn danh sách.

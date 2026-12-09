@@ -26,7 +26,7 @@ export function CurrentTask({
   run,
   current,
   className,
-  onName,
+  taskPicker,
   notify,
 }: {
   state: Snapshot;
@@ -34,17 +34,14 @@ export function CurrentTask({
   run: Run;
   current: DailyTask | undefined;
   className: string;
-  onName?: () => void;
+  taskPicker?: ReactNode;
   notify?: Notify;
 }) {
   const running = !!current && state.active?.taskId === current.id;
-  const Details = onName ? 'button' : 'div';
   if (!current)
     return (
       <div className={`current-task ${className}`}>
-        <Details className="current-task-empty" onClick={onName}>
-          Hôm nay đã hết việc
-        </Details>
+        <div className="current-task-empty">{taskPicker ?? 'Hôm nay đã hết việc'}</div>
       </div>
     );
   return (
@@ -60,15 +57,13 @@ export function CurrentTask({
           notify={notify}
           layout="dock"
         >
-          <Details className="current-task-name" onClick={onName} title={current.name}>
-            {current.name}
-          </Details>
+          {taskPicker}
         </TaskTimeControl>
       ) : (
-        <Details className="current-task-text" onClick={onName}>
+        <div className="current-task-text">
           <span>{current.name}</span>
           <strong>{clock(elapsed(current, state, now))}</strong>
-        </Details>
+        </div>
       )}
       <button
         className="timer-button orange"
