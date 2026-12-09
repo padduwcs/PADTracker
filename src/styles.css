@@ -1123,7 +1123,7 @@ button.task-name-button:hover {
   font-weight: 600;
   white-space: nowrap;
 }
-.row-time:hover:not(:disabled),
+button.row-time:hover:not(:disabled),
 .row-time.target-reached {
   color: var(--teal-strong);
 }
@@ -2703,10 +2703,9 @@ html.pet-mode,
 }
 .pet-otter {
   position: absolute;
-  left: 50%;
+  left: 0;
   bottom: -4px;
-  width: 184px;
-  transform: translateX(-50%);
+  width: 100%;
   z-index: 3;
   display: block;
   cursor: grab;
@@ -2717,7 +2716,8 @@ html.pet-mode,
   cursor: grabbing;
 }
 .pet-otter .otter-rig {
-  width: 100%;
+  width: 184px;
+  margin-inline: auto;
   filter: drop-shadow(0 4px 4px #142d2b52);
   transition: filter 0.2s;
 }
@@ -2754,6 +2754,12 @@ html.pet-mode,
     inset 0 1px 1px #ffffff70,
     0 3px 5px #142d2b42,
     0 7px 11px -5px #142d2b8c;
+}
+.pet-dock-toggle {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  border-radius: inherit;
 }
 .pet-dock.plan-at-risk {
   --pet-top: #f8e5dd;
@@ -2846,9 +2852,6 @@ html.pet-mode,
   font-weight: 500;
   color: var(--text-2);
 }
-.current-task-name:hover {
-  background: var(--teal-soft);
-}
 .current-task-name > span {
   flex: 1;
   min-width: 0;
@@ -2881,6 +2884,11 @@ html.pet-mode,
 .pet-controls:has(.time-control-dock) > .timer-button {
   grid-column: 3;
   grid-row: 1;
+}
+.pet-controls > .timer-button,
+.time-control-dock .task-time-slider {
+  position: relative;
+  z-index: 2;
 }
 .pet-messages {
   position: absolute;

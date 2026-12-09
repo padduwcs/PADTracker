@@ -275,7 +275,8 @@ try {
     .toBeNull();
   await expect(head).toHaveCSS('animation-name', 'otter-breathe');
   check(true, 'Pet and main window share one timer in real time');
-  const collapsedSlider = pet.getByRole('slider', {
+  const petDock = pet.locator('.pet-dock');
+  const collapsedSlider = petDock.getByRole('slider', {
     name: 'Chỉnh thời gian đã làm của Học tiếng Anh',
   });
   await expect(pet.locator('.pet-popup')).toHaveCount(0);
@@ -293,11 +294,19 @@ try {
   await expect
     .poll(() => page.evaluate(async () => (await window.pad.getState()).adjustments.length))
     .toBe(0);
+  await expect(petPicker).toHaveAttribute('aria-expanded', 'false');
   check(
     true,
     'The collapsed pet can scrub time and undo the adjustment without opening the task list',
   );
-  await pet.getByRole('button', { name: /^Chỉnh thời gian đã làm của Học tiếng Anh,/ }).click();
+  const dockFrame = await petDock.boundingBox();
+  await pet.mouse.click(dockFrame.x + 5, dockFrame.y + dockFrame.height / 2);
+  await expect(petPicker).toHaveAttribute('aria-expanded', 'true');
+  await expect(pet.locator('.pet-popup')).toBeVisible();
+  const selectedTime = pet.locator('.pet-quick-list .current').getByRole('button', {
+    name: /^Chỉnh thời gian đã làm của Học tiếng Anh,/,
+  });
+  await selectedTime.click();
   const timeDialog = pet.getByRole('dialog', { name: 'Chỉnh thời gian đã làm' });
   await expect(timeDialog.getByLabel('Học tiếng Anh')).toBeFocused();
   await timeDialog.getByLabel('Học tiếng Anh').fill('0:00:45');
@@ -310,27 +319,34 @@ try {
   await expect(
     page.getByRole('slider', { name: 'Chỉnh thời gian đã làm của Học tiếng Anh' }),
   ).toHaveAttribute('aria-valuetext', '00:00:45');
-  await expect(
-    pet.getByRole('button', { name: /^Chỉnh thời gian đã làm của Học tiếng Anh,/ }),
-  ).toHaveText(/00:00:45/);
+  await expect(selectedTime).toHaveText(/0:00:45/);
+  await expect(collapsedSlider).toHaveAttribute('aria-valuetext', '00:00:45');
   await pet.getByRole('button', { name: 'Đóng thông báo', exact: true }).click();
+  const dockClock = await petDock.locator('strong.row-time').boundingBox();
+  await pet.mouse.click(dockClock.x + dockClock.width / 2, dockClock.y + dockClock.height / 2);
+  await expect(petPicker).toHaveAttribute('aria-expanded', 'false');
+  await expect(pet.locator('.pet-popup')).toHaveCount(0);
   await pet.mouse.move(1, 1);
   await pet.screenshot({
     path: join(output, 'pet-collapsed-slider.png'),
     animations: 'disabled',
     omitBackground: true,
   });
-  check(true, 'An exact adjustment on the collapsed pet updates the main window');
-  await petPicker.click();
+  check(true, 'The dock frame and clock toggle the task list, and exact entry updates both bars');
+  const dockIcon = await petDock.locator('.task-icon').boundingBox();
+  await pet.mouse.click(dockIcon.x + dockIcon.width / 2, dockIcon.y + dockIcon.height / 2);
   await expect(petPicker).toHaveAttribute('aria-expanded', 'true');
   await expect(pet.locator('.pet-popup')).toBeVisible();
   await pet.getByRole('button', { name: 'Bắt đầu Lập trình', exact: true }).click();
   await expect
     .poll(() => page.evaluate(async () => (await window.pad.getState()).active?.taskId))
     .toBe(coding.id);
-  await expect(petPicker).toHaveText('Lập trình');
-  check(true, 'The pet dropdown opens the task list and switches to another task');
-  const petSliderCoding = pet.getByRole('slider', { name: 'Chỉnh thời gian đã làm của Lập trình' });
+  await expect(petDock.locator('.current-task-name')).toHaveText('Lập trình');
+  const petSliderCoding = pet.locator('.pet-quick-list .current').getByRole('slider', {
+    name: 'Chỉnh thời gian đã làm của Lập trình',
+  });
+  await expect(petSliderCoding).toBeVisible();
+  check(true, 'Clicking the dock icon opens the list and the selected task keeps its progress');
   await petSliderCoding.press('End');
   await expect(page.getByText('Đạt mục tiêu', { exact: true })).toBeVisible();
   await expect

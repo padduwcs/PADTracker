@@ -68,6 +68,7 @@ export default function TaskTimeControl({
   const reached = target > 0 && seconds >= target;
   const label = `Chỉnh thời gian đã làm của ${task.name}`;
   const timeLabel = clock(seconds * 1000).replace(/^0(?=\d:)/, '');
+  const timeClass = `row-time num ${reached ? 'target-reached' : ''}`;
 
   async function save(time: number, expectedAdjustmentId: string | null) {
     setSaving(true);
@@ -108,7 +109,7 @@ export default function TaskTimeControl({
   const timeButton = (
     <button
       type="button"
-      className={`row-time num ${reached ? 'target-reached' : ''}`}
+      className={timeClass}
       aria-label={`${label}, ${clock(seconds * 1000)}${reached ? ', đạt mục tiêu' : ''}`}
       title={reached ? 'Đạt mục tiêu · bấm để chỉnh thời gian' : 'Bấm để nhập thời gian'}
       onPointerDown={(e) => e.stopPropagation()}
@@ -122,10 +123,8 @@ export default function TaskTimeControl({
         });
       }}
     >
-      {layout === 'dock' ? clock(seconds * 1000) : timeLabel}
-      {layout !== 'dock' && (
-        <small>{target ? ` / ${hoursMinutes(target * 1000)}` : ' · Linh hoạt'}</small>
-      )}
+      {timeLabel}
+      <small>{target ? ` / ${hoursMinutes(target * 1000)}` : ' · Linh hoạt'}</small>
     </button>
   );
   const slider = (
@@ -183,7 +182,8 @@ export default function TaskTimeControl({
     <div className={`time-control-${layout}`}>
       <div className="task-time-title">
         {children}
-        {layout !== 'compact' && timeButton}
+        {layout === 'dock' && <strong className={timeClass}>{clock(seconds * 1000)}</strong>}
+        {layout === 'row' && timeButton}
       </div>
       {layout === 'compact' ? (
         <div className="quick-time-track">

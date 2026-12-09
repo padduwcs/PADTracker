@@ -26,7 +26,7 @@ export function CurrentTask({
   run,
   current,
   className,
-  taskPicker,
+  taskLabel,
   notify,
 }: {
   state: Snapshot;
@@ -34,14 +34,14 @@ export function CurrentTask({
   run: Run;
   current: DailyTask | undefined;
   className: string;
-  taskPicker?: ReactNode;
+  taskLabel?: ReactNode;
   notify?: Notify;
 }) {
   const running = !!current && state.active?.taskId === current.id;
   if (!current)
     return (
       <div className={`current-task ${className}`}>
-        <div className="current-task-empty">{taskPicker ?? 'Hôm nay đã hết việc'}</div>
+        <div className="current-task-empty">{taskLabel ?? 'Hôm nay đã hết việc'}</div>
       </div>
     );
   return (
@@ -57,7 +57,7 @@ export function CurrentTask({
           notify={notify}
           layout="dock"
         >
-          {taskPicker}
+          {taskLabel}
         </TaskTimeControl>
       ) : (
         <div className="current-task-text">
@@ -89,7 +89,6 @@ export function QuickList({
   current,
   run,
   notify,
-  currentTimeInDock = false,
 }: {
   state: Snapshot;
   now: number;
@@ -97,7 +96,6 @@ export function QuickList({
   current: DailyTask | undefined;
   run: Run;
   notify: Notify;
-  currentTimeInDock?: boolean;
 }) {
   const [menuId, setMenuId] = useState<string | null>(null);
   if (!tasks.length) return null;
@@ -109,24 +107,18 @@ export function QuickList({
           <div key={t.id} className={t.id === current?.id ? 'current' : ''}>
             <TaskIcon task={t} small />
             <div className="quick-row-body">
-              {currentTimeInDock && t.id === current?.id ? (
+              <TaskTimeControl
+                task={t}
+                state={state}
+                now={now}
+                run={run}
+                notify={notify}
+                layout="compact"
+              >
                 <strong className="quick-task-name" title={t.name}>
                   {t.name}
                 </strong>
-              ) : (
-                <TaskTimeControl
-                  task={t}
-                  state={state}
-                  now={now}
-                  run={run}
-                  notify={notify}
-                  layout="compact"
-                >
-                  <strong className="quick-task-name" title={t.name}>
-                    {t.name}
-                  </strong>
-                </TaskTimeControl>
-              )}
+              </TaskTimeControl>
             </div>
             <button
               className={`row-play ${running ? 'playing' : ''}`}
