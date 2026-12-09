@@ -1,5 +1,10 @@
 # Lịch sử thay đổi
 
+## 1.3.1
+
+- Hiện thanh chỉnh thời gian ngay trên mặt pet, kể cả khi thu gọn danh sách.
+- Làm gọn thẻ tiến độ, cảnh báo kế hoạch và thanh kéo theo kiểu thẻ nổi của PADTracker.
+
 ## 1.3.0
 
 - Bật **Lặp hằng ngày** để đưa việc sang ngày mới với thời gian bằng 0.

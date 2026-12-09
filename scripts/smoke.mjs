@@ -121,8 +121,8 @@ try {
   await duration.fill('1560');
   await saveChanges.click();
   await expect(editDialog).toHaveCount(0);
-  await expect(page.locator('.plan-warning')).toContainText('Mục tiêu dài hơn một ngày 3 giờ.');
-  await expect(page.locator('.plan-warning')).toContainText('đến hết ngày');
+  await expect(page.locator('.plan-warning')).toContainText('Vượt 24 giờ');
+  await expect(page.locator('.plan-warning')).toContainText(/Thiếu .+/);
   await page.screenshot({ path: join(output, 'today-plan-warning.png'), animations: 'disabled' });
   check(true, 'An overbooked plan shows both warnings and can still be saved');
   await page.locator('.focus-menu > .icon-button').click();
@@ -198,6 +198,7 @@ try {
   const manualSlider = page.getByRole('slider', {
     name: 'Chỉnh thời gian đã làm của Việc phát sinh',
   });
+  await expect(manualSlider).toHaveCSS('box-shadow', 'none');
   const slide = await manualSlider.boundingBox();
   const y = slide.y + slide.height / 2;
   await page.mouse.move(slide.x + 5, y);
@@ -252,9 +253,7 @@ try {
     ),
     'Pet background is transparent',
   );
-  await expect
-    .poll(() => pet.locator('.current-task-text > span').innerText())
-    .toBe('Học tiếng Anh');
+  await expect.poll(() => pet.locator('.current-task-name').innerText()).toBe('Học tiếng Anh');
   await new Promise((resolve) => setTimeout(resolve, 1100));
   await pet.getByRole('button', { name: 'Tạm dừng', exact: true }).click();
   await expect
@@ -262,20 +261,28 @@ try {
     .toBeNull();
   await expect(head).toHaveCSS('animation-name', 'otter-breathe');
   check(true, 'Pet and main window share one timer in real time');
-  await pet.getByRole('button', { name: 'Mở bảng điều khiển pet', exact: true }).click();
-  await pet.getByRole('button', { name: 'Bắt đầu Lập trình', exact: true }).click();
+  const collapsedSlider = pet.getByRole('slider', {
+    name: 'Chỉnh thời gian đã làm của Học tiếng Anh',
+  });
+  await expect(pet.locator('.pet-popup')).toHaveCount(0);
+  await expect(collapsedSlider).toBeVisible();
+  const petTrack = await collapsedSlider.boundingBox();
+  const petTrackY = petTrack.y + petTrack.height / 2;
+  await pet.mouse.move(petTrack.x + 5, petTrackY);
+  await pet.mouse.down();
+  await pet.mouse.move(petTrack.x + petTrack.width * 0.6, petTrackY, { steps: 8 });
+  await pet.mouse.up();
   await expect
-    .poll(() => page.evaluate(async () => (await window.pad.getState()).active?.taskId))
-    .toBe(coding.id);
-  check(true, 'Switch back from the expanded pet panel');
-  const petSliderCoding = pet.getByRole('slider', { name: 'Chỉnh thời gian đã làm của Lập trình' });
-  await petSliderCoding.press('End');
-  await expect(page.getByText('Đạt mục tiêu', { exact: true })).toBeVisible();
-  await expect
-    .poll(() => page.evaluate(async () => (await window.pad.getState()).active?.taskId))
-    .toBe(coding.id);
+    .poll(() => page.evaluate(async () => (await window.pad.getState()).adjustments.length))
+    .toBe(1);
   await pet.getByRole('button', { name: 'Hoàn tác', exact: true }).click();
-  await expect(page.getByText('Đạt mục tiêu', { exact: true })).toHaveCount(0);
+  await expect
+    .poll(() => page.evaluate(async () => (await window.pad.getState()).adjustments.length))
+    .toBe(0);
+  check(
+    true,
+    'The collapsed pet can scrub time and undo the adjustment without opening the task list',
+  );
   await pet.getByRole('button', { name: /^Chỉnh thời gian đã làm của Học tiếng Anh,/ }).click();
   const timeDialog = pet.getByRole('dialog', { name: 'Chỉnh thời gian đã làm' });
   await expect(timeDialog.getByLabel('Học tiếng Anh')).toBeFocused();
@@ -291,8 +298,29 @@ try {
   ).toHaveAttribute('aria-valuetext', '00:00:45');
   await expect(
     pet.getByRole('button', { name: /^Chỉnh thời gian đã làm của Học tiếng Anh,/ }),
-  ).toHaveText(/0:00:45/);
+  ).toHaveText(/00:00:45/);
   await pet.getByRole('button', { name: 'Đóng thông báo', exact: true }).click();
+  await pet.mouse.move(1, 1);
+  await pet.screenshot({
+    path: join(output, 'pet-collapsed-slider.png'),
+    animations: 'disabled',
+    omitBackground: true,
+  });
+  check(true, 'An exact adjustment on the collapsed pet updates the main window');
+  await pet.getByRole('button', { name: 'Mở bảng điều khiển pet', exact: true }).click();
+  await pet.getByRole('button', { name: 'Bắt đầu Lập trình', exact: true }).click();
+  await expect
+    .poll(() => page.evaluate(async () => (await window.pad.getState()).active?.taskId))
+    .toBe(coding.id);
+  check(true, 'Switch back from the expanded pet panel');
+  const petSliderCoding = pet.getByRole('slider', { name: 'Chỉnh thời gian đã làm của Lập trình' });
+  await petSliderCoding.press('End');
+  await expect(page.getByText('Đạt mục tiêu', { exact: true })).toBeVisible();
+  await expect
+    .poll(() => page.evaluate(async () => (await window.pad.getState()).active?.taskId))
+    .toBe(coding.id);
+  await pet.getByRole('button', { name: 'Hoàn tác', exact: true }).click();
+  await expect(page.getByText('Đạt mục tiêu', { exact: true })).toHaveCount(0);
   check(true, 'Pet adjustments update Today, and reaching the goal leaves the timer running');
   const petBounds = () =>
     app.evaluate(({ BrowserWindow }) =>
@@ -421,6 +449,7 @@ try {
     .toBe(true);
   await expect(pet.locator('audio')).toHaveCount(0);
   await expect(pet.getByRole('alert')).toHaveText(/Đã hoàn thành.*Lập trình/);
+  await expect(pet.locator('.pet-dock').getByRole('slider')).toBeVisible();
   await pet.screenshot({ path: join(output, 'pet-alarm.png'), omitBackground: true });
   await page.getByRole('button', { name: 'Đóng vào khay hệ thống' }).click();
   await expect.poll(() => audio.evaluate((player) => !player.paused)).toBe(true);

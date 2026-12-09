@@ -136,20 +136,23 @@ export default function Pet({
         >
           <Otter mood={mood} playful />
         </button>
+        {(state.alarm || notice) && (
+          <div className="pet-messages">
+            {state.alarm && <TaskAlarmNotice alarm={state.alarm} run={run} className="pet-alarm" />}
+            {notice}
+          </div>
+        )}
       </div>
       <div className="pet-dock">
-        {state.alarm ? (
-          <TaskAlarmNotice alarm={state.alarm} run={run} className="pet-controls" />
-        ) : (
-          <CurrentTask
-            state={state}
-            now={now}
-            run={run}
-            current={current}
-            className="pet-controls"
-            onName={() => setExpanded((open) => !open)}
-          />
-        )}
+        <CurrentTask
+          state={state}
+          now={now}
+          run={run}
+          current={current}
+          className="pet-controls"
+          notify={notify}
+          onName={() => setExpanded((open) => !open)}
+        />
       </div>
       {expanded && (
         <div className="pet-popup">
@@ -166,8 +169,8 @@ export default function Pet({
             current={current}
             run={run}
             notify={notify}
+            currentTimeInDock
           />
-          {notice}
           <button className="soft-button" onClick={() => window.pad.window('open')}>
             <ExternalLink size={15} />
             Mở PADTracker
