@@ -20,24 +20,30 @@ export function TaskAlarmNotice({
   alarm,
   run,
   className = '',
+  compact = false,
 }: {
   alarm: NonNullable<Snapshot['alarm']>;
   run: Run;
   className?: string;
+  compact?: boolean;
 }) {
+  const status = alarm.kind === 'target' ? 'Đã đủ thời gian' : 'Đã hoàn thành';
+  const message = `${status} · ${alarm.name}`;
   return (
     <div className={`task-alarm ${className}`}>
-      <Bell className="task-alarm-bell" size={18} aria-hidden="true" />
-      <div className="task-alarm-text" role="alert">
-        <span>{alarm.kind === 'target' ? 'Đã đủ thời gian' : 'Đã hoàn thành'}</span>
-        <strong title={alarm.name}>{alarm.name}</strong>
+      {!compact && <Bell className="task-alarm-bell" size={18} aria-hidden="true" />}
+      <div className="task-alarm-text" role="alert" aria-label={compact ? message : undefined}>
+        {!compact && <span>{status}</span>}
+        <strong title={compact ? message : alarm.name}>{alarm.name}</strong>
       </div>
       <button
-        className="soft-button"
+        className={compact ? 'icon-button' : 'soft-button'}
+        aria-label={compact ? 'Tắt chuông' : undefined}
+        title={compact ? 'Tắt chuông' : undefined}
         onClick={() => run({ type: 'alarm.dismiss', taskId: alarm.taskId })}
       >
         <VolumeX size={15} aria-hidden="true" />
-        Tắt chuông
+        {!compact && 'Tắt chuông'}
       </button>
     </div>
   );

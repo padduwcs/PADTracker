@@ -31,7 +31,7 @@ Khi thời gian chạm mốc dự kiến, việc hiện **Đạt mục tiêu**. 
 
 ## Pet và khay hệ thống
 
-- Kéo thanh trên mặt pet để chỉnh thời gian. Bấm tên việc hoặc mũi tên bên cạnh để mở danh sách và chọn việc khác. Viền pet chuyển đỏ khi tổng mục tiêu vượt 24 giờ hoặc phần việc còn lại vượt thời gian đến hết ngày.
+- Kéo thanh trên mặt pet để chỉnh thời gian. Bấm tên việc để mở danh sách và chọn việc khác. Viền pet chuyển đỏ khi tổng mục tiêu vượt 24 giờ hoặc phần việc còn lại vượt thời gian đến hết ngày. Bấm biểu tượng loa trên thẻ bên cạnh pet để tắt chuông.
 - Giữ chuột trên rái cá để di chuyển pet. Rê chuột để hiện nút phóng to, thu nhỏ và ẩn pet.
 - Bấm biểu tượng PADTracker trong khay Windows để mở bảng nhanh. Menu chuột phải của biểu tượng cho phép mở app, tắt chuông, bật lại pet hoặc thoát.
 - Nút `×` của cửa sổ chính đưa app xuống khay. Dùng **Thoát hẳn** trong Cài đặt hoặc **Thoát PADTracker** ở khay để dừng ứng dụng.

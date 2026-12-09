@@ -2856,12 +2856,6 @@ html.pet-mode,
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.task-picker-chevron {
-  color: var(--teal-strong);
-}
-.current-task-name[aria-expanded='true'] .task-picker-chevron {
-  transform: rotate(180deg);
-}
 .pet-warning-icon,
 .pet-plan-summary {
   color: color-mix(in srgb, var(--danger) 85%, var(--text));
@@ -2900,28 +2894,27 @@ html.pet-mode,
 }
 .pet-alarm {
   pointer-events: auto;
-  padding: 6px 8px;
+  padding: 4px 5px 4px 9px;
   border: 1px solid var(--rim);
   border-radius: var(--r-md);
   background: var(--raised-grad);
   box-shadow: var(--shadow-pop);
+  gap: 6px;
+  font-size: var(--fs-sm);
 }
 .pet-side {
   min-width: 0;
   align-self: start;
-  margin-top: 142px;
+  margin-top: 150px;
   padding: 0 8px;
 }
-.pet-side .task-alarm {
-  gap: 6px;
-}
-.pet-side .task-alarm-text span {
-  font-size: var(--fs-xs);
-}
-.pet-side .task-alarm .soft-button {
-  gap: 4px;
-  padding: 0 6px;
-  font-size: var(--fs-xs);
+.pet-alarm .icon-button {
+  width: 27px;
+  height: 27px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  color: var(--teal-strong);
+  background: var(--teal-soft);
 }
 .pet-popup {
   position: relative;

@@ -100,7 +100,7 @@ else {
   const PET_WIDTH = 330;
   const PET_HEIGHT = 242;
   const PET_EXPANDED_HEIGHT = 500;
-  const PET_ALARM_WIDTH = 248;
+  const PET_ALARM_WIDTH = 180;
   let petExpanded = false;
   let petShowAlarm = false;
   let petAlarmSide: PetAlarmSide = null;

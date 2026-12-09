@@ -474,7 +474,8 @@ try {
     .poll(() => audio.evaluate((player) => !player.paused && player.duration > 0))
     .toBe(true);
   await expect(pet.locator('audio')).toHaveCount(0);
-  await expect(pet.getByRole('alert')).toHaveText(/Đã hoàn thành.*Lập trình/);
+  await expect(pet.getByRole('alert')).toHaveAttribute('aria-label', 'Đã hoàn thành · Lập trình');
+  await expect(pet.getByRole('alert')).toHaveText('Lập trình');
   await expect(pet.locator('.pet-dock').getByRole('slider')).toBeVisible();
   await expect(pet.locator('.pet-surface')).toHaveAttribute('data-alarm-side', 'left');
   const alarm = await pet.locator('.pet-alarm').boundingBox();
