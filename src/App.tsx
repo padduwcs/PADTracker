@@ -15,7 +15,7 @@ import {
   Search,
 } from 'lucide-react';
 import { dateKey, dayDate, type Snapshot, type Command } from '../shared/model';
-import type { Editor } from './types';
+import type { Editor, Notify } from './types';
 import Otter from './Otter';
 import Today from './pages/Today';
 import LibraryPage from './pages/LibraryPage';
@@ -114,6 +114,27 @@ export default function App() {
       return null;
     }
   }, []);
+  const notify: Notify = (text, undo) => setToast({ text, undo });
+  const notice = toast && (
+    <div className="toast" role="status">
+      <Check size={16} />
+      <span>{toast.text}</span>
+      {toast.undo && (
+        <button
+          className="toast-undo"
+          onClick={() => {
+            toast.undo?.();
+            setToast(null);
+          }}
+        >
+          Hoàn tác
+        </button>
+      )}
+      <button className="icon-button" aria-label="Đóng thông báo" onClick={() => setToast(null)}>
+        <X size={14} />
+      </button>
+    </div>
+  );
   async function fileAction(action: 'backup' | 'restore' | 'exportCsv') {
     setBusy(true);
     try {
@@ -159,10 +180,28 @@ export default function App() {
     );
   if (flyoutMode)
     return (
-      <QuickPanel state={state} now={now} run={run} error={error} dismiss={() => setError('')} />
+      <QuickPanel
+        state={state}
+        now={now}
+        run={run}
+        notify={notify}
+        notice={notice}
+        error={error}
+        dismiss={() => setError('')}
+      />
     );
   if (petMode)
-    return <Pet state={state} now={now} run={run} error={error} dismiss={() => setError('')} />;
+    return (
+      <Pet
+        state={state}
+        now={now}
+        run={run}
+        notify={notify}
+        notice={notice}
+        error={error}
+        dismiss={() => setError('')}
+      />
+    );
   const todayTasks = state.tasks
     .filter((t) => t.date === state.today && !t.removed)
     .sort((a, b) => a.position - b.position);
@@ -320,6 +359,7 @@ export default function App() {
               now={now}
               tasks={todayTasks}
               run={run}
+              notify={notify}
               edit={setEditor}
               confirm={setConfirm}
             />
@@ -333,7 +373,7 @@ export default function App() {
                   run={run}
                   edit={setEditor}
                   confirm={setConfirm}
-                  notify={(text, undo) => setToast({ text, undo })}
+                  notify={notify}
                   onStats={(id) => {
                     setStatsLibrary(id);
                     setPage('stats');
@@ -380,30 +420,7 @@ export default function App() {
               </button>
             </div>
           )}
-          {toast && (
-            <div className="toast" role="status">
-              <Check size={16} />
-              <span>{toast.text}</span>
-              {toast.undo && (
-                <button
-                  className="toast-undo"
-                  onClick={() => {
-                    toast.undo?.();
-                    setToast(null);
-                  }}
-                >
-                  Hoàn tác
-                </button>
-              )}
-              <button
-                className="icon-button"
-                aria-label="Đóng thông báo"
-                onClick={() => setToast(null)}
-              >
-                <X size={14} />
-              </button>
-            </div>
-          )}
+          {notice}
         </div>
       </div>
       {editor && (

@@ -13,6 +13,7 @@ import { join } from 'node:path';
 import initSqlJs from 'sql.js';
 import { TrackerStore } from '../electron/store';
 import { dateKey, defaultSettings, elapsed, type Snapshot } from '../shared/model';
+import { dailyPlan } from '../shared/dailyPlan';
 import { previousRange, rangeFor, statistics } from '../shared/stats';
 
 let dir: string;
@@ -39,6 +40,166 @@ beforeEach(async () => {
 afterEach(() => {
   store.close();
   rmSync(dir, { recursive: true, force: true });
+});
+describe('daily planning and time corrections', () => {
+  it('carries independent repeating rows across midnight with fresh time and status', () => {
+    time = new Date(2026, 11, 7, 23, 59, 55).getTime();
+    store.tick();
+    const libraryId = store.snapshot().library[0].id;
+    store.execute({ type: 'daily.add', libraryId });
+    const [first] = store.snapshot().tasks;
+    const completed = add();
+    store.execute({ type: 'daily.add', libraryId });
+    store.execute({ type: 'daily.repeat', id: first.id, repeats: true });
+    store.execute({ type: 'daily.repeat', id: completed, repeats: true });
+    store.execute({ type: 'daily.complete', id: completed, completed: true });
+    store.execute({
+      type: 'time.adjust',
+      id: completed,
+      elapsed: 30000,
+      expectedAdjustmentId: null,
+    });
+    store.execute({ type: 'timer.start', id: first.id });
+    advance(8000);
+    const state = store.snapshot();
+    const carried = state.tasks.filter((t) => t.date === state.today);
+    expect(carried.map((t) => t.name)).toEqual([first.name, task.name]);
+    expect(carried[0].libraryId).toBe(libraryId);
+    expect(carried.every((t) => t.repeats && !t.completed && !t.elapsed && !t.adjustmentId)).toBe(
+      true,
+    );
+    expect(state.tasks.find((t) => t.id === first.id)?.elapsed).toBe(5000);
+    expect(state.tasks.find((t) => t.id === completed)?.elapsed).toBe(30000);
+    expect(state.active).toBeNull();
+    expect(state.alarm).toBeNull();
+    store.tick();
+    expect(store.snapshot().tasks).toHaveLength(5);
+  });
+
+  it('restores repeating rows on the next launch and respects turning repeat off', async () => {
+    const id = add();
+    store.execute({ type: 'daily.repeat', id, repeats: true });
+    store.execute({ type: 'daily.remove', id });
+    store.close();
+    time = new Date(2026, 11, 10, 12).getTime();
+    store = await TrackerStore.open(join(dir, 'test.sqlite'), undefined, () => time);
+    const state = store.snapshot();
+    expect(state.tasks.map((t) => t.date)).toEqual(['2026-12-07', '2026-12-10']);
+    const carried = state.tasks.at(-1)!;
+    expect(carried).toMatchObject({ date: state.today, repeats: true, removed: false });
+    store.execute({ type: 'daily.repeat', id: carried.id, repeats: false });
+    store.close();
+    time = new Date(2026, 11, 11, 10).getTime();
+    store = await TrackerStore.open(join(dir, 'test.sqlite'), undefined, () => time);
+    expect(store.snapshot().tasks).toHaveLength(2);
+  });
+
+  it('records signed corrections during a session and undoes them without losing live time', () => {
+    const id = add();
+    store.execute({ type: 'timer.start', id });
+    advance(10000);
+    const increased = store.execute({
+      type: 'time.adjust',
+      id,
+      elapsed: 60000,
+      expectedAdjustmentId: null,
+    });
+    const firstEdit = increased.adjustments[0];
+    expect(firstEdit.delta).toBe(50000);
+    expect(increased.tasks[0]).toMatchObject({ elapsed: 60000, completed: false });
+    expect(increased.active?.sessionId).toBe(increased.sessions[0].id);
+    expect(increased.alarm).toBeNull();
+    expect(() =>
+      store.execute({
+        type: 'time.adjust',
+        id,
+        elapsed: 1000,
+        expectedAdjustmentId: null,
+      }),
+    ).toThrow('cửa sổ khác');
+    advance(5000);
+    const reduced = store.execute({
+      type: 'time.adjust',
+      id,
+      elapsed: 0,
+      expectedAdjustmentId: firstEdit.id,
+    });
+    expect(reduced.adjustments[1].delta).toBe(-65000);
+    expect(reduced.tasks[0].elapsed).toBe(0);
+    expect(() => store.execute({ type: 'time.undo', id, adjustmentId: firstEdit.id })).toThrow();
+    advance(3000);
+    const undone = store.execute({
+      type: 'time.undo',
+      id,
+      adjustmentId: reduced.adjustments[1].id,
+    });
+    expect(undone.tasks[0].elapsed).toBe(68000);
+    const original = store.execute({ type: 'time.undo', id, adjustmentId: firstEdit.id });
+    expect(original.tasks[0].elapsed).toBe(18000);
+    expect(original.sessions[0].endedAt - original.sessions[0].startedAt).toBe(18000);
+    expect(original.adjustments).toEqual([]);
+  });
+
+  it('migrates a version 1 backup with its original sessions', async () => {
+    const id = add();
+    store.execute({ type: 'timer.start', id });
+    advance(5000);
+    const sql = await initSqlJs();
+    const legacy = new sql.Database(store.backup());
+    legacy.run(`
+      DROP INDEX idx_daily_repeat;
+      DROP TABLE time_adjustments;
+      ALTER TABLE daily DROP COLUMN repeatId;
+      ALTER TABLE daily DROP COLUMN repeats;
+      UPDATE metadata SET value='1' WHERE key='schema';
+    `);
+    store.restore(legacy.export());
+    legacy.close();
+    const state = store.snapshot();
+    expect(state.tasks[0]).toMatchObject({ id, elapsed: 5000, repeats: false, adjustmentId: null });
+    expect(state.adjustments).toEqual([]);
+    expect(state.sessions).toHaveLength(1);
+    expect(store.execute({ type: 'daily.repeat', id, repeats: true }).tasks[0].repeats).toBe(true);
+  });
+
+  it('counts flexible and excess time in the total while crediting each fixed target separately', () => {
+    const addTask = (duration: number, ms: number) => {
+      const id = store.execute({ type: 'daily.add', task: { ...task, duration } }).tasks.at(-1)!.id;
+      store.execute({ type: 'time.adjust', id, elapsed: ms, expectedAdjustmentId: null });
+      return id;
+    };
+    addTask(60, 90 * 60000);
+    addTask(60, 0);
+    addTask(0, 30 * 60000);
+    const removed = addTask(60, 10 * 60000);
+    store.execute({ type: 'daily.remove', id: removed });
+    expect(dailyPlan(store.snapshot(), time)).toMatchObject({
+      total: 130 * 60000,
+      flexible: 30 * 60000,
+      planned: 120 * 60000,
+      credited: 60 * 60000,
+      remaining: 60 * 60000,
+      progress: 50,
+    });
+  });
+
+  it('warns about a plan over 24 hours and the unfinished time still due before midnight', () => {
+    time = new Date(2026, 11, 7, 22, 30).getTime();
+    const large = store.execute({
+      type: 'daily.add',
+      task: { ...task, duration: 24 * 60 },
+    }).tasks[0].id;
+    const open = store.execute({ type: 'daily.add', task: { ...task, duration: 120 } }).tasks[1].id;
+    store.execute({ type: 'daily.complete', id: large, completed: true });
+    const state = store.execute({ type: 'timer.start', id: open });
+    expect(dailyPlan(state, time)).toMatchObject({
+      dayOverage: 120 * 60000,
+      timeLeft: 90 * 60000,
+      remaining: 120 * 60000,
+      shortfall: 30 * 60000,
+    });
+    expect(state.active?.taskId).toBe(open);
+  });
 });
 describe('actual-time timer', () => {
   it('accumulates several sessions and never includes paused time', () => {

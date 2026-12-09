@@ -1,5 +1,13 @@
 # Lịch sử thay đổi
 
+## 1.3.0
+
+- Bật **Lặp hằng ngày** để đưa việc sang ngày mới với thời gian bằng 0.
+- Kéo thanh thời gian hoặc nhập số chính xác trên Hôm nay và pet. Có **Hoàn tác**. Lịch sử và CSV ghi rõ các điều chỉnh thủ công.
+- Vòng tiến độ tính theo mục tiêu cố định. Tổng **Đã làm** vẫn tính thời gian linh hoạt và phần làm vượt mục tiêu.
+- Hiện cảnh báo khi mục tiêu vượt 24 giờ hoặc phần việc chưa làm vượt thời gian còn lại trong ngày. Bạn vẫn lưu được kế hoạch và đồng hồ tiếp tục chạy.
+- Đưa thao tác **Kết thúc việc** vào menu `…`. Khi đạt mục tiêu, đồng hồ vẫn tiếp tục ghi cho đến khi bạn chủ động dừng.
+
 ## 1.2.1
 
 - Khôi phục logo rái cá gốc ở thanh bên và dùng biểu tượng của ứng dụng cho khay hệ thống.

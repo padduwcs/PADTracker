@@ -7,6 +7,7 @@ import {
   Check,
 } from 'lucide-react';
 import {
+  clock,
   dateKey,
   dayDate,
   durationText,
@@ -42,7 +43,7 @@ export default function HistoryPage({
   const spent = (t: DailyTask) => wholeSeconds(elapsed(t, state, now));
   // The day's plan (tasks not taken out) and anything that recorded time, worked ones first.
   const tasks = state.tasks
-    .filter((t) => t.date === selected && (!t.removed || spent(t) > 0))
+    .filter((t) => t.date === selected && (!t.removed || t.sessionCount > 0 || t.adjustmentId))
     .sort((a, b) => Number(spent(b) > 0) - Number(spent(a) > 0) || a.position - b.position);
   const total = tasks.reduce((s, t) => s + spent(t), 0);
   const days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
@@ -227,7 +228,19 @@ export default function HistoryPage({
                             </div>
                           );
                         })}
-                      {!t.sessionCount && !value && <p>Chưa có phiên nào.</p>}
+                      {state.adjustments
+                        .filter((adjustment) => adjustment.taskId === t.id)
+                        .map((adjustment) => (
+                          <div key={adjustment.id} className="history-adjustment">
+                            <span>Điều chỉnh thủ công</span>
+                            <span className="num">{time(adjustment.createdAt)}</span>
+                            <strong className="num">
+                              {adjustment.delta > 0 ? '+' : '−'}
+                              {clock(Math.abs(adjustment.delta))}
+                            </strong>
+                          </div>
+                        ))}
+                      {!t.sessionCount && !value && !t.adjustmentId && <p>Chưa có phiên nào.</p>}
                     </div>
                   )}
                 </div>

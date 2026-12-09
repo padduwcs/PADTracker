@@ -1,4 +1,4 @@
-import { dayDate, dateKey, wholeSeconds, type Snapshot } from './model';
+import { dayDate, dateKey, elapsed, wholeSeconds, type Snapshot } from './model';
 export interface TimeRange {
   start: string;
   end: string;
@@ -58,9 +58,10 @@ export function statistics(state: Snapshot, range: TimeRange, now = Date.now(), 
   let total = 0;
   let sessionCount = 0;
   for (const task of tasks) {
-    const extra = state.active?.taskId === task.id ? Math.max(0, now - state.active.since) : 0;
+    const spent = elapsed(task, state, now);
+    const extra = spent - task.elapsed;
     // Whole seconds only: a fraction of a second would show as "0 giây" yet still take a share.
-    const value = wholeSeconds(task.elapsed + extra);
+    const value = wholeSeconds(spent);
     if (!value) continue;
     const id = task.libraryId || `standalone:${task.name}`;
     const group = groups.get(id) || {
@@ -111,8 +112,6 @@ export function statistics(state: Snapshot, range: TimeRange, now = Date.now(), 
     groups: [...groups.values()].sort((a, b) => b.value - a.value),
     bars,
     completed: tasks.filter((t) => t.completed).length,
-    taskCount: tasks.filter(
-      (t) => t.elapsed > 0 || (state.active?.taskId === t.id && now > state.active.since),
-    ).length,
+    taskCount: tasks.filter((t) => elapsed(t, state, now) > 0).length,
   };
 }

@@ -997,6 +997,11 @@ h2 {
   white-space: nowrap;
   text-shadow: 0 2px 4px #12393d40;
 }
+.focus-target-reached {
+  color: #d6f2e9;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
 .focus-controls {
   display: flex;
   align-items: center;
@@ -1093,12 +1098,11 @@ h2 {
   flex: 1;
   min-width: 0;
 }
-.daily-row-title {
+.task-time-title {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 7px;
+  gap: 6px;
 }
 .task-name-button {
   min-width: 0;
@@ -1113,14 +1117,56 @@ button.task-name-button:hover {
   color: var(--teal);
 }
 .row-time {
+  flex-shrink: 0;
+  border-radius: 5px;
   font-size: var(--fs-sm);
   font-weight: 600;
   white-space: nowrap;
 }
+.row-time:hover:not(:disabled),
+.row-time.target-reached {
+  color: var(--teal-strong);
+}
 .row-time small {
-  font-size: var(--fs-sm);
+  font-size: inherit;
   font-weight: 400;
   color: var(--muted);
+}
+.task-time-slider {
+  display: block;
+  width: 100%;
+  height: 17px;
+  margin: 1px 0 0;
+  padding: 0;
+  appearance: none;
+  background: transparent;
+  border-radius: 8px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+.task-time-slider::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 8px;
+  background: linear-gradient(
+    to right,
+    var(--slider-color) var(--slider-fill),
+    var(--track) var(--slider-fill)
+  );
+  box-shadow: inset 0 1px 2px #18363826;
+}
+.task-time-slider::-webkit-slider-thumb {
+  width: 11px;
+  height: 11px;
+  margin-top: -3px;
+  appearance: none;
+  border-radius: 50%;
+  border: 1px solid var(--slider-color);
+  background: var(--panel);
+  box-shadow: 0 1px 2px #18363845;
+}
+.task-time-slider:is(:hover, :focus-visible, :active)::-webkit-slider-thumb {
+  background: var(--slider-color);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--slider-color) 25%, transparent);
 }
 .row-actions {
   display: flex;
@@ -1131,7 +1177,7 @@ button.task-name-button:hover {
 .row-actions .row-play {
   margin: 0 4px 0 2px;
 }
-.complete-button,
+.row-actions .repeat-button,
 .row-more {
   width: 26px;
   height: 26px;
@@ -1141,19 +1187,18 @@ button.task-name-button:hover {
   color: var(--muted);
   transition: background 0.15s;
 }
-.complete-button {
-  color: var(--muted);
-}
 .row-more {
   border-radius: 8px;
 }
-.complete-button:hover {
+.row-actions .repeat-button:hover,
+.row-actions .repeat-button[aria-pressed='true'] {
   background: var(--teal-soft);
   color: var(--teal-strong);
 }
-.complete-button.checked {
-  background: var(--teal);
-  color: #fff;
+.focus-controls .repeat-button[aria-pressed='true'] {
+  background: linear-gradient(180deg, #e3f6ea, #a8d2bf);
+  border-color: #ccebdc;
+  color: #174d42;
 }
 .add-daily {
   display: inline-flex;
@@ -1269,6 +1314,32 @@ button.task-name-button:hover {
 .progress-totals dd {
   margin: 0;
   font-weight: 600;
+}
+.progress-totals .progress-note {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-weight: 400;
+}
+.plan-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin-top: 9px;
+  padding: 8px;
+  border: 1px solid color-mix(in srgb, var(--danger) 32%, var(--rim));
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--danger) 9%, var(--panel));
+  color: color-mix(in srgb, var(--danger) 80%, var(--text));
+  font-size: var(--fs-xs);
+  line-height: 1.55;
+}
+.plan-warning svg {
+  margin-top: 1px;
+  flex-shrink: 0;
+}
+.plan-warning p + p {
+  margin-top: 4px;
 }
 
 /* =========================================================================================
@@ -1586,6 +1657,9 @@ button.task-name-button:hover {
 }
 .session-list > div + div {
   border-top: 1px solid var(--line);
+}
+.session-list > .history-adjustment {
+  grid-template-columns: minmax(70px, 1fr) auto auto;
 }
 .session-list span {
   color: var(--muted);
@@ -2063,6 +2137,24 @@ button.task-name-button:hover {
 }
 .dialog.small {
   width: 380px;
+}
+.manual-time-input {
+  display: block;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  background: var(--sunken);
+  box-shadow: var(--shadow-sunken);
+  color: var(--text);
+}
+.manual-time-input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+.manual-time-hint {
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
 }
 @keyframes dialog-in {
   from {
@@ -2705,22 +2797,6 @@ html.pet-mode,
   border-bottom-color: var(--edge);
   box-shadow: var(--shadow-raised);
 }
-.mini-progress {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  min-width: 0;
-}
-.mini-progress .task-progress {
-  flex: 1;
-  height: 4px;
-}
-.mini-progress small {
-  font-size: var(--fs-xs);
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
 .pet-popup {
   position: relative;
   z-index: 1;
@@ -2756,8 +2832,8 @@ html.pet-mode,
 .pet-quick-list > div {
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 8px 6px;
+  gap: 5px;
+  padding: 7px 5px;
   border-radius: 12px;
 }
 .pet-quick-list > div + div {
@@ -2776,20 +2852,64 @@ html.pet-mode,
 .quick-row-body {
   flex: 1;
   min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
 }
-.quick-row-body > strong {
-  font-size: var(--fs-md);
+.quick-task-name {
+  min-width: 0;
+  font-size: var(--fs-sm);
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.quick-time-control .row-time {
+  font-size: var(--fs-xs);
+}
+.quick-time-track {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.quick-time-control .task-time-slider {
+  flex: 1;
+  min-width: 0;
+  height: 14px;
+}
+.pet-quick-list .row-more {
+  width: 20px;
+  height: 28px;
+}
 .pet-quick-list .row-play {
   width: 28px;
   height: 28px;
+}
+.pet-popup > .toast,
+.quick-panel > .toast {
+  gap: 5px;
+  flex-shrink: 0;
+  margin-bottom: 8px;
+  padding: 4px 5px 4px 8px;
+  border-radius: var(--r-sm);
+  font-size: var(--fs-xs);
+}
+.pet-popup > .toast > span,
+.quick-panel > .toast > span {
+  flex: 1;
+}
+.pet-mode .toast-undo {
+  padding: 0 7px;
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+}
+.pet-mode .toast .icon-button {
+  width: 22px;
+  height: 24px;
+  flex-shrink: 0;
+}
+.pet-mode .modal-backdrop {
+  padding: 16px;
+}
+.pet-mode .dialog {
+  padding: 16px;
 }
 .pet-popup > .soft-button,
 .quick-open {

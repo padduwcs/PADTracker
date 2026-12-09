@@ -16,22 +16,37 @@ import {
   PET_SCALE_MIN,
   PET_SCALE_MAX,
   dateKey,
+  endOfDay,
   type Command,
   type DailyTask,
   type LibraryTask,
   type Session,
   type Settings,
   type Snapshot,
+  type TimeAdjustment,
   type TaskInput,
 } from '../shared/model';
 
 /** Current data format. Bump it and add a step to `migrations` when the tables change. */
-export const SCHEMA = 1;
+export const SCHEMA = 2;
 /**
  * `migrations[n]` upgrades a database from version n-1 to n, inside one transaction. A data
  * file (or a backup being restored) from an older version is brought up to SCHEMA on open.
  */
-const migrations: Record<number, (db: Database) => void> = {};
+const migrations: Record<number, (db: Database) => void> = {
+  2(db) {
+    db.run(`
+      ALTER TABLE daily ADD COLUMN repeatId TEXT;
+      ALTER TABLE daily ADD COLUMN repeats INTEGER NOT NULL DEFAULT 0;
+      CREATE UNIQUE INDEX idx_daily_repeat ON daily(repeatId,date) WHERE repeatId IS NOT NULL;
+      CREATE TABLE time_adjustments (
+        id TEXT PRIMARY KEY, taskId TEXT NOT NULL REFERENCES daily(id),
+        createdAt INTEGER NOT NULL, delta INTEGER NOT NULL CHECK(delta <> 0)
+      );
+      CREATE INDEX idx_adjustments_task ON time_adjustments(taskId);
+    `);
+  },
+};
 function migrate(db: Database, from: number) {
   for (let v = from + 1; v <= SCHEMA; v++) {
     const step = migrations[v];
@@ -69,8 +84,9 @@ function ensureTables(db: Database) {
 }
 
 function initializeSettings(db: Database) {
-  db.run("INSERT INTO metadata VALUES ('schema',?)", [String(SCHEMA)]);
+  db.run("INSERT INTO metadata VALUES ('schema','1')");
   db.run('INSERT INTO settings VALUES (1,?)', [JSON.stringify(defaultSettings)]);
+  migrate(db, 1);
 }
 
 const examples: TaskInput[] = [
@@ -123,6 +139,7 @@ export class TrackerStore {
       initializeSettings(this.db);
       for (const task of examples) this.saveLibrary(task);
     }
+    this.transaction(() => this.rollDaily(this.lastDay), false);
     this.persist();
   }
   static async open(path: string, wasmPath?: string, now = Date.now): Promise<TrackerStore> {
@@ -191,8 +208,8 @@ export class TrackerStore {
       this.alarm = previousAlarm;
       throw err;
     }
+    this.dirty = true;
     if (save) this.persist();
-    else this.dirty = true;
   }
   private saveLibrary(task: TaskInput, id: string = randomUUID()): string {
     const t = input(task);
@@ -207,11 +224,7 @@ export class TrackerStore {
     if (!t || t.removed) throw new Error('Không tìm thấy công việc.');
     return t as DailyTask;
   }
-  private addDaily(
-    task: TaskInput,
-    libraryId: string | null = null,
-    date = dateKey(this.now()),
-  ): string {
+  private addDaily(task: TaskInput, libraryId: string | null, date: string): string {
     const t = input(task);
     const id = randomUUID();
     const position = Number(
@@ -224,6 +237,40 @@ export class TrackerStore {
       [id, libraryId, date, t.name, t.icon, t.color, t.duration, position],
     );
     return id;
+  }
+  /** Copy the latest occurrence of each enabled series directly to the day being opened. */
+  private rollDaily(date: string) {
+    const sources = this.rows(
+      `SELECT d.* FROM daily d
+       WHERE d.date < ? AND d.repeats=1 AND d.repeatId IS NOT NULL
+         AND NOT EXISTS (
+           SELECT 1 FROM daily newer
+           WHERE newer.repeatId=d.repeatId AND newer.date>d.date AND newer.date<=?
+         )
+       ORDER BY d.position,d.id`,
+      [date, date],
+    );
+    for (const source of sources) {
+      const id = this.addDaily(source as TaskInput, source.libraryId, date);
+      this.db.run('UPDATE daily SET repeatId=?, repeats=1 WHERE id=?', [source.repeatId, id]);
+    }
+  }
+  private todayTask(id: string, at: number) {
+    const task = this.task(id);
+    if (task.date !== dateKey(at)) throw new Error('Chỉ chỉnh được công việc của hôm nay.');
+    return task;
+  }
+  private latestAdjustment(taskId: string): TimeAdjustment | undefined {
+    return this.rows('SELECT * FROM time_adjustments WHERE taskId=? ORDER BY rowid DESC LIMIT 1', [
+      taskId,
+    ])[0] as TimeAdjustment | undefined;
+  }
+  private spent(taskId: string): number {
+    return this.rows(
+      `SELECT COALESCE((SELECT SUM(endedAt-startedAt) FROM sessions WHERE taskId=?),0)
+            + COALESCE((SELECT SUM(delta) FROM time_adjustments WHERE taskId=?),0) AS elapsed`,
+      [taskId, taskId],
+    )[0].elapsed;
   }
   /** Moves a just-added task from the end of its day's list to `index`. */
   private insertDaily(id: string, index?: number) {
@@ -261,9 +308,7 @@ export class TrackerStore {
     const today = dateKey(at);
     if (task.date !== today) {
       if (today > task.date && dateKey(active.since) === task.date) {
-        const midnight = new Date(active.since);
-        midnight.setHours(24, 0, 0, 0);
-        const end = Math.min(at, midnight.getTime());
+        const end = Math.min(at, endOfDay(active.since));
         if (end > active.since)
           this.db.run('UPDATE sessions SET endedAt=? WHERE id=?', [end, active.sessionId]);
       }
@@ -274,10 +319,7 @@ export class TrackerStore {
 
     if (task.duration > 0) {
       const target = task.duration * 60000;
-      const [{ elapsed }] = this.rows(
-        'SELECT COALESCE(SUM(endedAt-startedAt),0) AS elapsed FROM sessions WHERE taskId=?',
-        [active.taskId],
-      );
+      const elapsed = this.spent(task.id);
       if (elapsed < target && elapsed + at - active.since >= target)
         this.raiseAlarm(task, 'target');
     }
@@ -289,21 +331,24 @@ export class TrackerStore {
     this.lastTick = at;
     const day = dateKey(at);
     const dayChanged = this.lastDay !== day;
-    if (dayChanged) {
-      this.lastDay = day;
-      this.alarm = null;
-    }
-    if (!this.active) return dayChanged;
-    // A missed heartbeat means suspend, a clock jump or a blocked process: never count the gap.
-    if (gap > 20000 || gap < 0) {
-      this.active = null;
+    if (!this.active && !dayChanged) {
+      if (!this.dirty) return false;
       this.persist();
       return true;
     }
     // Running time is kept in memory every tick and written every TICK_SAVE_INTERVAL; any
     // command, pause, suspend or quit writes it at once.
     const previousAlarm = this.alarm;
-    this.transaction(() => this.account(at), false);
+    this.transaction(() => {
+      if (dayChanged) {
+        this.rollDaily(day);
+        this.alarm = null;
+      }
+      // A missed heartbeat means suspend, a clock jump or a blocked process: never count the gap.
+      if (gap > 20000 || gap < 0) this.active = null;
+      else this.account(at);
+    }, false);
+    this.lastDay = day;
     const changed = dayChanged || !this.active || previousAlarm !== this.alarm;
     const checkpoint = changed || at - this.lastSaved >= TICK_SAVE_INTERVAL || at < this.lastSaved;
     if (checkpoint) this.persist();
@@ -339,14 +384,19 @@ export class TrackerStore {
           this.db.run('DELETE FROM library WHERE id=?', [command.id]);
           break;
         case 'daily.add': {
+          const date = dateKey(at);
           if (command.libraryId) {
             const lib = this.rows('SELECT * FROM library WHERE id=? AND archived=0', [
               command.libraryId,
             ])[0];
             if (!lib) throw new Error('Công việc không còn trong kho.');
             // The same task may be added again: each copy is an independent part with its own time.
-            this.insertDaily(this.addDaily(lib as TaskInput, command.libraryId), command.index);
-          } else if (command.task) this.insertDaily(this.addDaily(command.task), command.index);
+            this.insertDaily(
+              this.addDaily(lib as TaskInput, command.libraryId, date),
+              command.index,
+            );
+          } else if (command.task)
+            this.insertDaily(this.addDaily(command.task, null, date), command.index);
           else throw new Error('Thiếu thông tin công việc.');
           break;
         }
@@ -366,6 +416,14 @@ export class TrackerStore {
           this.task(command.id);
           if (this.active?.taskId === command.id) this.active = null;
           this.db.run('UPDATE daily SET removed=1 WHERE id=?', [command.id]);
+          break;
+        case 'daily.repeat':
+          this.todayTask(command.id, at);
+          if (typeof command.repeats !== 'boolean') throw new Error('Tùy chọn lặp không hợp lệ.');
+          this.db.run('UPDATE daily SET repeatId=COALESCE(repeatId,id), repeats=? WHERE id=?', [
+            command.repeats ? 1 : 0,
+            command.id,
+          ]);
           break;
         case 'daily.complete': {
           const task = this.task(command.id);
@@ -398,6 +456,29 @@ export class TrackerStore {
         case 'timer.pause':
           this.active = null;
           break;
+        case 'time.adjust': {
+          const task = this.todayTask(command.id, at);
+          if (!Number.isSafeInteger(command.elapsed) || command.elapsed < 0)
+            throw new Error('Thời gian đã làm không hợp lệ.');
+          if ((this.latestAdjustment(task.id)?.id ?? null) !== command.expectedAdjustmentId)
+            throw new Error('Thời gian vừa được chỉnh ở cửa sổ khác. Hãy thử lại.');
+          const delta = command.elapsed - this.spent(task.id);
+          if (delta) {
+            this.db.run(
+              'INSERT INTO time_adjustments (id,taskId,createdAt,delta) VALUES (?,?,?,?)',
+              [randomUUID(), task.id, at, delta],
+            );
+          }
+          break;
+        }
+        case 'time.undo': {
+          const task = this.todayTask(command.id, at);
+          const previous = this.latestAdjustment(task.id);
+          if (!previous || previous.id !== command.adjustmentId)
+            throw new Error('Lần điều chỉnh này đã thay đổi. Hãy kiểm tra lại thời gian.');
+          this.db.run('DELETE FROM time_adjustments WHERE id=?', [previous.id]);
+          break;
+        }
         case 'settings': {
           const current = this.settings();
           const s = command.settings;
@@ -443,16 +524,28 @@ export class TrackerStore {
     };
   }
   snapshot(): Snapshot {
-    const today = dateKey(this.now());
+    const today = this.lastDay;
     return {
       library: this.rows('SELECT * FROM library ORDER BY createdAt,rowid').map((t) => ({
         ...t,
         archived: !!t.archived,
       })) as LibraryTask[],
       tasks: this.rows(
-        `SELECT d.*, COALESCE(SUM(s.endedAt-s.startedAt),0) AS elapsed, COUNT(CASE WHEN s.endedAt>s.startedAt THEN 1 END) AS sessionCount FROM daily d LEFT JOIN sessions s ON s.taskId=d.id GROUP BY d.id ORDER BY d.date,d.position`,
-      ).map((t) => ({ ...t, completed: !!t.completed, removed: !!t.removed })) as DailyTask[],
+        `SELECT d.id,d.libraryId,d.date,d.name,d.icon,d.color,d.duration,d.position,
+                d.repeats,d.completed,d.removed,
+                COALESCE(SUM(s.endedAt-s.startedAt),0)
+                  + COALESCE((SELECT SUM(delta) FROM time_adjustments WHERE taskId=d.id),0) AS elapsed,
+                COUNT(CASE WHEN s.endedAt>s.startedAt THEN 1 END) AS sessionCount,
+                (SELECT id FROM time_adjustments WHERE taskId=d.id ORDER BY rowid DESC LIMIT 1) AS adjustmentId
+         FROM daily d LEFT JOIN sessions s ON s.taskId=d.id GROUP BY d.id ORDER BY d.date,d.position`,
+      ).map((t) => ({
+        ...t,
+        repeats: !!t.repeats,
+        completed: !!t.completed,
+        removed: !!t.removed,
+      })) as DailyTask[],
       sessions: this.rows('SELECT * FROM sessions ORDER BY startedAt') as Session[],
+      adjustments: this.rows('SELECT * FROM time_adjustments ORDER BY rowid') as TimeAdjustment[],
       settings: this.settings(),
       active: this.active ? { ...this.active } : null,
       currentTaskId:
@@ -524,9 +617,10 @@ export class TrackerStore {
       migrate(candidate, version);
       candidate.exec('SELECT id,name,icon,color,duration,archived,createdAt FROM library');
       candidate.exec(
-        'SELECT id,libraryId,date,name,icon,color,duration,position,completed,removed FROM daily',
+        'SELECT id,libraryId,date,name,icon,color,duration,position,completed,removed,repeatId,repeats FROM daily',
       );
       candidate.exec('SELECT id,taskId,startedAt,endedAt FROM sessions');
+      candidate.exec('SELECT id,taskId,createdAt,delta FROM time_adjustments');
       const settings = candidate.exec('SELECT json FROM settings WHERE id=1')[0]?.values[0]?.[0];
       if (typeof settings !== 'string') throw new Error('Tệp sao lưu thiếu cài đặt.');
       JSON.parse(settings);
@@ -543,6 +637,7 @@ export class TrackerStore {
     const previous = this.db;
     this.db = candidate;
     try {
+      this.rollDaily(this.lastDay);
       this.persist();
       this.alarm = null;
       previous.close();
