@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ChevronDown, ExternalLink, Minus, Plus, TriangleAlert, X } from 'lucide-react';
+import { ExternalLink, Minus, Plus, TriangleAlert, X } from 'lucide-react';
 import {
   PET_SCALE_MAX,
   PET_SCALE_MIN,
@@ -175,7 +175,6 @@ export default function Pet({
                 {warningSummary && (
                   <TriangleAlert className="pet-warning-icon" size={13} aria-hidden="true" />
                 )}
-                <ChevronDown className="task-picker-chevron" size={14} aria-hidden="true" />
               </button>
             }
           />
@@ -185,7 +184,7 @@ export default function Pet({
             <div className="pet-popup-title">
               {tasks.length > 0 && <strong>Việc chưa xong</strong>}
               <button className="icon-button" aria-label="Thu gọn" onClick={collapse}>
-                <ChevronDown size={17} />
+                <X size={17} />
               </button>
             </div>
             {warningSummary && <p className="pet-plan-summary">{warningSummary}</p>}
@@ -212,7 +211,7 @@ export default function Pet({
       </div>
       {state.alarm && alarmSide && (
         <div className="pet-side">
-          <TaskAlarmNotice alarm={state.alarm} run={run} className="pet-alarm" />
+          <TaskAlarmNotice alarm={state.alarm} run={run} className="pet-alarm" compact />
         </div>
       )}
     </div>

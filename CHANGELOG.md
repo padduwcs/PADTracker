@@ -1,5 +1,9 @@
 # Lịch sử thay đổi
 
+## 1.3.3
+
+- Bấm tên việc trên pet để mở danh sách. Thẻ chuông bên cạnh pet chỉ hiện tên việc và nút tắt chuông bằng biểu tượng.
+
 ## 1.3.2
 
 - Bấm tên việc hoặc mũi tên trên pet để mở danh sách và chuyển việc. Thanh kéo vẫn hiện khi thu gọn.
