@@ -94,7 +94,7 @@ else {
   }
   // Pet window size at 100 %; the renderer zooms its content by settings.petScale.
   const PET_WIDTH = 330;
-  const PET_HEIGHT = 232;
+  const PET_HEIGHT = 242;
   const PET_EXPANDED_HEIGHT = 500;
   let petExpanded = false;
   /** Where the collapsed pet was before its panel pushed it up, to return there on collapse. */

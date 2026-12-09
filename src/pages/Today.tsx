@@ -345,10 +345,14 @@ export default function Today({
                     <Clock3 size={17} aria-hidden="true" />
                     Đã làm
                   </dt>
-                  <dd className="num">{durationText(plan.total)}</dd>
-                  {plan.flexible > 0 && plan.planned > 0 && (
-                    <dd className="progress-note">Gồm {durationText(plan.flexible)} linh hoạt</dd>
-                  )}
+                  <dd
+                    className="num"
+                    title={
+                      plan.flexible > 0 ? `Gồm ${durationText(plan.flexible)} linh hoạt` : undefined
+                    }
+                  >
+                    {durationText(plan.total)}
+                  </dd>
                 </div>
                 {plan.planned > 0 && (
                   <div>
@@ -356,26 +360,25 @@ export default function Today({
                       <Target size={17} aria-hidden="true" />
                       Mục tiêu
                     </dt>
-                    <dd className="num">
-                      {durationText(plan.credited)} / {durationText(plan.planned)}
+                    <dd
+                      className="num"
+                      title={`Đã đạt ${durationText(plan.credited)}${plan.remaining > 0 ? ` · Còn ${outstandingTime(plan.remaining)}` : ''}`}
+                    >
+                      {durationText(plan.planned)}
                     </dd>
-                    {plan.remaining > 0 && (
-                      <dd className="progress-note">Còn {outstandingTime(plan.remaining)}</dd>
-                    )}
                   </div>
                 )}
               </dl>
               {(plan.dayOverage > 0 || plan.shortfall > 0) && (
-                <div className="plan-warning">
-                  <TriangleAlert size={15} aria-hidden="true" />
+                <div className="plan-warning" role="note">
+                  <TriangleAlert size={17} aria-hidden="true" />
                   <div>
                     {plan.dayOverage > 0 && (
-                      <p>Mục tiêu dài hơn một ngày {durationText(plan.dayOverage)}.</p>
+                      <p title={`Vượt ${durationText(plan.dayOverage)}`}>Vượt 24 giờ</p>
                     )}
                     {plan.shortfall > 0 && (
-                      <p>
-                        Còn {durationText(plan.timeLeft)} đến hết ngày, thiếu{' '}
-                        {outstandingTime(plan.shortfall)}.
+                      <p title={`Còn ${durationText(plan.timeLeft)} đến hết ngày`}>
+                        Thiếu {outstandingTime(plan.shortfall)}
                       </p>
                     )}
                   </div>

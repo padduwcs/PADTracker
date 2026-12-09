@@ -41,7 +41,7 @@ export default function TaskTimeControl({
   now,
   run,
   notify,
-  compact = false,
+  layout = 'row',
   children,
 }: {
   task: DailyTask;
@@ -49,7 +49,7 @@ export default function TaskTimeControl({
   now: number;
   run: Run;
   notify: Notify;
-  compact?: boolean;
+  layout?: 'row' | 'compact' | 'dock';
   children: ReactNode;
 }) {
   const spent = elapsed(task, state, now);
@@ -122,8 +122,10 @@ export default function TaskTimeControl({
         });
       }}
     >
-      {timeLabel}
-      <small>{target ? ` / ${hoursMinutes(target * 1000)}` : ' · Linh hoạt'}</small>
+      {layout === 'dock' ? clock(seconds * 1000) : timeLabel}
+      {layout !== 'dock' && (
+        <small>{target ? ` / ${hoursMinutes(target * 1000)}` : ' · Linh hoạt'}</small>
+      )}
     </button>
   );
   const slider = (
@@ -178,12 +180,12 @@ export default function TaskTimeControl({
   );
 
   return (
-    <div className={compact ? 'quick-time-control' : 'daily-time-control'}>
+    <div className={`time-control-${layout}`}>
       <div className="task-time-title">
         {children}
-        {!compact && timeButton}
+        {layout !== 'compact' && timeButton}
       </div>
-      {compact ? (
+      {layout === 'compact' ? (
         <div className="quick-time-track">
           {slider}
           {timeButton}

@@ -1140,33 +1140,42 @@ button.task-name-button:hover {
   padding: 0;
   appearance: none;
   background: transparent;
-  border-radius: 8px;
+  border: 0;
+  box-shadow: none;
   cursor: ew-resize;
   touch-action: none;
 }
 .task-time-slider::-webkit-slider-runnable-track {
-  height: 5px;
-  border-radius: 8px;
+  height: 4px;
+  border-radius: 999px;
   background: linear-gradient(
     to right,
     var(--slider-color) var(--slider-fill),
     var(--track) var(--slider-fill)
   );
-  box-shadow: inset 0 1px 2px #18363826;
+  box-shadow: inset 0 1px 1px #1836381f;
 }
 .task-time-slider::-webkit-slider-thumb {
-  width: 11px;
-  height: 11px;
+  width: 10px;
+  height: 10px;
   margin-top: -3px;
   appearance: none;
   border-radius: 50%;
-  border: 1px solid var(--slider-color);
-  background: var(--panel);
-  box-shadow: 0 1px 2px #18363845;
+  background: linear-gradient(
+    150deg,
+    color-mix(in srgb, var(--slider-color) 62%, #fff),
+    var(--slider-color) 78%
+  );
+  box-shadow:
+    inset 0 1px 0 #ffffff55,
+    0 1px 2px #18363855;
 }
-.task-time-slider:is(:hover, :focus-visible, :active)::-webkit-slider-thumb {
-  background: var(--slider-color);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--slider-color) 25%, transparent);
+.task-time-slider:is(:hover, :active)::-webkit-slider-thumb {
+  filter: brightness(1.12);
+}
+.task-time-slider:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid var(--teal-strong);
+  outline-offset: 2px;
 }
 .row-actions {
   display: flex;
@@ -1291,7 +1300,8 @@ button.task-name-button:hover {
   gap: 6px;
   font-size: var(--fs-sm);
 }
-.progress-totals > div {
+.progress-totals > div,
+.plan-warning {
   position: relative;
   padding: 7px 8px 7px 36px;
   background: var(--raised-grad);
@@ -1299,11 +1309,14 @@ button.task-name-button:hover {
   border-radius: var(--r-sm);
   box-shadow: var(--shadow-raised);
 }
-.progress-totals svg {
-  color: var(--teal);
+.progress-totals svg,
+.plan-warning svg {
   position: absolute;
   left: 10px;
   top: calc(50% - 8.5px);
+}
+.progress-totals svg {
+  color: var(--teal);
 }
 .progress-panel h2 + .progress-totals {
   margin-top: 12px;
@@ -1315,31 +1328,14 @@ button.task-name-button:hover {
   margin: 0;
   font-weight: 600;
 }
-.progress-totals .progress-note {
-  margin-top: 3px;
-  color: var(--muted);
-  font-size: var(--fs-xs);
-  font-weight: 400;
-}
 .plan-warning {
-  display: flex;
-  align-items: flex-start;
-  gap: 7px;
-  margin-top: 9px;
-  padding: 8px;
-  border: 1px solid color-mix(in srgb, var(--danger) 32%, var(--rim));
-  border-radius: var(--r-sm);
-  background: color-mix(in srgb, var(--danger) 9%, var(--panel));
+  margin-top: 6px;
   color: color-mix(in srgb, var(--danger) 80%, var(--text));
-  font-size: var(--fs-xs);
-  line-height: 1.55;
-}
-.plan-warning svg {
-  margin-top: 1px;
-  flex-shrink: 0;
+  font-size: var(--fs-sm);
+  font-weight: 600;
 }
 .plan-warning p + p {
-  margin-top: 4px;
+  margin-top: 2px;
 }
 
 /* =========================================================================================
@@ -2797,6 +2793,64 @@ html.pet-mode,
   border-bottom-color: var(--edge);
   box-shadow: var(--shadow-raised);
 }
+.pet-controls:has(.time-control-dock) {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 38px;
+  gap: 2px 10px;
+}
+.time-control-dock {
+  display: contents;
+}
+.time-control-dock .task-time-title {
+  min-width: 0;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 1px;
+}
+.current-task-name {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: left;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--text-2);
+}
+.time-control-dock .row-time {
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+.time-control-dock .task-time-slider {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  margin: 0;
+  height: 15px;
+}
+.pet-controls:has(.time-control-dock) > .timer-button {
+  grid-column: 3;
+  grid-row: 1;
+}
+.pet-messages {
+  position: absolute;
+  z-index: 5;
+  bottom: 6px;
+  left: 0;
+  right: 0;
+  display: grid;
+  gap: 4px;
+  pointer-events: none;
+}
+.pet-alarm {
+  pointer-events: auto;
+  padding: 6px 8px;
+  border: 1px solid var(--rim);
+  border-radius: var(--r-md);
+  background: var(--raised-grad);
+  box-shadow: var(--shadow-pop);
+}
 .pet-popup {
   position: relative;
   z-index: 1;
@@ -2861,7 +2915,7 @@ html.pet-mode,
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.quick-time-control .row-time {
+.time-control-compact .row-time {
   font-size: var(--fs-xs);
 }
 .quick-time-track {
@@ -2869,7 +2923,7 @@ html.pet-mode,
   align-items: center;
   gap: 6px;
 }
-.quick-time-control .task-time-slider {
+.time-control-compact .task-time-slider {
   flex: 1;
   min-width: 0;
   height: 14px;
@@ -2882,7 +2936,7 @@ html.pet-mode,
   width: 28px;
   height: 28px;
 }
-.pet-popup > .toast,
+.pet-messages > .toast,
 .quick-panel > .toast {
   gap: 5px;
   flex-shrink: 0;
@@ -2891,7 +2945,10 @@ html.pet-mode,
   border-radius: var(--r-sm);
   font-size: var(--fs-xs);
 }
-.pet-popup > .toast > span,
+.pet-messages > .toast {
+  margin-bottom: 0;
+}
+.pet-messages > .toast > span,
 .quick-panel > .toast > span {
   flex: 1;
 }
@@ -2906,10 +2963,20 @@ html.pet-mode,
   flex-shrink: 0;
 }
 .pet-mode .modal-backdrop {
-  padding: 16px;
+  padding: 12px;
 }
 .pet-mode .dialog {
-  padding: 16px;
+  max-height: calc(100vh - 24px);
+  padding: 12px;
+}
+.pet-mode .dialog-header {
+  margin-bottom: 8px;
+}
+.pet-mode .dialog-header h2 {
+  font-size: var(--fs-lg);
+}
+.pet-mode .dialog-actions {
+  margin-top: 12px;
 }
 .pet-popup > .soft-button,
 .quick-open {

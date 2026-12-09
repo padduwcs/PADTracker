@@ -31,7 +31,7 @@ Khi thời gian chạm mốc dự kiến, việc hiện **Đạt mục tiêu**. 
 
 ## Pet và khay hệ thống
 
-- Giữ chuột trên rái cá để kéo pet. Bấm rái cá để mở danh sách việc còn lại và chỉnh thời gian ngay trên thanh của từng việc. Rê chuột để hiện nút phóng to, thu nhỏ và ẩn pet. Bạn cũng có thể giữ Ctrl và cuộn chuột để điều chỉnh kích thước.
+- Kéo thanh trên mặt pet để chỉnh thời gian của việc đang chọn. Bấm rái cá để xem các việc còn lại. Giữ chuột trên rái cá để di chuyển pet. Rê chuột để hiện nút phóng to, thu nhỏ và ẩn pet.
 - Bấm biểu tượng PADTracker trong khay Windows để mở bảng nhanh. Menu chuột phải của biểu tượng cho phép mở app, tắt chuông, bật lại pet hoặc thoát.
 - Nút `×` của cửa sổ chính đưa app xuống khay. Dùng **Thoát hẳn** trong Cài đặt hoặc **Thoát PADTracker** ở khay để dừng ứng dụng.
 
