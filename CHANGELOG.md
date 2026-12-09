@@ -1,5 +1,10 @@
 # Lịch sử thay đổi
 
+## 1.3.4
+
+- Hiện đầy đủ thời gian và thanh tiến độ của việc đang chọn trong danh sách pet.
+- Bấm rái cá hoặc bất kỳ vùng trống nào trên thẻ đồng hồ để mở danh sách. Nút phát/dừng và thanh kéo vẫn thao tác riêng.
+
 ## 1.3.3
 
 - Bấm tên việc trên pet để mở danh sách. Thẻ chuông bên cạnh pet chỉ hiện tên việc và nút tắt chuông bằng biểu tượng.

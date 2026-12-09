@@ -154,6 +154,15 @@ export default function Pet({
           {notice && <div className="pet-messages">{notice}</div>}
         </div>
         <div className={`pet-dock ${warningSummary ? 'plan-at-risk' : ''}`}>
+          <button
+            className="pet-dock-toggle"
+            aria-label="Danh sách công việc"
+            aria-description={warningSummary || undefined}
+            aria-expanded={expanded}
+            aria-controls={expanded ? 'pet-task-list' : undefined}
+            title={warningSummary ? `Chọn việc · ${warningSummary}` : 'Chọn việc'}
+            onClick={() => setExpanded((open) => !open)}
+          />
           <CurrentTask
             state={state}
             now={now}
@@ -161,21 +170,13 @@ export default function Pet({
             current={current}
             className="pet-controls"
             notify={notify}
-            taskPicker={
-              <button
-                className="current-task-name"
-                aria-label="Danh sách công việc"
-                aria-description={warningSummary || undefined}
-                aria-expanded={expanded}
-                aria-controls={expanded ? 'pet-task-list' : undefined}
-                title={warningSummary ? `Chọn việc · ${warningSummary}` : 'Chọn việc'}
-                onClick={() => setExpanded((open) => !open)}
-              >
+            taskLabel={
+              <div className="current-task-name">
                 <span>{current?.name ?? 'Hôm nay đã hết việc'}</span>
                 {warningSummary && (
                   <TriangleAlert className="pet-warning-icon" size={13} aria-hidden="true" />
                 )}
-              </button>
+              </div>
             }
           />
         </div>
@@ -195,7 +196,6 @@ export default function Pet({
               current={current}
               run={run}
               notify={notify}
-              currentTimeInDock
             />
             <button className="soft-button" onClick={() => window.pad.window('open')}>
               <ExternalLink size={15} />
