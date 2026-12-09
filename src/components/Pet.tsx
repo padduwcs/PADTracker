@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ChevronDown, ExternalLink, Minus, Plus, X } from 'lucide-react';
 import { PET_SCALE_MAX, PET_SCALE_MIN, PET_SCALE_STEP, type Snapshot } from '../../shared/model';
-import type { Run } from '../types';
+import type { Notify, Run } from '../types';
 import Otter, { type OtterMood } from '../Otter';
 import { CurrentTask, QuickList, quickTasks } from './QuickPanel';
 import { TaskAlarmNotice } from './TaskAlarm';
@@ -13,12 +13,16 @@ export default function Pet({
   state,
   now,
   run,
+  notify,
+  notice,
   error,
   dismiss,
 }: {
   state: Snapshot;
   now: number;
   run: Run;
+  notify: Notify;
+  notice: ReactNode;
   error: string;
   dismiss: () => void;
 }) {
@@ -68,7 +72,8 @@ export default function Pet({
       className={`desktop-pet ${expanded ? 'expanded' : ''} ${dragging ? 'is-dragging' : ''}`}
       style={{ zoom: scale }}
       onKeyDown={(e) => {
-        if (e.key === 'Escape' && expanded) collapse();
+        if (e.key === 'Escape' && expanded && !(e.target as HTMLElement).closest('[role="dialog"]'))
+          collapse();
       }}
       onWheel={(e) => {
         if (e.ctrlKey) resize(scale + (e.deltaY < 0 ? PET_SCALE_STEP : -PET_SCALE_STEP));
@@ -154,7 +159,15 @@ export default function Pet({
               <ChevronDown size={17} />
             </button>
           </div>
-          <QuickList state={state} now={now} tasks={tasks} current={current} run={run} />
+          <QuickList
+            state={state}
+            now={now}
+            tasks={tasks}
+            current={current}
+            run={run}
+            notify={notify}
+          />
+          {notice}
           <button className="soft-button" onClick={() => window.pad.window('open')}>
             <ExternalLink size={15} />
             Mở PADTracker

@@ -3,7 +3,7 @@ import {
   Plus,
   Play,
   Pause,
-  Check,
+  TriangleAlert,
   MoreHorizontal,
   Pencil,
   Trash2,
@@ -38,18 +38,21 @@ import {
   durationText,
   elapsed,
   hoursMinutes,
-  wholeSeconds,
   type Snapshot,
   type DailyTask,
   type LibraryTask,
 } from '../../shared/model';
-import type { Editor, Run, Confirm } from '../types';
+import { dailyPlan } from '../../shared/dailyPlan';
+import type { Editor, Run, Confirm, Notify } from '../types';
 import Otter from '../Otter';
 import DailyRow from '../components/DailyRow';
+import { RepeatTaskButton, completionItem } from '../components/DailyTaskActions';
 import { TaskIcon, PopupMenu } from '../components/ui';
 import { removeOnePart } from '../libraryParts';
 
 const isLibraryDrag = (id: unknown) => String(id).startsWith('lib:');
+const outstandingTime = (ms: number) =>
+  durationText(ms < 60000 ? Math.ceil(ms / 1000) * 1000 : Math.ceil(ms / 60000) * 60000);
 /**
  * Library tasks count as over the list while the pointer is inside it; rows being reordered
  * snap to the nearest row centre, which feels steadier than rectangle overlap.
@@ -68,6 +71,7 @@ export default function Today({
   now,
   tasks,
   run,
+  notify,
   edit,
   confirm,
 }: {
@@ -76,6 +80,7 @@ export default function Today({
   now: number;
   tasks: DailyTask[];
   run: Run;
+  notify: Notify;
   edit: (e: Editor) => void;
   confirm: Confirm;
 }) {
@@ -95,13 +100,16 @@ export default function Today({
     tasks.find((t) => t.id === state.currentTaskId && !t.completed) ||
     tasks.find((t) => !t.completed);
   const running = !!current && state.active?.taskId === current.id;
-  const total = wholeSeconds(
-    state.tasks
-      .filter((t) => t.date === state.today)
-      .reduce((sum, t) => sum + elapsed(t, state, now), 0),
-  );
-  const planned = tasks.reduce((sum, t) => sum + t.duration * 60000, 0);
-  const progress = planned ? Math.min(100, Math.round((total / planned) * 100)) : 0;
+  const plan = dailyPlan(state, now);
+  function remove(task: DailyTask) {
+    confirm({
+      title: 'Bỏ công việc khỏi hôm nay?',
+      detail: task.repeats
+        ? 'Thời gian đã ghi vẫn nằm trong lịch sử. Việc này sẽ xuất hiện lại vào ngày mai.'
+        : 'Thời gian đã ghi nhận vẫn được giữ trong lịch sử.',
+      action: () => run({ type: 'daily.remove', id: task.id }),
+    });
+  }
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 7 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -196,6 +204,7 @@ export default function Today({
                       <PopupMenu
                         close={() => setCurrentMenu(false)}
                         items={[
+                          completionItem(current, run),
                           {
                             label: 'Chỉnh sửa',
                             icon: <Pencil size={14} />,
@@ -218,12 +227,7 @@ export default function Today({
                             label: 'Bỏ khỏi hôm nay',
                             icon: <Trash2 size={14} />,
                             danger: true,
-                            action: () =>
-                              confirm({
-                                title: 'Bỏ công việc khỏi hôm nay?',
-                                detail: 'Thời gian đã ghi nhận vẫn được giữ trong lịch sử.',
-                                action: () => run({ type: 'daily.remove', id: current.id }),
-                              }),
+                            action: () => remove(current),
                           },
                         ]}
                       />
@@ -242,6 +246,9 @@ export default function Today({
                         </button>
                       </h2>
                       <div className="focus-time num">{clock(spent)}</div>
+                      {current.duration > 0 && spent >= current.duration * 60000 && (
+                        <span className="focus-target-reached">Đạt mục tiêu</span>
+                      )}
                       <div className="focus-controls">
                         <button
                           className="timer-button orange"
@@ -261,16 +268,7 @@ export default function Today({
                             <Play size={19} fill="currentColor" />
                           )}
                         </button>
-                        <button
-                          className="timer-button cream"
-                          aria-label={`Hoàn thành ${current.name}`}
-                          title="Đánh dấu hoàn thành"
-                          onClick={() =>
-                            run({ type: 'daily.complete', id: current.id, completed: true })
-                          }
-                        >
-                          <Check size={18} strokeWidth={2.6} />
-                        </button>
+                        <RepeatTaskButton task={current} run={run} focus />
                       </div>
                     </>
                   ) : (
@@ -301,15 +299,10 @@ export default function Today({
                             state={state}
                             now={now}
                             run={run}
+                            notify={notify}
                             current={t.id === current?.id}
                             edit={() => edit({ scope: 'daily', task: t })}
-                            remove={() =>
-                              confirm({
-                                title: 'Bỏ công việc khỏi hôm nay?',
-                                detail: 'Thời gian đã ghi nhận vẫn được giữ trong lịch sử.',
-                                action: () => run({ type: 'daily.remove', id: t.id }),
-                              })
-                            }
+                            remove={() => remove(t)}
                           />
                         </div>
                       ))}
@@ -327,18 +320,20 @@ export default function Today({
                 )}
               </DailyDrop>
             </section>
-            <aside className="panel progress-panel" aria-label="Tiến độ hôm nay">
-              <h2>Tiến độ hôm nay</h2>
-              {planned > 0 && (
+            <aside className="panel progress-panel" aria-labelledby="daily-progress-title">
+              <h2 id="daily-progress-title">
+                {plan.planned ? 'Tiến độ hôm nay' : 'Thời gian hôm nay'}
+              </h2>
+              {plan.planned > 0 && (
                 <div
                   className="progress-ring"
                   role="img"
-                  aria-label={`Đã đạt ${progress}% thời gian dự kiến`}
-                  style={{ '--progress': `${progress}%` } as React.CSSProperties}
+                  aria-label={`Đã đạt ${plan.progress}% mục tiêu thời gian`}
+                  style={{ '--progress': `${plan.progress}%` } as React.CSSProperties}
                 >
                   <div>
                     <strong className="num">
-                      {progress}
+                      {plan.progress}
                       <small>%</small>
                     </strong>
                   </div>
@@ -350,18 +345,42 @@ export default function Today({
                     <Clock3 size={17} aria-hidden="true" />
                     Đã làm
                   </dt>
-                  <dd className="num">{durationText(total)}</dd>
+                  <dd className="num">{durationText(plan.total)}</dd>
+                  {plan.flexible > 0 && plan.planned > 0 && (
+                    <dd className="progress-note">Gồm {durationText(plan.flexible)} linh hoạt</dd>
+                  )}
                 </div>
-                {planned > 0 && (
+                {plan.planned > 0 && (
                   <div>
                     <dt>
                       <Target size={17} aria-hidden="true" />
                       Mục tiêu
                     </dt>
-                    <dd className="num">{durationText(planned)}</dd>
+                    <dd className="num">
+                      {durationText(plan.credited)} / {durationText(plan.planned)}
+                    </dd>
+                    {plan.remaining > 0 && (
+                      <dd className="progress-note">Còn {outstandingTime(plan.remaining)}</dd>
+                    )}
                   </div>
                 )}
               </dl>
+              {(plan.dayOverage > 0 || plan.shortfall > 0) && (
+                <div className="plan-warning">
+                  <TriangleAlert size={15} aria-hidden="true" />
+                  <div>
+                    {plan.dayOverage > 0 && (
+                      <p>Mục tiêu dài hơn một ngày {durationText(plan.dayOverage)}.</p>
+                    )}
+                    {plan.shortfall > 0 && (
+                      <p>
+                        Còn {durationText(plan.timeLeft)} đến hết ngày, thiếu{' '}
+                        {outstandingTime(plan.shortfall)}.
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
             </aside>
           </div>
         </div>

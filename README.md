@@ -37,8 +37,8 @@ GitHub yêu cầu quyền truy cập repo để tải. Bộ cài và bản porta
 ## Bắt đầu trong một phút
 
 1. Tại **Hôm nay**, kéo một việc từ kho bên trái hoặc bấm `+` cạnh việc. Dùng `+ Thêm công việc` trong danh sách để tạo việc riêng cho ngày đó.
-2. Bấm **Bắt đầu** để ghi thời gian. Bạn có thể tạm dừng, đổi việc hoặc dùng dấu kiểm để hoàn thành.
-3. Khi chuông báo, bấm **Tắt chuông** trong app, trên pet hoặc ở khay Windows. Đến 00:00, phiên đang chạy được chốt vào Lịch sử và ngày mới bắt đầu với danh sách trống.
+2. Bấm **Bắt đầu** để ghi thời gian. Kéo thanh thời gian nếu cần chỉnh lại. Dùng menu `…` để kết thúc việc.
+3. Khi chuông báo, bấm **Tắt chuông** trong app, trên pet hoặc ở khay Windows. Đến 00:00, phiên đang chạy được chốt vào Lịch sử. Việc bật **Lặp hằng ngày** xuất hiện trong ngày mới với thời gian bằng 0.
 4. Mở **Lịch sử** để xem từng phiên hoặc xuất CSV. Dùng **Cài đặt → Dữ liệu → Sao lưu** để lưu một bản SQLite có thể khôi phục.
 
 Nút `×` đưa PADTracker xuống khay hệ thống để đồng hồ tiếp tục chạy. Dùng **Thoát hẳn** trong Cài đặt nếu cần đóng app trước khi cập nhật. [Hướng dẫn sử dụng đầy đủ](docs/USAGE.md)

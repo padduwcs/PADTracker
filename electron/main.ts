@@ -450,25 +450,54 @@ else {
         const state = store.snapshot();
         const quote = (v: unknown) =>
           '"' +
-          String(v)
-            .replace(/^[=+@-]/, "'$&")
-            .replace(/"/g, '""') +
+          (typeof v === 'number' ? String(v) : String(v).replace(/^[=+@-]/, "'$&")).replace(
+            /"/g,
+            '""',
+          ) +
           '"';
-        const lines = [
-          ['Ngày', 'Công việc', 'Bắt đầu', 'Kết thúc', 'Số giây', 'Hoàn thành'],
+        const tasks = new Map(state.tasks.map((task) => [task.id, task]));
+        const entries = [
           ...state.sessions
             .filter((s) => s.endedAt > s.startedAt)
-            .map((s) => {
-              const t = state.tasks.find((t) => t.id === s.taskId)!;
-              return [
-                t.date,
-                t.name,
-                new Date(s.startedAt).toLocaleString('vi-VN'),
-                new Date(s.endedAt).toLocaleString('vi-VN'),
-                (s.endedAt - s.startedAt) / 1000,
-                t.completed ? 'Có' : 'Không',
-              ];
-            }),
+            .map((s) => ({
+              taskId: s.taskId,
+              at: s.startedAt,
+              start: new Date(s.startedAt).toLocaleString('vi-VN'),
+              end: new Date(s.endedAt).toLocaleString('vi-VN'),
+              seconds: (s.endedAt - s.startedAt) / 1000,
+              adjustment: '',
+            })),
+          ...state.adjustments.map((edit) => ({
+            taskId: edit.taskId,
+            at: edit.createdAt,
+            start: '',
+            end: '',
+            seconds: edit.delta / 1000,
+            adjustment: new Date(edit.createdAt).toLocaleString('vi-VN'),
+          })),
+        ].sort((a, b) => a.at - b.at);
+        const lines = [
+          [
+            'Ngày',
+            'Công việc',
+            'Bắt đầu',
+            'Kết thúc',
+            'Số giây',
+            'Hoàn thành',
+            'Điều chỉnh thủ công lúc',
+          ],
+          ...entries.map((entry) => {
+            const task = tasks.get(entry.taskId)!;
+            return [
+              task.date,
+              task.name,
+              entry.start,
+              entry.end,
+              entry.seconds,
+              task.completed ? 'Có' : 'Không',
+              entry.adjustment,
+            ];
+          }),
         ];
         writeFileSync(
           result.filePath,

@@ -16,9 +16,11 @@ export interface DailyTask {
   color: string;
   duration: number;
   position: number;
+  repeats: boolean;
   completed: boolean;
   elapsed: number;
   sessionCount: number;
+  adjustmentId: string | null;
   removed: boolean;
 }
 export interface Session {
@@ -26,6 +28,12 @@ export interface Session {
   taskId: string;
   startedAt: number;
   endedAt: number;
+}
+export interface TimeAdjustment {
+  id: string;
+  taskId: string;
+  createdAt: number;
+  delta: number;
 }
 export interface Settings {
   autoStart: boolean;
@@ -43,6 +51,7 @@ export interface Snapshot {
   library: LibraryTask[];
   tasks: DailyTask[];
   sessions: Session[];
+  adjustments: TimeAdjustment[];
   settings: Settings;
   active: { taskId: string; sessionId: string; since: number } | null;
   currentTaskId: string | null;
@@ -59,10 +68,13 @@ export type Command =
   | { type: 'daily.add'; libraryId?: string; task?: TaskInput; index?: number }
   | { type: 'daily.edit'; id: string; task: TaskInput }
   | { type: 'daily.remove'; id: string }
+  | { type: 'daily.repeat'; id: string; repeats: boolean }
   | { type: 'daily.complete'; id: string; completed: boolean }
   | { type: 'daily.reorder'; ids: string[] }
   | { type: 'timer.start'; id: string }
   | { type: 'timer.pause' }
+  | { type: 'time.adjust'; id: string; elapsed: number; expectedAdjustmentId: string | null }
+  | { type: 'time.undo'; id: string; adjustmentId: string }
   | { type: 'alarm.dismiss'; taskId: string }
   | { type: 'settings'; settings: Partial<Settings> };
 export interface Bridge {
@@ -100,6 +112,10 @@ export function dateKey(value: number | Date = Date.now()): string {
 export function dayDate(key: string): Date {
   return new Date(`${key}T00:00:00`);
 }
+export function endOfDay(value: number | Date): number {
+  const day = new Date(value);
+  return day.setHours(24, 0, 0, 0);
+}
 export function clock(ms: number): string {
   const s = Math.max(0, Math.floor(ms / 1000));
   return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60]
@@ -127,7 +143,8 @@ export function durationText(ms: number): string {
         : '0 phút';
 }
 export function elapsed(task: DailyTask, state: Snapshot, now: number): number {
+  if (state.active?.taskId !== task.id) return task.elapsed;
   return (
-    task.elapsed + (state.active?.taskId === task.id ? Math.max(0, now - state.active.since) : 0)
+    task.elapsed + Math.max(0, Math.min(now, endOfDay(state.active.since)) - state.active.since)
   );
 }

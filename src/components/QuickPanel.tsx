@@ -1,8 +1,11 @@
-import { Play, Pause, ExternalLink } from 'lucide-react';
-import { clock, elapsed, hoursMinutes, type DailyTask, type Snapshot } from '../../shared/model';
-import type { Run } from '../types';
-import { TaskIcon } from './ui';
+import { useState, type ReactNode } from 'react';
+import { Play, Pause, ExternalLink, MoreHorizontal } from 'lucide-react';
+import { clock, elapsed, type DailyTask, type Snapshot } from '../../shared/model';
+import type { Notify, Run } from '../types';
+import { PopupMenu, TaskIcon } from './ui';
 import { TaskAlarmNotice } from './TaskAlarm';
+import { completionItem } from './DailyTaskActions';
+import TaskTimeControl from './TaskTimeControl';
 
 /** Today's unfinished tasks in order, and the one the timer is on (or will start on). */
 export function quickTasks(state: Snapshot) {
@@ -14,31 +17,6 @@ export function quickTasks(state: Snapshot) {
     tasks.find((t) => t.id === state.currentTaskId) ||
     tasks[0];
   return { tasks, current };
-}
-
-/** Time spent against the plan, as text and as a bar in the task's colour. */
-export function TaskProgress({
-  task,
-  state,
-  now,
-}: {
-  task: DailyTask;
-  state: Snapshot;
-  now: number;
-}) {
-  const spent = elapsed(task, state, now);
-  const planned = task.duration * 60000;
-  const share = planned ? Math.min(1, spent / planned) : 0;
-  return (
-    <div className="mini-progress">
-      <div className="task-progress">
-        <span style={{ width: `${share * 100}%`, background: task.color }} />
-      </div>
-      <small>
-        {hoursMinutes(spent)} / {planned ? hoursMinutes(planned) : '—'}
-      </small>
-    </div>
-  );
 }
 
 /** The running (or next) task with its clock and start / pause button. */
@@ -97,13 +75,16 @@ export function QuickList({
   tasks,
   current,
   run,
+  notify,
 }: {
   state: Snapshot;
   now: number;
   tasks: DailyTask[];
   current: DailyTask | undefined;
   run: Run;
+  notify: Notify;
 }) {
+  const [menuId, setMenuId] = useState<string | null>(null);
   if (!tasks.length) return null;
   return (
     <div className="pet-quick-list">
@@ -113,8 +94,11 @@ export function QuickList({
           <div key={t.id} className={t.id === current?.id ? 'current' : ''}>
             <TaskIcon task={t} small />
             <div className="quick-row-body">
-              <strong>{t.name}</strong>
-              <TaskProgress task={t} state={state} now={now} />
+              <TaskTimeControl task={t} state={state} now={now} run={run} notify={notify} compact>
+                <strong className="quick-task-name" title={t.name}>
+                  {t.name}
+                </strong>
+              </TaskTimeControl>
             </div>
             <button
               className={`row-play ${running ? 'playing' : ''}`}
@@ -129,6 +113,20 @@ export function QuickList({
                 <Play size={11} fill="currentColor" />
               )}
             </button>
+            <div className="menu-holder">
+              <button
+                className="icon-button row-more"
+                aria-label={`Tùy chọn ${t.name}`}
+                aria-haspopup="menu"
+                aria-expanded={menuId === t.id}
+                onClick={() => setMenuId(menuId === t.id ? null : t.id)}
+              >
+                <MoreHorizontal size={15} />
+              </button>
+              {menuId === t.id && (
+                <PopupMenu close={() => setMenuId(null)} items={[completionItem(t, run)]} />
+              )}
+            </div>
           </div>
         );
       })}
@@ -141,12 +139,16 @@ export default function QuickPanel({
   state,
   now,
   run,
+  notify,
+  notice,
   error,
   dismiss,
 }: {
   state: Snapshot;
   now: number;
   run: Run;
+  notify: Notify;
+  notice: ReactNode;
   error: string;
   dismiss: () => void;
 }) {
@@ -164,7 +166,15 @@ export default function QuickPanel({
           className="quick-current"
         />
       )}
-      <QuickList state={state} now={now} tasks={tasks} current={current} run={run} />
+      <QuickList
+        state={state}
+        now={now}
+        tasks={tasks}
+        current={current}
+        run={run}
+        notify={notify}
+      />
+      {notice}
       <button className="soft-button quick-open" onClick={() => window.pad.window('open')}>
         <ExternalLink size={15} />
         Mở PADTracker

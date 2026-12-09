@@ -19,17 +19,19 @@ Bộ cài và portable chưa ký số nên Windows có thể hiện SmartScreen.
 - Tại **Kho công việc**, mở menu `…` hoặc bấm chuột phải vào thẻ để thêm vào Hôm nay. Dùng **Hoàn tác** nếu thêm nhầm. Kho có tám công việc mẫu có thể sửa, lưu trữ hoặc xóa.
 - Dùng **+ Thêm công việc** trong danh sách Hôm nay để tạo việc chỉ dùng trong ngày. Bấm tên một việc để sửa thời lượng và biểu tượng. Chọn **Linh hoạt** nếu việc không có thời lượng dự kiến.
 - Kéo một dòng để sắp xếp. Với bàn phím, đưa focus vào tay nắm của dòng, bấm Space, dùng phím mũi tên rồi bấm Space để thả. Escape hủy kéo.
-- Bấm **Bắt đầu** để ghi thời gian. Bắt đầu việc khác sẽ tạm dừng việc đang chạy. Dấu kiểm đánh dấu hoàn thành hoặc mở lại một việc. Menu `…` trên dòng cho phép bỏ việc khỏi Hôm nay, thời gian đã ghi vẫn nằm trong Lịch sử.
+- Bấm **Bắt đầu** để ghi thời gian. Bắt đầu việc khác sẽ tạm dừng việc đang chạy. Mở menu `…` để **Kết thúc việc**, **Mở lại việc** hoặc bỏ việc khỏi Hôm nay. Thời gian đã ghi vẫn nằm trong Lịch sử.
+- Kéo thanh thời gian để tăng hoặc giảm thời gian đã làm. Bấm vào số thời gian để nhập chính xác. Sau khi lưu, có thể bấm **Hoàn tác** trên thông báo. Lịch sử ghi các thay đổi này dưới mục **Điều chỉnh thủ công**.
+- Thẻ **Tiến độ hôm nay** cộng mọi thời gian vào **Đã làm**. Vòng phần trăm chỉ tính thời gian đạt được so với các mục tiêu cố định. App hiện cảnh báo nếu mục tiêu vượt 24 giờ hoặc phần việc còn lại vượt thời gian đến hết ngày. Bạn vẫn có thể lưu và tiếp tục ghi thời gian.
 
 ## Chuông và ngày mới
 
-Mỗi việc trong ngày kích hoạt chuông một lần khi đạt thời lượng dự kiến hoặc khi bạn đánh dấu hoàn thành trước đó. Việc Linh hoạt báo lúc bạn đánh dấu hoàn thành. Tiếng chuông lặp nhẹ cho đến khi bạn bấm **Tắt chuông**. Bạn cũng có thể tắt âm trong **Cài đặt → Ứng dụng → Âm báo công việc**.
+Mỗi việc trong ngày kích hoạt chuông một lần khi đồng hồ đạt thời lượng dự kiến hoặc khi bạn chọn **Kết thúc việc** trước đó. Việc linh hoạt báo lúc bạn chọn **Kết thúc việc**. Tiếng chuông lặp nhẹ cho đến khi bạn bấm **Tắt chuông**. Bạn cũng có thể tắt âm trong **Cài đặt → Ứng dụng → Âm báo công việc**.
 
-Đạt thời lượng chỉ phát chuông. Đồng hồ vẫn ghi đến khi bạn tạm dừng, đổi việc hoặc đánh dấu hoàn thành. Đến 00:00 theo giờ máy, phiên đang chạy được chốt vào Lịch sử ngày cũ. Bạn tự chọn việc cho ngày mới từ Kho, còn các phiên cũ vẫn xem được trong **Lịch sử**.
+Khi thời gian chạm mốc dự kiến, việc hiện **Đạt mục tiêu**. Đồng hồ vẫn ghi đến khi bạn tạm dừng, đổi việc hoặc kết thúc việc. Đến 00:00 theo giờ máy, phiên đang chạy được chốt vào Lịch sử ngày cũ. Dùng nút **Lặp hằng ngày** trên một việc để đưa việc đó vào những ngày sau với thời gian bằng 0 và đồng hồ ở trạng thái chờ. Nếu bạn bỏ việc khỏi Hôm nay, việc đang bật lặp vẫn xuất hiện lại vào ngày mai.
 
 ## Pet và khay hệ thống
 
-- Giữ chuột trên rái cá để kéo pet. Bấm rái cá để mở danh sách việc còn lại. Rê chuột để hiện nút phóng to, thu nhỏ và ẩn pet. Bạn cũng có thể giữ Ctrl và cuộn chuột để điều chỉnh kích thước.
+- Giữ chuột trên rái cá để kéo pet. Bấm rái cá để mở danh sách việc còn lại và chỉnh thời gian ngay trên thanh của từng việc. Rê chuột để hiện nút phóng to, thu nhỏ và ẩn pet. Bạn cũng có thể giữ Ctrl và cuộn chuột để điều chỉnh kích thước.
 - Bấm biểu tượng PADTracker trong khay Windows để mở bảng nhanh. Menu chuột phải của biểu tượng cho phép mở app, tắt chuông, bật lại pet hoặc thoát.
 - Nút `×` của cửa sổ chính đưa app xuống khay. Dùng **Thoát hẳn** trong Cài đặt hoặc **Thoát PADTracker** ở khay để dừng ứng dụng.
 

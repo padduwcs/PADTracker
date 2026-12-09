@@ -1,15 +1,18 @@
 import { useState } from 'react';
-import { GripVertical, Play, Pause, Check, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
+import { GripVertical, Play, Pause, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { hoursMinutes, elapsed, type DailyTask, type Snapshot } from '../../shared/model';
-import type { Run } from '../types';
+import type { DailyTask, Snapshot } from '../../shared/model';
+import type { Notify, Run } from '../types';
 import { TaskIcon, PopupMenu } from './ui';
+import { RepeatTaskButton, completionItem } from './DailyTaskActions';
+import TaskTimeControl from './TaskTimeControl';
 export default function DailyRow({
   task,
   state,
   now,
   run,
+  notify,
   edit,
   remove,
   current = false,
@@ -19,6 +22,7 @@ export default function DailyRow({
   state: Snapshot;
   now: number;
   run: Run;
+  notify: Notify;
   edit: () => void;
   remove: () => void;
 }) {
@@ -33,7 +37,6 @@ export default function DailyRow({
     isDragging,
   } = useSortable({ id: task.id });
   const active = state.active?.taskId === task.id;
-  const time = elapsed(task, state, now);
   return (
     <div
       ref={setNodeRef}
@@ -56,23 +59,11 @@ export default function DailyRow({
       </button>
       <TaskIcon task={task} small />
       <div className="daily-row-body">
-        <div className="daily-row-title">
+        <TaskTimeControl task={task} state={state} now={now} run={run} notify={notify}>
           <button className="task-name-button" onClick={edit}>
             {task.name}
           </button>
-          <span className="row-time num">
-            {hoursMinutes(time)}{' '}
-            <small>/ {task.duration ? hoursMinutes(task.duration * 60000) : '—'}</small>
-          </span>
-        </div>
-        <div className="task-progress">
-          <span
-            style={{
-              width: `${task.duration ? Math.min(100, (time / (task.duration * 60000)) * 100) : 0}%`,
-              background: task.color,
-            }}
-          />
-        </div>
+        </TaskTimeControl>
       </div>
       <div className="row-actions">
         <button
@@ -89,14 +80,7 @@ export default function DailyRow({
             <Play size={13} fill="currentColor" />
           )}
         </button>
-        <button
-          className={`complete-button ${task.completed ? 'checked' : ''}`}
-          title={task.completed ? 'Đánh dấu chưa hoàn thành' : 'Đánh dấu hoàn thành'}
-          aria-label={`${task.completed ? 'Mở lại' : 'Hoàn thành'} ${task.name}`}
-          onClick={() => run({ type: 'daily.complete', id: task.id, completed: !task.completed })}
-        >
-          <Check size={14} />
-        </button>
+        <RepeatTaskButton task={task} run={run} />
         <div className="menu-holder">
           <button
             className="icon-button row-more"
@@ -111,6 +95,7 @@ export default function DailyRow({
             <PopupMenu
               close={() => setMenu(false)}
               items={[
+                completionItem(task, run),
                 { label: 'Chỉnh sửa', icon: <Pencil size={14} />, action: edit },
                 {
                   label: 'Bỏ khỏi hôm nay',

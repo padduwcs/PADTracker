@@ -118,6 +118,15 @@ try {
   await expect(editDialog.getByLabel('Tên công việc')).toBeFocused();
   const duration = editDialog.getByLabel('Thời lượng dự kiến');
   const saveChanges = editDialog.getByRole('button', { name: 'Lưu thay đổi', exact: true });
+  await duration.fill('1560');
+  await saveChanges.click();
+  await expect(editDialog).toHaveCount(0);
+  await expect(page.locator('.plan-warning')).toContainText('Mục tiêu dài hơn một ngày 3 giờ.');
+  await expect(page.locator('.plan-warning')).toContainText('đến hết ngày');
+  await page.screenshot({ path: join(output, 'today-plan-warning.png'), animations: 'disabled' });
+  check(true, 'An overbooked plan shows both warnings and can still be saved');
+  await page.locator('.focus-menu > .icon-button').click();
+  await page.getByRole('menuitem', { name: 'Chỉnh sửa', exact: true }).click();
   await duration.fill('10081');
   await saveChanges.click();
   await expect(editDialog.getByRole('alert')).toHaveText(/Nhập số phút nguyên/);
@@ -147,6 +156,13 @@ try {
     )
     .toBe(90);
   check(true, 'Current task remains editable from its compact focus-card menu');
+  const repeat = page.getByRole('button', { name: 'Lặp hằng ngày cho Lập trình', exact: true });
+  await repeat.and(page.locator('.focus-controls button')).click();
+  await expect(repeat).toHaveCount(2);
+  await expect(
+    page.locator('.daily-list').getByRole('button', { name: 'Lặp hằng ngày cho Lập trình' }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  check(true, 'Daily repeat is reflected on both main-window controls');
   await page.locator('.add-daily').click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Tên công việc').fill('Việc phát sinh');
@@ -179,6 +195,25 @@ try {
   await moveWithKeyboard('ArrowDown');
   await expect(dailyNames).toHaveText(['Lập trình', 'Học tiếng Anh', 'Việc phát sinh']);
   check(true, 'Daily tasks can be reordered from their keyboard handles');
+  const manualSlider = page.getByRole('slider', {
+    name: 'Chỉnh thời gian đã làm của Việc phát sinh',
+  });
+  const slide = await manualSlider.boundingBox();
+  const y = slide.y + slide.height / 2;
+  await page.mouse.move(slide.x + 5, y);
+  await page.mouse.down();
+  await page.mouse.move(slide.x + slide.width * 0.7, y, { steps: 8 });
+  await expect(manualSlider).not.toHaveAttribute('aria-valuetext', '00:00:00');
+  await expect(page.locator('.drag-preview-row')).toHaveCount(0);
+  await expect
+    .poll(() => page.evaluate(async () => (await window.pad.getState()).adjustments.length))
+    .toBe(0);
+  await page.mouse.up();
+  const mainUndo = page.getByRole('button', { name: 'Hoàn tác', exact: true });
+  await expect(mainUndo).toBeVisible();
+  await mainUndo.click();
+  await expect(manualSlider).toHaveAttribute('aria-valuetext', '00:00:00');
+  check(true, 'Scrubbing previews without sorting the row and saves on release with Undo');
   await page.getByRole('button', { name: 'Bắt đầu', exact: true }).click();
   await expect
     .poll(() => page.evaluate(async () => (await window.pad.getState()).active?.taskId))
@@ -233,6 +268,32 @@ try {
     .poll(() => page.evaluate(async () => (await window.pad.getState()).active?.taskId))
     .toBe(coding.id);
   check(true, 'Switch back from the expanded pet panel');
+  const petSliderCoding = pet.getByRole('slider', { name: 'Chỉnh thời gian đã làm của Lập trình' });
+  await petSliderCoding.press('End');
+  await expect(page.getByText('Đạt mục tiêu', { exact: true })).toBeVisible();
+  await expect
+    .poll(() => page.evaluate(async () => (await window.pad.getState()).active?.taskId))
+    .toBe(coding.id);
+  await pet.getByRole('button', { name: 'Hoàn tác', exact: true }).click();
+  await expect(page.getByText('Đạt mục tiêu', { exact: true })).toHaveCount(0);
+  await pet.getByRole('button', { name: /^Chỉnh thời gian đã làm của Học tiếng Anh,/ }).click();
+  const timeDialog = pet.getByRole('dialog', { name: 'Chỉnh thời gian đã làm' });
+  await expect(timeDialog.getByLabel('Học tiếng Anh')).toBeFocused();
+  await timeDialog.getByLabel('Học tiếng Anh').fill('0:00:45');
+  await pet.screenshot({
+    path: join(output, 'pet-time-entry.png'),
+    animations: 'disabled',
+    omitBackground: true,
+  });
+  await timeDialog.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(
+    page.getByRole('slider', { name: 'Chỉnh thời gian đã làm của Học tiếng Anh' }),
+  ).toHaveAttribute('aria-valuetext', '00:00:45');
+  await expect(
+    pet.getByRole('button', { name: /^Chỉnh thời gian đã làm của Học tiếng Anh,/ }),
+  ).toHaveText(/0:00:45/);
+  await pet.getByRole('button', { name: 'Đóng thông báo', exact: true }).click();
+  check(true, 'Pet adjustments update Today, and reaching the goal leaves the timer running');
   const petBounds = () =>
     app.evaluate(({ BrowserWindow }) =>
       BrowserWindow.getAllWindows()
@@ -278,7 +339,6 @@ try {
     saved.petX === dropped.x && saved.petY !== null,
     'Ending a pet drag saves where the pet was dropped',
   );
-  await page.locator('.toast .icon-button').click();
   await page.mouse.move(450, 30);
   await page.screenshot({ path: join(output, '02-today-working.png') });
   await pet.screenshot({ path: join(output, '03-desktop-pet.png'), omitBackground: true });
@@ -341,10 +401,8 @@ try {
       state.tasks.find((t) => t.id === coding.id).elapsed >= 1000,
     'Pausing keeps the task open and its time recorded',
   );
-  await page
-    .locator('.focus-controls')
-    .getByRole('button', { name: 'Hoàn thành Lập trình', exact: true })
-    .click();
+  await page.locator('.focus-menu').getByRole('button', { name: 'Tùy chọn Lập trình' }).click();
+  await page.getByRole('menuitem', { name: 'Kết thúc việc', exact: true }).click();
   await expect
     .poll(() =>
       page.evaluate(
@@ -448,6 +506,8 @@ try {
   await page.locator('.history-task-summary').first().click();
   await expect(page.locator('.session-list')).toBeVisible();
   await page.locator('.history-task-summary').first().click();
+  await page.getByRole('button', { name: /Học tiếng Anh/ }).click();
+  await expect(page.getByText('Điều chỉnh thủ công', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Tháng trước' }).click();
   await page.getByRole('button', { name: 'Về hôm nay' }).click();
   await page.getByRole('button', { name: 'Tháng trước' }).click();
@@ -729,8 +789,9 @@ try {
   await page.getByRole('button', { name: 'Xuất CSV' }).click();
   await expect(page.getByRole('status')).toHaveText(/Đã xuất lịch sử CSV/);
   check(
-    readFileSync(csv, 'utf8').includes('Lập trình'),
-    'Export writes the recorded history as CSV',
+    readFileSync(csv, 'utf8').includes('Lập trình') &&
+      readFileSync(csv, 'utf8').includes('Điều chỉnh thủ công lúc'),
+    'Export writes both sessions and manual adjustments as CSV',
   );
   await reopenedNav.getByRole('button', { name: 'Cài đặt', exact: true }).click();
   await page.getByRole('button', { name: 'Sao lưu' }).click();
