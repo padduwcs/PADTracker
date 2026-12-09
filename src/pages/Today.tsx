@@ -42,7 +42,7 @@ import {
   type DailyTask,
   type LibraryTask,
 } from '../../shared/model';
-import { dailyPlan } from '../../shared/dailyPlan';
+import { dailyPlan, outstandingTime, planWarnings } from '../../shared/dailyPlan';
 import type { Editor, Run, Confirm, Notify } from '../types';
 import Otter from '../Otter';
 import DailyRow from '../components/DailyRow';
@@ -51,8 +51,6 @@ import { TaskIcon, PopupMenu } from '../components/ui';
 import { removeOnePart } from '../libraryParts';
 
 const isLibraryDrag = (id: unknown) => String(id).startsWith('lib:');
-const outstandingTime = (ms: number) =>
-  durationText(ms < 60000 ? Math.ceil(ms / 1000) * 1000 : Math.ceil(ms / 60000) * 60000);
 /**
  * Library tasks count as over the list while the pointer is inside it; rows being reordered
  * snap to the nearest row centre, which feels steadier than rectangle overlap.
@@ -101,6 +99,7 @@ export default function Today({
     tasks.find((t) => !t.completed);
   const running = !!current && state.active?.taskId === current.id;
   const plan = dailyPlan(state, now);
+  const warnings = planWarnings(plan);
   function remove(task: DailyTask) {
     confirm({
       title: 'Bỏ công việc khỏi hôm nay?',
@@ -369,18 +368,15 @@ export default function Today({
                   </div>
                 )}
               </dl>
-              {(plan.dayOverage > 0 || plan.shortfall > 0) && (
+              {warnings.length > 0 && (
                 <div className="plan-warning" role="note">
                   <TriangleAlert size={17} aria-hidden="true" />
                   <div>
-                    {plan.dayOverage > 0 && (
-                      <p title={`Vượt ${durationText(plan.dayOverage)}`}>Vượt 24 giờ</p>
-                    )}
-                    {plan.shortfall > 0 && (
-                      <p title={`Còn ${durationText(plan.timeLeft)} đến hết ngày`}>
-                        Thiếu {outstandingTime(plan.shortfall)}
+                    {warnings.map(({ label, detail }) => (
+                      <p key={label} title={detail}>
+                        {label}
                       </p>
-                    )}
+                    ))}
                   </div>
                 </div>
               )}

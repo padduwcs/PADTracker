@@ -12,7 +12,7 @@ import {
 import { join } from 'node:path';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { TrackerStore } from './store';
-import type { Command } from '../shared/model';
+import type { Command, PetAlarmSide } from '../shared/model';
 
 const testing = !!process.env.PAD_TEST_DATA;
 if (testing) app.setPath('userData', process.env.PAD_TEST_DATA!);
@@ -48,6 +48,10 @@ else {
   function broadcast() {
     if (!store) return;
     const state = store.snapshot();
+    if (petShowAlarm !== !!state.alarm) {
+      petShowAlarm = !!state.alarm;
+      layoutPet();
+    }
     refreshTray(state);
     windows().forEach((w) => w.webContents.send('state:changed', state));
   }
@@ -96,7 +100,11 @@ else {
   const PET_WIDTH = 330;
   const PET_HEIGHT = 242;
   const PET_EXPANDED_HEIGHT = 500;
+  const PET_ALARM_WIDTH = 248;
   let petExpanded = false;
+  let petShowAlarm = false;
+  let petAlarmSide: PetAlarmSide = null;
+  let petAlarmWidth = 0;
   /** Where the collapsed pet was before its panel pushed it up, to return there on collapse. */
   let petRestY: number | null = null;
   let petDrag: ReturnType<typeof setInterval> | undefined;
@@ -120,8 +128,23 @@ else {
   }
   function savePetPosition() {
     if (!pet || pet.isDestroyed() || quitting) return;
-    const [petX, y] = pet.getPosition();
+    const { x: petX, y } = petCoreBounds(pet.getBounds());
     return store.execute({ type: 'settings', settings: { petX, petY: petRestY ?? y } });
+  }
+  // Saved positions and drag anchors refer to the pet itself, even with an alarm beside it.
+  function petCoreBounds(bounds: Electron.Rectangle): Electron.Rectangle {
+    return {
+      ...bounds,
+      x: bounds.x + (petAlarmSide === 'left' ? petAlarmWidth : 0),
+      width: bounds.width - petAlarmWidth,
+    };
+  }
+  function petWindowBounds(core: Electron.Rectangle): Electron.Rectangle {
+    return {
+      ...core,
+      x: core.x - (petAlarmSide === 'left' ? petAlarmWidth : 0),
+      width: core.width + petAlarmWidth,
+    };
   }
   function petPosition() {
     if (!pet) return;
@@ -132,12 +155,12 @@ else {
     const y = s.petY ?? area.y + area.height - size.height - 20;
     petRestY = null;
     const rest = clampToDisplay({ x, y, ...size });
-    if (petExpanded) layoutPet(rest);
-    else pet.setBounds(rest);
+    layoutPet(rest);
   }
   /** The list can scroll when the display cannot fit the expanded pet at its chosen scale. */
-  function layoutPet(from = pet?.getBounds(), anchorTopRight = false) {
-    if (!pet || !from) return;
+  function layoutPet(from?: Electron.Rectangle, anchorTopRight = false) {
+    if (!pet || pet.isDestroyed()) return;
+    from ??= petCoreBounds(pet.getBounds());
     const size = petSize();
     const area = screen.getDisplayMatching(from).workArea;
     const x = anchorTopRight ? from.x + from.width - size.width : from.x;
@@ -147,12 +170,31 @@ else {
       size.height = Math.min(size.height, area.height);
       if (anchorTopRight) y = from.y;
     }
-    const bounds = clampToDisplay({ x, y, ...size }, area);
-    petRestY = petExpanded && bounds.y !== rest ? rest : null;
-    pet.setBounds(bounds);
+    const core = clampToDisplay({ x, y, ...size }, area);
+    petRestY = petExpanded && core.y !== rest ? rest : null;
+    petAlarmWidth = petShowAlarm
+      ? Math.max(
+          0,
+          Math.min(
+            area.width - core.width,
+            Math.round(PET_ALARM_WIDTH * store.settings().petScale),
+          ),
+        )
+      : 0;
+    const spaceLeft = core.x - area.x;
+    const spaceRight = area.x + area.width - core.x - core.width;
+    petAlarmSide = !petAlarmWidth
+      ? null
+      : spaceRight >= petAlarmWidth || spaceRight >= spaceLeft
+        ? 'right'
+        : 'left';
+    pet.setBounds(clampToDisplay(petWindowBounds(core), area));
+    pet.webContents.send('pet:alarm-side', petAlarmSide);
   }
   function createPet() {
     petExpanded = false;
+    petAlarmSide = null;
+    petAlarmWidth = 0;
     pet = new BrowserWindow({
       ...petSize(false),
       frame: false,
@@ -367,7 +409,7 @@ else {
         petDrag = undefined;
         if (phase === 'start') {
           const grab = screen.getCursorScreenPoint();
-          const start = pet.getBounds();
+          const start = petCoreBounds(pet.getBounds());
           petRestY = null;
           petDrag = setInterval(() => {
             if (!pet || pet.isDestroyed() || !pet.isVisible()) {
@@ -383,7 +425,7 @@ else {
               bounds.height,
               screen.getDisplayMatching(bounds).workArea.height,
             );
-            pet.setBounds(bounds);
+            pet.setBounds(petWindowBounds(bounds));
           }, 16);
         } else if (phase === 'end') {
           layoutPet();

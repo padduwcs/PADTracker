@@ -123,8 +123,18 @@ try {
   await expect(editDialog).toHaveCount(0);
   await expect(page.locator('.plan-warning')).toContainText('Vượt 24 giờ');
   await expect(page.locator('.plan-warning')).toContainText(/Thiếu .+/);
+  const pet = app.windows().find((w) => w.url().includes('pet=1'));
+  if (!pet) throw new Error('Pet did not open');
+  const petPicker = pet.getByRole('button', { name: 'Danh sách công việc', exact: true });
+  await expect(pet.locator('.pet-dock')).toHaveClass(/plan-at-risk/);
+  await expect(petPicker).toHaveAttribute('aria-description', /Vượt 24 giờ.*Thiếu/);
+  await pet.screenshot({
+    path: join(output, 'pet-plan-warning.png'),
+    animations: 'disabled',
+    omitBackground: true,
+  });
   await page.screenshot({ path: join(output, 'today-plan-warning.png'), animations: 'disabled' });
-  check(true, 'An overbooked plan shows both warnings and can still be saved');
+  check(true, 'An overbooked plan marks the main window and the pet and can still be saved');
   await page.locator('.focus-menu > .icon-button').click();
   await page.getByRole('menuitem', { name: 'Chỉnh sửa', exact: true }).click();
   await duration.fill('10081');
@@ -156,6 +166,12 @@ try {
     )
     .toBe(90);
   check(true, 'Current task remains editable from its compact focus-card menu');
+  await expect
+    .poll(async () => {
+      const warningInToday = (await page.locator('.plan-warning').count()) > 0;
+      return (await pet.locator('.pet-dock.plan-at-risk').count()) > 0 === warningInToday;
+    })
+    .toBe(true);
   const repeat = page.getByRole('button', { name: 'Lặp hằng ngày cho Lập trình', exact: true });
   await repeat.and(page.locator('.focus-controls button')).click();
   await expect(repeat).toHaveCount(2);
@@ -229,8 +245,6 @@ try {
       state.tasks.find((t) => t.id === coding.id).elapsed >= 1000,
     'Switch task and preserve accumulated actual time',
   );
-  const pet = app.windows().find((w) => w.url().includes('pet=1'));
-  if (!pet) throw new Error('Pet did not open');
   await pet.waitForSelector('.desktop-pet');
   const head = pet.locator('.otter-head');
   await expect(head).toHaveCSS('animation-name', 'otter-listen');
@@ -307,12 +321,15 @@ try {
     omitBackground: true,
   });
   check(true, 'An exact adjustment on the collapsed pet updates the main window');
-  await pet.getByRole('button', { name: 'Mở bảng điều khiển pet', exact: true }).click();
+  await petPicker.click();
+  await expect(petPicker).toHaveAttribute('aria-expanded', 'true');
+  await expect(pet.locator('.pet-popup')).toBeVisible();
   await pet.getByRole('button', { name: 'Bắt đầu Lập trình', exact: true }).click();
   await expect
     .poll(() => page.evaluate(async () => (await window.pad.getState()).active?.taskId))
     .toBe(coding.id);
-  check(true, 'Switch back from the expanded pet panel');
+  await expect(petPicker).toHaveText('Lập trình');
+  check(true, 'The pet dropdown opens the task list and switches to another task');
   const petSliderCoding = pet.getByRole('slider', { name: 'Chỉnh thời gian đã làm của Lập trình' });
   await petSliderCoding.press('End');
   await expect(page.getByText('Đạt mục tiêu', { exact: true })).toBeVisible();
@@ -429,6 +446,15 @@ try {
       state.tasks.find((t) => t.id === coding.id).elapsed >= 1000,
     'Pausing keeps the task open and its time recorded',
   );
+  await app.evaluate(({ BrowserWindow, screen }) => {
+    const window = BrowserWindow.getAllWindows().find((w) =>
+      w.webContents.getURL().includes('pet=1'),
+    );
+    const bounds = window.getBounds();
+    const area = screen.getDisplayMatching(bounds).workArea;
+    window.setPosition(area.x + area.width - bounds.width - 16, bounds.y);
+  });
+  const beforeAlarm = await petBounds();
   await page.locator('.focus-menu').getByRole('button', { name: 'Tùy chọn Lập trình' }).click();
   await page.getByRole('menuitem', { name: 'Kết thúc việc', exact: true }).click();
   await expect
@@ -450,12 +476,31 @@ try {
   await expect(pet.locator('audio')).toHaveCount(0);
   await expect(pet.getByRole('alert')).toHaveText(/Đã hoàn thành.*Lập trình/);
   await expect(pet.locator('.pet-dock').getByRole('slider')).toBeVisible();
+  await expect(pet.locator('.pet-surface')).toHaveAttribute('data-alarm-side', 'left');
+  const alarm = await pet.locator('.pet-alarm').boundingBox();
+  const dock = await pet.locator('.pet-dock').boundingBox();
+  const otter = await pet.locator('.pet-otter').boundingBox();
+  const petCore = await pet.locator('.desktop-pet').boundingBox();
+  const alarmWindow = await petBounds();
+  check(
+    alarm.x + alarm.width <= Math.min(dock.x, otter.x) &&
+      Math.abs(alarmWindow.x + petCore.x - beforeAlarm.x) <= 2,
+    'The alarm uses the free side of the pet without covering it or moving its controls',
+  );
   await pet.screenshot({ path: join(output, 'pet-alarm.png'), omitBackground: true });
   await page.getByRole('button', { name: 'Đóng vào khay hệ thống' }).click();
   await expect.poll(() => audio.evaluate((player) => !player.paused)).toBe(true);
   await pet.getByRole('button', { name: 'Tắt chuông' }).click();
   await expect(audio).toHaveCount(0);
   await expect(pet.getByRole('button', { name: 'Tắt chuông' })).toHaveCount(0);
+  await expect
+    .poll(async () => {
+      const bounds = await petBounds();
+      return (
+        Math.abs(bounds.x - beforeAlarm.x) <= 2 && Math.abs(bounds.width - beforeAlarm.width) <= 2
+      );
+    })
+    .toBe(true);
   await pet.getByRole('button', { name: 'Mở PADTracker' }).click();
   check(true, 'One audio source rings in the background and dismissal from the pet silences it');
   await page
