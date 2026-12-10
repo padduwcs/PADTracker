@@ -14,6 +14,7 @@ describe('Linux autostart', () => {
   it('quotes Exec arguments as the desktop entry specification asks', () => {
     expect(execArgument('/opt/PADTracker/padtracker')).toBe('/opt/PADTracker/padtracker');
     expect(execArgument('--background')).toBe('--background');
+    expect(execArgument('--ozone-platform=x11')).toBe('--ozone-platform=x11');
     expect(execArgument('/home/an/Tải về/PADTracker.AppImage')).toBe(
       '"/home/an/Tải về/PADTracker.AppImage"',
     );
