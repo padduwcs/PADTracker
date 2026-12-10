@@ -26,8 +26,8 @@ export default function SettingsPage({
   clearData: () => Promise<void>;
 }) {
   const [confirmClear, setConfirmClear] = useState(false);
-  const { action, canAnimate, playNext, stop } = usePetMotion();
   const s = state.settings;
+  const { action, canAnimate, playNext, stop } = usePetMotion({ kind: s.petKind });
   return (
     <div className="settings-layout">
       <div className="settings-left">

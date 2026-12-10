@@ -1,0 +1,4 @@
+Use your built-in image generation tool to create exactly ONE image, then save it as dachshund-rest.png in the current working directory (PNG). Do not write code to draw it; generate it with the image tool.
+
+Image content: the exact same cute clay/felt dachshund as the LEFT dog in the attached reference (same proportions, long body, short legs, floppy ears, chocolate-brown and tan markings, tan eyebrow dots, closed smiling crescent eyes, soft matte felt texture, soft studio light from upper left). Pose: standing still and relaxed on all four paws, side three-quarter view, head on the LEFT facing left-front, tail on the right, exactly like the reference left dog. Centered, whole body visible with generous margin, landscape 1536x1024.
+Background: perfectly flat uniform pure chroma-key green (#00FF00) everywhere; no gradient, no floor, no cast shadow, no contact shadow, no text, no border.

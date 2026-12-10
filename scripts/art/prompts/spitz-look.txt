@@ -1,0 +1,13 @@
+Use your built-in image generation tool to create exactly ONE image, then save it unchanged as spitz-look.png in the current working directory (PNG). Do not write code to draw or edit it, and do not post-process the generated pixels.
+
+The image is an animation keyframe sheet, 1536x1024, an invisible grid of exactly 3 columns x 2 rows = 6 equal cells, read left to right, top to bottom. Every cell shows the SAME character: the fluffy white clay/felt spitz puppy in the attached reference (cream-white very fluffy fur and mane, pointed ears with pink insides, small black nose, closed smiling crescent eyes, open smiling mouth with a pink tongue, big fluffy curled tail, soft matte felt texture). Keep identical proportions, colors, materials, face, lighting (soft studio light from upper left) and the SAME size in every cell, as if every cell were a frame of one continuous 3D animation filmed by one fixed camera. Camera: front three-quarter view, body facing left-front, exactly like the reference. All paws that touch the ground rest on the same invisible floor line near the bottom of each cell. Every cell keeps the whole character fully inside the cell with clear margin on all sides; nothing crosses into a neighbouring cell.
+
+Frames (consecutive moments, small evenly spaced changes between neighbours):
+1. sitting upright exactly like the reference pose
+2. ears perking up, mouth closing into a curious smile
+3. head tilted strongly to the viewer's right, curious, ears perked
+4. head tilted to the viewer's left, one ear slightly folded
+5. head straightening
+6. sitting upright like frame 1
+
+Background: perfectly flat uniform pure chroma-key green (#00FF00) across the whole image; no gradient, no floor, no cast or contact shadow, no grid lines, no borders, no numbers, no text, no motion lines, no extra props unless described.

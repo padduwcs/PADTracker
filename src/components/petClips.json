@@ -1,8 +1,47 @@
 {
-  "idle": { "frames": 48, "ms": 4000 },
-  "greet": { "frames": 35, "ms": 1400 },
-  "stretch": { "frames": 52, "ms": 2120 },
-  "cheer": { "frames": 39, "ms": 1600 },
-  "look": { "frames": 47, "ms": 1900 },
-  "run": { "frames": 14, "ms": 580 }
+  "shiba": {
+    "idle": { "frames": 48, "ms": 4000, "cols": 16, "loop": true },
+    "run": { "frames": 14, "ms": 580, "cols": 14, "loop": true },
+    "greet": { "frames": 85, "ms": 3480, "cols": 16 },
+    "look": { "frames": 74, "ms": 3050, "cols": 16 },
+    "stretch": { "frames": 67, "ms": 2750, "cols": 16 },
+    "cheer": { "frames": 53, "ms": 2170, "cols": 16 },
+    "wag": { "frames": 72, "ms": 2950, "cols": 16 },
+    "yawn": { "frames": 71, "ms": 2930, "cols": 16 },
+    "roll": { "frames": 98, "ms": 4030, "cols": 16 },
+    "nap": { "frames": 149, "ms": 6180, "cols": 16 }
+  },
+  "spitz": {
+    "idle": { "frames": 48, "ms": 4000, "cols": 16, "loop": true },
+    "run": { "frames": 14, "ms": 580, "cols": 14, "loop": true },
+    "greet": { "frames": 85, "ms": 3480, "cols": 16 },
+    "look": { "frames": 74, "ms": 3050, "cols": 16 },
+    "stretch": { "frames": 67, "ms": 2750, "cols": 16 },
+    "spin": { "frames": 72, "ms": 2940, "cols": 16 },
+    "shake": { "frames": 68, "ms": 2790, "cols": 16 },
+    "beg": { "frames": 76, "ms": 3110, "cols": 16 },
+    "scratch": { "frames": 76, "ms": 3120, "cols": 16 }
+  },
+  "otter": {
+    "idle": { "frames": 48, "ms": 4000, "cols": 16, "loop": true },
+    "run": { "frames": 14, "ms": 580, "cols": 14, "loop": true },
+    "greet": { "frames": 85, "ms": 3480, "cols": 16 },
+    "look": { "frames": 76, "ms": 3130, "cols": 16 },
+    "cheer": { "frames": 68, "ms": 2790, "cols": 16 },
+    "groom": { "frames": 76, "ms": 3110, "cols": 16 },
+    "headphones": { "frames": 71, "ms": 2930, "cols": 16 },
+    "stretch": { "frames": 67, "ms": 2750, "cols": 16 },
+    "music": { "frames": 38, "ms": 1600, "cols": 16, "loop": true }
+  },
+  "dachshund": {
+    "idle": { "frames": 48, "ms": 4000, "cols": 16, "loop": true },
+    "run": { "frames": 14, "ms": 580, "cols": 14, "loop": true },
+    "greet": { "frames": 72, "ms": 2950, "cols": 16 },
+    "look": { "frames": 74, "ms": 3050, "cols": 16 },
+    "stretch": { "frames": 67, "ms": 2750, "cols": 16 },
+    "cheer": { "frames": 53, "ms": 2170, "cols": 16 },
+    "sniff": { "frames": 76, "ms": 3110, "cols": 16 },
+    "dig": { "frames": 81, "ms": 3350, "cols": 16 },
+    "nap": { "frames": 149, "ms": 6180, "cols": 16 }
+  }
 }

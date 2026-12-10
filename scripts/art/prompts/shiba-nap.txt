@@ -1,0 +1,13 @@
+Use your built-in image generation tool to create exactly ONE image, then save it unchanged as shiba-nap.png in the current working directory (PNG). Do not write code to draw or edit it, and do not post-process the generated pixels.
+
+The image is an animation keyframe sheet, 1536x1024, an invisible grid of exactly 3 columns x 2 rows = 6 equal cells, read left to right, top to bottom. Every cell shows the SAME character: the round chubby clay/felt Shiba Inu in the attached reference (very round soft orange body lying flat like a bread loaf, tiny short orange legs, cream muzzle, cheeks and chest, two small white eyebrow dots, small triangular ears with cream insides, a curled ball-shaped tail on its back, closed smiling crescent eyes, soft matte felt texture). Keep identical proportions, colors, materials, face, lighting (soft studio light from upper left) and the SAME size in every cell, as if every cell were a frame of one continuous 3D animation filmed by one fixed camera. Camera: three-quarter view with the head on the LEFT facing left-front, exactly like the reference. All paws that touch the ground rest on the same invisible floor line near the bottom of each cell. Every cell keeps the whole character fully inside the cell with clear margin on all sides; nothing crosses into a neighbouring cell.
+
+Frames (consecutive moments, small evenly spaced changes between neighbours):
+1. lying relaxed exactly like the reference pose
+2. head lowering onto its front paws, eyelids heavy
+3. fast asleep: chin resting on its front paws, body relaxed, peaceful sleeping smile
+4. still asleep, body a little rounder as it breathes in
+5. waking up: head lifting, one ear twitching
+6. awake and lying relaxed like frame 1
+
+Background: perfectly flat uniform pure chroma-key green (#00FF00) across the whole image; no gradient, no floor, no cast or contact shadow, no grid lines, no borders, no numbers, no text, no motion lines, no extra props unless described.

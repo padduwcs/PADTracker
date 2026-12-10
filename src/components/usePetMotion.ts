@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import clips from './petClips.json';
+import type { PetKind } from '../../shared/model';
+import { petBehavior, petClip, showcase, type PetEvent } from './petBehavior';
 
 const motionPreference = '(prefers-reduced-motion: reduce)';
-const tricks = ['stretch', 'greet', 'look'] as const;
-type PetGesture = Exclude<keyof typeof clips, 'idle' | 'run'>;
-export type PetAction = { gesture: PetGesture; id: number };
+export type PetAction = { gesture: string; id: number };
 
 function watchMotionPreference(change: () => void) {
   const media = window.matchMedia(motionPreference);
@@ -16,27 +15,50 @@ function reducedMotion() {
   return window.matchMedia(motionPreference).matches;
 }
 
-export function usePetMotion({ enabled = true, ambient = false } = {}) {
+export function usePetMotion({
+  kind,
+  enabled = true,
+  ambient = false,
+}: {
+  kind: PetKind;
+  enabled?: boolean;
+  ambient?: boolean;
+}) {
   const reduce = useSyncExternalStore(watchMotionPreference, reducedMotion);
   const canAnimate = enabled && !reduce;
   const [action, setAction] = useState<PetAction | null>(null);
   const serial = useRef(0);
   const nextTrick = useRef(0);
-  const stop = () => setAction(null);
+  const nextShowcase = useRef(0);
+  const stop = useCallback(() => setAction(null), []);
+
+  useEffect(() => {
+    nextTrick.current = 0;
+    nextShowcase.current = 0;
+    setAction(null);
+  }, [kind]);
 
   const play = useCallback(
-    (gesture: PetGesture) => {
+    (gesture: string) => {
       if (!canAnimate) return;
       const request = { gesture, id: ++serial.current };
+      const celebration = petBehavior[kind].done;
+      // A celebration is not cut short by anything but another celebration.
       setAction((current) =>
-        current?.gesture === 'cheer' && gesture !== 'cheer' ? current : request,
+        current?.gesture === celebration && gesture !== celebration ? current : request,
       );
     },
-    [canAnimate],
+    [canAnimate, kind],
   );
+  const react = useCallback((event: PetEvent) => play(petBehavior[kind][event]), [kind, play]);
   const playNext = useCallback(() => {
+    const gestures = showcase(kind);
+    play(gestures[nextShowcase.current++ % gestures.length]);
+  }, [kind, play]);
+  const playTrick = useCallback(() => {
+    const { tricks } = petBehavior[kind];
     play(tricks[nextTrick.current++ % tricks.length]);
-  }, [play]);
+  }, [kind, play]);
 
   useEffect(() => {
     if (!canAnimate) {
@@ -46,16 +68,16 @@ export function usePetMotion({ enabled = true, ambient = false } = {}) {
     if (!action) return;
     const timer = setTimeout(
       () => setAction((current) => (current === action ? null : current)),
-      clips[action.gesture].ms,
+      petClip(kind, action.gesture).ms,
     );
     return () => clearTimeout(timer);
-  }, [action, canAnimate]);
+  }, [action, canAnimate, kind]);
 
   useEffect(() => {
     if (!ambient || !canAnimate || action) return;
-    const timer = setTimeout(playNext, nextTrick.current === 0 ? 7000 : 12000);
+    const timer = setTimeout(playTrick, nextTrick.current === 0 ? 7000 : 12000);
     return () => clearTimeout(timer);
-  }, [action, ambient, canAnimate, playNext]);
+  }, [action, ambient, canAnimate, playTrick]);
 
-  return { action: canAnimate ? action : null, canAnimate, play, playNext, stop };
+  return { action: canAnimate ? action : null, canAnimate, play, react, playNext, stop };
 }

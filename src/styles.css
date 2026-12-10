@@ -1924,8 +1924,8 @@ button.row-time:hover:not(:disabled),
 }
 .pet-options {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
   margin-bottom: 8px;
 }
 .pet-option {
@@ -2000,6 +2000,15 @@ button.row-time:hover:not(:disabled),
 .pet-preview[data-kind='spitz'] .pet-preview-cushion {
   background: linear-gradient(#eee0eb, #c3afc8);
 }
+.pet-preview[data-kind='dachshund'] {
+  background: radial-gradient(ellipse at 50% 30%, #fbeee3, #e8cfba);
+}
+:root[data-theme='dark'] .pet-preview[data-kind='dachshund'] {
+  background: radial-gradient(ellipse at 50% 30%, #5a4538, #3a2f2b);
+}
+.pet-preview[data-kind='dachshund'] .pet-preview-cushion {
+  background: linear-gradient(#f5e3d3, #d6b597);
+}
 :root[data-theme='dark'] .pet-preview-cushion {
   background: linear-gradient(#5d7872, #3b5551);
   box-shadow: inset 0 1px 0 #e4fff033;
@@ -2009,6 +2018,9 @@ button.row-time:hover:not(:disabled),
 }
 :root[data-theme='dark'] .pet-preview[data-kind='spitz'] .pet-preview-cushion {
   background: linear-gradient(#77607c, #4d4157);
+}
+:root[data-theme='dark'] .pet-preview[data-kind='dachshund'] .pet-preview-cushion {
+  background: linear-gradient(#7d604c, #50403a);
 }
 .setting-row > .pet-size {
   flex: none;
@@ -2548,26 +2560,14 @@ button.row-time:hover:not(:disabled),
   width: 100%;
   bottom: -4px;
   aspect-ratio: 256 / 196;
-  background-size: calc(var(--frames) * 100%) 100%;
+  background-size: 100% 100%;
   background-position: 0 0;
   background-repeat: no-repeat;
-}
-.pet-atlas.has-atlas {
-  animation: pet-frames var(--motion-time) steps(var(--frames), jump-none) both;
-}
-.pet-art:is([data-pet-motion='idle'], [data-pet-motion='working'], [data-pet-motion='run'])
-  .pet-atlas.has-atlas {
-  animation-iteration-count: infinite;
 }
 .pet-art[data-pet-motion='working'] .pet-motion:has(.pet-atlas.has-atlas) {
   /* Skew around the floor line so the paws stay put while the body leans. */
   transform-origin: 50% 94%;
   animation: pet-focus 2.25s ease-in-out infinite;
-}
-@keyframes pet-frames {
-  to {
-    background-position: 100% 0;
-  }
 }
 @keyframes pet-focus {
   25% {
@@ -2577,124 +2577,48 @@ button.row-time:hover:not(:disabled),
     transform: skewX(-1.6deg) scaleY(1.012);
   }
 }
-.otter-motion {
-  width: 88%;
-  aspect-ratio: 640 / 434;
-}
-.otter-motion img {
+.pet-zzz {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  top: 22%;
+  left: 10%;
+  width: 20%;
+  height: 40%;
+  pointer-events: none;
 }
-.otter-body {
-  mask-image: linear-gradient(transparent 55%, #000 70%);
+.pet-art[data-facing='right'] .pet-zzz {
+  left: auto;
+  right: 10%;
 }
-.otter-head {
-  mask-image: linear-gradient(#000 73%, transparent 90%);
-  transform-origin: 48% 76%;
+.pet-zzz span {
+  position: absolute;
+  bottom: 0;
+  left: 20%;
+  opacity: 0;
+  color: var(--teal-ink);
+  font-weight: 700;
+  font-size: 15px;
+  text-shadow: 0 1px 0 #fff9;
+  animation: pet-zzz 2.4s 1.2s ease-out infinite;
 }
-.pet-art[data-pet-motion='idle'] .otter-head {
-  animation: otter-breathe var(--motion-time) ease-in-out infinite;
+.pet-zzz span:nth-child(2) {
+  font-size: 12px;
+  animation-delay: 2s;
 }
-.pet-art[data-pet-motion='working'] .otter-head {
-  animation: otter-focus 3s ease-in-out infinite;
+.pet-zzz span:nth-child(3) {
+  font-size: 10px;
+  animation-delay: 2.8s;
 }
-.pet-art[data-pet-motion='greet'] .otter-motion {
-  animation: otter-greet var(--motion-time) ease-in-out both;
-}
-.pet-art[data-pet-motion='greet'] .otter-head {
-  animation: otter-greet-head var(--motion-time) ease-in-out both;
-}
-.pet-art[data-pet-motion='stretch'] .otter-motion {
-  animation: otter-stretch var(--motion-time) ease-in-out both;
-}
-.pet-art[data-pet-motion='cheer'] .otter-motion {
-  animation: otter-cheer var(--motion-time) ease-in-out both;
-}
-.pet-art[data-pet-motion='look'] .otter-head {
-  animation: otter-look var(--motion-time) ease-in-out both;
-}
-.pet-art[data-pet-motion='run'] .otter-motion {
-  animation: otter-scurry var(--motion-time) ease-in-out infinite;
-}
-@keyframes otter-look {
-  35%,
-  65% {
-    transform: translate(2%, -4%) rotate(8deg);
+@keyframes pet-zzz {
+  from {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.7);
   }
-}
-@keyframes otter-scurry {
-  17% {
-    transform: translate(-2%, -8%) rotate(4deg) scaleY(1.03);
-  }
-  38% {
-    transform: rotate(-4deg) scale(1.054, 0.924);
-  }
-  67% {
-    transform: translate(-3%, -10%) rotate(4deg) scaleY(1.02);
-  }
-  88% {
-    transform: rotate(-3deg) scale(1.04, 0.94);
-  }
-}
-@keyframes otter-breathe {
-  50% {
-    transform: translateY(-2%) rotate(-1deg) scaleY(1.015);
-  }
-}
-@keyframes otter-focus {
-  22%,
-  70% {
-    transform: translateY(2%) rotate(-1.5deg) scaleY(0.98);
-  }
-  44%,
-  85% {
-    transform: translateY(-1.5%) rotate(1.6deg);
-  }
-}
-@keyframes otter-greet {
-  29% {
-    transform: skewX(-7deg) scaleY(1.035);
-  }
-  58% {
-    transform: skewX(2.5deg);
-  }
-  83% {
-    transform: skewX(-0.8deg);
-  }
-}
-@keyframes otter-greet-head {
-  37% {
-    transform: translateY(4%) rotate(-3deg) scaleY(0.99);
-  }
-  72% {
-    transform: translateY(-2%) rotate(2deg);
-  }
-}
-@keyframes otter-stretch {
   25% {
-    transform: skewX(3deg) scale(1.12, 0.85);
+    opacity: 0.9;
   }
-  48% {
-    transform: skewX(4deg) scale(1.15, 0.83);
-  }
-  72% {
-    transform: skewX(-3deg) scale(0.96, 1.105);
-  }
-}
-@keyframes otter-cheer {
-  17% {
-    transform: scale(1.095, 0.87);
-  }
-  42% {
-    transform: translateY(-16%) rotate(-5deg) scale(0.98, 1.075);
-  }
-  69% {
-    transform: rotate(2deg) scale(1.075, 0.91);
-  }
-  85% {
-    transform: translateY(-3%) scaleY(1.03);
+  to {
+    opacity: 0;
+    transform: translate(18px, -42px) scale(1.15);
   }
 }
 .pet-effects {
@@ -2862,16 +2786,6 @@ html.pet-mode,
 }
 .pet-grab:hover {
   --pet-shadow: 0 4px 5px #142d2b74;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .desktop-pet:not(.is-dragging) .pet-grab:hover .otter-head {
-    translate: 0 -1.6%;
-    rotate: -1.35deg;
-  }
-  .desktop-pet:not(.is-dragging) .pet-grab:active .otter-head {
-    translate: 0 1.8%;
-    rotate: 0.35deg;
-  }
 }
 .pet-dock {
   position: relative;
