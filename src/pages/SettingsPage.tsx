@@ -26,6 +26,10 @@ export default function SettingsPage({
   clearData: () => Promise<void>;
 }) {
   const [confirmClear, setConfirmClear] = useState(false);
+  const autoStartLabel =
+    window.pad.platform === 'win32'
+      ? { title: 'Tự khởi động cùng Windows', label: 'Khởi động cùng Windows' }
+      : { title: 'Tự khởi động khi đăng nhập', label: 'Khởi động khi đăng nhập' };
   const s = state.settings;
   const { action, canAnimate, playNext, stop } = usePetMotion({ kind: s.petKind });
   return (
@@ -33,9 +37,9 @@ export default function SettingsPage({
       <div className="settings-left">
         <section className="panel settings-panel startup-panel">
           <h2>Ứng dụng</h2>
-          <SettingRow title="Tự khởi động cùng Windows">
+          <SettingRow title={autoStartLabel.title}>
             <Toggle
-              label="Khởi động cùng Windows"
+              label={autoStartLabel.label}
               checked={s.autoStart}
               onChange={(autoStart) => run({ type: 'settings', settings: { autoStart } })}
             />

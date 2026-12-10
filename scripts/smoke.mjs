@@ -20,7 +20,11 @@ const check = (condition, description) => {
 async function launch() {
   const instance = await electron.launch({
     executablePath: process.env.PAD_TEST_EXECUTABLE || undefined,
-    args: process.env.PAD_TEST_EXECUTABLE ? [] : [resolve('.')],
+    // On Linux PADTracker restarts itself through XWayland, which Playwright cannot follow.
+    args: [
+      ...(process.env.PAD_TEST_EXECUTABLE ? [] : [resolve('.')]),
+      ...(process.platform === 'linux' ? ['--ozone-platform=x11'] : []),
+    ],
     env,
     timeout: 30000,
   });
@@ -858,7 +862,9 @@ try {
   await expect(page.getByRole('listbox', { name: 'Ngôn ngữ' })).toBeVisible();
   await language.press('Tab');
   await expect(page.getByRole('listbox', { name: 'Ngôn ngữ' })).toHaveCount(0);
-  const autoStart = page.getByRole('switch', { name: 'Khởi động cùng Windows' });
+  const autoStart = page.getByRole('switch', {
+    name: process.platform === 'win32' ? 'Khởi động cùng Windows' : 'Khởi động khi đăng nhập',
+  });
   await autoStart.click();
   await expect(autoStart).toHaveAttribute('aria-checked', 'true');
   await autoStart.click();

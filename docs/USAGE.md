@@ -2,6 +2,8 @@
 
 ## Cài đặt và nâng cấp
 
+### Trên Windows
+
 Tải tệp Windows x64 từ [Releases](https://github.com/padduwcs/PADTracker/releases/latest) hoặc từ [Windows build](https://github.com/padduwcs/PADTracker/actions/workflows/windows.yml?query=branch%3Amain+is%3Asuccess). Nếu tải từ Windows build, giải nén artifact **PADTracker-Windows-x64** trước khi mở tệp.
 
 | Tệp                         | Cách mở                                                         |
@@ -12,6 +14,22 @@ Tải tệp Windows x64 từ [Releases](https://github.com/padduwcs/PADTracker/r
 Bộ cài và portable chưa ký số nên Windows có thể hiện SmartScreen. Nếu cần xác minh tệp tải xuống, chạy `Get-FileHash -Algorithm SHA256 -LiteralPath 'tên-tệp.exe'` trong PowerShell và so với dòng của tệp trong `SHA256SUMS.txt` đi kèm.
 
 Để nâng cấp, sao lưu trong **Cài đặt → Dữ liệu**, chọn **Thoát hẳn** rồi mở bộ cài mới hoặc thay tệp portable. PADTracker dùng lại dữ liệu trong hồ sơ Windows. Ứng dụng hiện cập nhật thủ công.
+
+### Trên Linux
+
+Tải artifact **PADTracker-Linux-x64** từ [Linux build](https://github.com/padduwcs/PADTracker/actions/workflows/linux.yml?query=branch%3Amain+is%3Asuccess) và giải nén. Bản Linux dành cho máy x64 có giao diện đồ họa (GNOME, KDE Plasma, Cinnamon, Xfce…).
+
+| Tệp                            | Cách mở                                                                                     |
+| ------------------------------ | ------------------------------------------------------------------------------------------- |
+| `padtracker_*_amd64.deb`       | Ubuntu, Debian, Linux Mint: chạy `sudo apt install ./padtracker_*_amd64.deb` rồi mở từ menu |
+| `PADTracker-*-x86_64.AppImage` | Các bản Linux khác: chạy `chmod +x PADTracker-*-x86_64.AppImage` rồi mở tệp                 |
+
+- AppImage cần thư viện FUSE 2. Trên Ubuntu 24.04 trở lên, cài bằng `sudo apt install libfuse2t64`. Nếu không muốn cài, mở tệp với `--appimage-extract-and-run`.
+- Gói `.deb` cài kèm hồ sơ AppArmor để Electron chạy trong sandbox trên Ubuntu 24.04 trở lên. AppImage tự tắt sandbox trên máy không cho phép user namespace.
+- Để xác minh tệp tải xuống, chạy `sha256sum -c SHA256SUMS.txt --ignore-missing` trong thư mục đã giải nén.
+- Để nâng cấp, chọn **Thoát hẳn**, rồi cài gói `.deb` mới hoặc thay tệp AppImage. Dữ liệu nằm ở `~/.config/PADTracker/padtracker.sqlite` và được giữ nguyên khi gỡ gói.
+
+Trong phiên Wayland, PADTracker tự chạy qua XWayland vì Wayland không cho ứng dụng tự đặt vị trí cửa sổ hay giữ cửa sổ nổi trên cùng, hai điều Desktop Pet cần. Nếu vẫn muốn chạy Wayland gốc, mở app với `--ozone-platform=wayland`. Khi đó pet có thể không giữ được vị trí.
 
 ## Lên kế hoạch và ghi thời gian
 
@@ -36,11 +54,13 @@ Khi thời gian chạm mốc dự kiến, việc hiện **Đạt mục tiêu**. 
 - Viền thẻ đồng hồ chuyển đỏ khi kế hoạch vượt thời gian còn lại. Khi có báo việc, một nút loa sẽ xuất hiện bên cạnh pet. Bấm nút loa để tắt chuông.
 - Giữ chuột và kéo pet để di chuyển. Pet chạy theo hướng kéo, tự đổi động tác lúc rảnh, phản ứng khi bạn bấm vào hoặc bắt đầu đếm giờ, và mừng khi bạn hoàn thành việc. Rái cá gật gù theo nhạc trong lúc bạn làm việc. Nếu hệ thống bật giảm chuyển động, pet sẽ giữ tư thế tĩnh.
 - Bấm biểu tượng PADTracker trong khay Windows để mở bảng nhanh. Menu chuột phải của biểu tượng cho phép mở app, tắt chuông, bật lại pet hoặc thoát.
+- Trên Linux, bấm biểu tượng PADTracker trên thanh hệ thống để mở menu, rồi chọn **Bảng nhanh**. GNOME cần tiện ích AppIndicator để hiện biểu tượng. Ubuntu đã bật sẵn tiện ích này. Trên Fedora hay các bản GNOME khác, cài **AppIndicator and KStatusNotifierItem Support**.
+- **Cài đặt → Ứng dụng → Tự khởi động khi đăng nhập** trên Linux tạo tệp `~/.config/autostart/padtracker.desktop`. Tắt tùy chọn này sẽ xóa tệp.
 - Nút `×` của cửa sổ chính đưa app xuống khay. Dùng **Thoát hẳn** trong Cài đặt hoặc **Thoát PADTracker** ở khay để dừng ứng dụng.
 
 ## Quản lý dữ liệu
 
 - **Lịch sử → Xuất CSV** tạo tệp UTF-8 dùng trong Excel. **Thống kê** hiển thị tổng thời gian theo ngày, tuần, tháng hoặc toàn bộ, có bộ lọc theo việc.
 - **Cài đặt → Dữ liệu → Sao lưu** tạo tệp SQLite. **Khôi phục** thay dữ liệu đang dùng bằng bản sao sau khi bạn xác nhận. Ứng dụng giữ bản dữ liệu trước khi khôi phục trong thư mục dữ liệu.
-- Tệp chính thường nằm ở `%APPDATA%\PADTracker\padtracker.sqlite`. Thư mục `backups` nằm cạnh tệp này và giữ tối đa bảy bản sao tự động theo ngày. Bản gỡ cài đặt giữ dữ liệu của ứng dụng.
+- Tệp chính thường nằm ở `%APPDATA%\PADTracker\padtracker.sqlite` trên Windows và `~/.config/PADTracker/padtracker.sqlite` trên Linux. Thư mục `backups` nằm cạnh tệp này và giữ tối đa bảy bản sao tự động theo ngày. Bản gỡ cài đặt giữ dữ liệu của ứng dụng.
 - **Xóa dữ liệu** xóa kho, lịch sử và các bản sao tự động do app quản lý, rồi đưa cài đặt về mặc định. Nếu cần giữ thông tin, hãy sao lưu ra một vị trí riêng trước.

@@ -1,0 +1,64 @@
+name: Linux build
+
+on:
+  push:
+    branches: [main, linux]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install a virtual display and window manager
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb openbox
+      - name: Let Electron use its namespace sandbox
+        run: |
+          if [ -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm test
+      - name: Build AppImage and deb
+        run: npm run dist:linux
+      - name: Test packaged app
+        env:
+          PAD_TEST_EXECUTABLE: ${{ github.workspace }}/release/linux-unpacked/padtracker
+        run: xvfb-run -a -s "-screen 0 1920x1080x24" sh -c 'openbox & node scripts/smoke.mjs'
+      - name: Write download checksums
+        run: |
+          version=$(node -p "require('./package.json').version")
+          cd release
+          sha256sum "PADTracker-$version-x86_64.AppImage" "padtracker_${version}_amd64.deb" > SHA256SUMS.txt
+      - name: Upload Linux downloads
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: PADTracker-Linux-x64
+          path: |
+            release/PADTracker-*.AppImage
+            release/padtracker_*.deb
+            release/SHA256SUMS.txt
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: PADTracker-Linux-test-screenshots
+          path: test-results/*.png
+          if-no-files-found: ignore
+          retention-days: 7
