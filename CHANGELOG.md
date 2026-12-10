@@ -1,5 +1,11 @@
 # Lịch sử thay đổi
 
+## 1.5.2
+
+- Động tác của pet trở lại tự nhiên: pet hiện đúng các tư thế đã vẽ và chuyển nhanh giữa chúng, thay vì kéo giãn hình ảnh giữa hai tư thế khiến chân tay trông như bị chảy.
+- Dáng chạy khi kéo pet mượt và thật trở lại. Shiba Tròn và Cún Trắng chạy liền mạch như trước, không còn giật hay lộ mảnh vụn ở chân. Rái cá và Lạp Xưởng chạy theo đúng từng bước đã vẽ.
+- Vẫn giữ các cải tiến của 1.5.1: 30 khung hình mỗi giây, pet không bị mất phần đầu, đổi pet không làm pet biến mất.
+
 ## 1.5.1
 
 - Pet chuyển động mượt hơn: mọi động tác và nhịp thở khi đứng yên chạy 30 khung hình mỗi giây, pet lướt qua các tư thế thay vì dừng lại ở từng tư thế, và nhạc của rái cá không còn giật từng nhịp.
