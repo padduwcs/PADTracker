@@ -13,7 +13,7 @@ const bridge: Bridge = {
   restore: () => ipcRenderer.invoke('restore'),
   clearData: () => ipcRenderer.invoke('clear-data'),
   exportCsv: () => ipcRenderer.invoke('export:csv'),
-  petResize: (expanded) => ipcRenderer.invoke('pet:resize', expanded),
+  petResize: (mode) => ipcRenderer.invoke('pet:resize', mode),
   onPetAlarmSide: (callback) => {
     const listener = (_: unknown, side: PetAlarmSide) => callback(side);
     ipcRenderer.on('pet:alarm-side', listener);

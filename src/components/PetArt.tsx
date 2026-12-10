@@ -6,42 +6,46 @@ import clips from './petClips.json';
 export const petNames: Record<PetKind, string> = {
   otter: 'Rái cá',
   shiba: 'Shiba Tròn',
+  spitz: 'Cún Trắng',
 };
 
+export type PetDirection = 'left' | 'right';
 type Clip = keyof typeof clips;
+type SpritePet = Exclude<PetKind, 'otter'>;
 const otterImage = './art/clay/otter.webp';
-const shibaImage = (clip: Clip | 'rest') => `./art/shiba/${clip}.webp`;
-const shibaAtlases = new Map<Clip, Promise<void>>();
+const spriteImage = (kind: SpritePet, clip: Clip | 'rest') => `./art/${kind}/${clip}.webp`;
+const loadedAtlases = new Map<string, Promise<void>>();
 
-function preloadShiba(clip: Clip) {
-  const cached = shibaAtlases.get(clip);
+function preloadAtlas(kind: SpritePet, clip: Clip) {
+  const path = spriteImage(kind, clip);
+  const cached = loadedAtlases.get(path);
   if (cached) return cached;
   const image = new Image();
-  image.src = shibaImage(clip);
+  image.src = path;
   const ready = image.decode().catch((error: unknown) => {
-    shibaAtlases.delete(clip);
+    loadedAtlases.delete(path);
     throw error;
   });
-  shibaAtlases.set(clip, ready);
+  loadedAtlases.set(path, ready);
   return ready;
 }
 
-function useShibaAtlas(animate: boolean) {
-  const [atlasReady, setAtlasReady] = useState(false);
+function useSpriteAtlases(kind: PetKind, animate: boolean) {
+  const [readyKind, setReadyKind] = useState<PetKind | null>(null);
   useEffect(() => {
-    if (!animate) return;
+    if (!animate || kind === 'otter') return;
     let alive = true;
-    void Promise.all((Object.keys(clips) as Clip[]).map(preloadShiba)).then(
+    void Promise.all((Object.keys(clips) as Clip[]).map((clip) => preloadAtlas(kind, clip))).then(
       () => {
-        if (alive) setAtlasReady(true);
+        if (alive) setReadyKind(kind);
       },
       () => {},
     );
     return () => {
       alive = false;
     };
-  }, [animate]);
-  return animate && atlasReady;
+  }, [animate, kind]);
+  return animate && readyKind === kind;
 }
 
 export default function PetArt({
@@ -49,33 +53,38 @@ export default function PetArt({
   action = null,
   working = false,
   animate = true,
+  running = null,
+  facing,
 }: {
   kind: PetKind;
   action?: PetAction | null;
   working?: boolean;
   animate?: boolean;
+  running?: PetDirection | null;
+  facing?: PetDirection;
 }) {
-  const clip = action?.gesture ?? 'idle';
+  const clip = animate && running ? 'run' : (action?.gesture ?? 'idle');
   const sparks = clip === 'cheer';
   const notes = clip === 'dance' || (working && clip === 'idle');
   const effect = sparks ? './art/clay/spark.webp' : './art/clay/icons/music.webp';
-  const useAtlas = useShibaAtlas(kind === 'shiba' && animate);
+  const useAtlas = useSpriteAtlases(kind, animate);
   return (
     <span
       className="pet-art"
       data-pet-kind={kind}
       data-pet-motion={clip === 'idle' && working ? 'working' : clip}
+      data-facing={running ?? facing}
       data-animate={animate}
       aria-hidden="true"
       style={{ '--motion-time': `${clips[clip].ms}ms` } as CSSProperties}
     >
-      <span className="pet-motion" key={action?.id ?? 'idle'}>
-        {kind === 'shiba' ? (
+      <span className="pet-motion" key={clip === 'run' ? 'run' : (action?.id ?? 'idle')}>
+        {kind !== 'otter' ? (
           <span
-            className={`pet-sprite shiba-sprite ${useAtlas ? 'has-atlas' : ''}`}
+            className={`pet-sprite pet-atlas ${useAtlas ? 'has-atlas' : ''}`}
             style={
               {
-                backgroundImage: `url(${shibaImage(useAtlas ? clip : 'rest')})`,
+                backgroundImage: `url(${spriteImage(kind, useAtlas ? clip : 'rest')})`,
                 '--frames': useAtlas ? clips[clip].frames : 1,
               } as CSSProperties
             }

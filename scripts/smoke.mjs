@@ -125,6 +125,40 @@ try {
   await expect(page.locator('.plan-warning')).toContainText(/Thiếu .+/);
   const pet = app.windows().find((w) => w.url().includes('pet=1'));
   if (!pet) throw new Error('Pet did not open');
+  const petCharacter = pet.locator('.pet-grab');
+  const petDock = pet.locator('.pet-dock');
+  const petFrame = pet.locator('.desktop-pet');
+  const showPetDock = async () => {
+    await petCharacter.hover();
+    await expect(petDock).toBeVisible();
+  };
+  const leavePet = async () => {
+    await pet.mouse.move(-4, -4);
+    await pet.evaluate(() => document.activeElement?.blur());
+  };
+  const petBounds = () =>
+    app.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows()
+        .find((w) => w.webContents.getURL().includes('pet=1'))
+        .getBounds(),
+    );
+  await expect(petDock).toBeHidden();
+  await expect(petFrame).toHaveAttribute('data-pet-window', 'pet');
+  const onlyPet = await petBounds();
+  await showPetDock();
+  await expect.poll(async () => (await petBounds()).height).toBeGreaterThan(onlyPet.height + 60);
+  await expect.poll(async () => (await petBounds()).y).toBe(onlyPet.y);
+  await petDock.hover();
+  await expect(petDock).toBeVisible();
+  await leavePet();
+  await expect(petDock).toBeHidden();
+  await expect.poll(async () => (await petBounds()).height).toBe(onlyPet.height);
+  await petCharacter.focus();
+  await pet.keyboard.press('Shift+Tab');
+  await pet.keyboard.press('Tab');
+  await expect(petDock).toBeVisible();
+  check(true, 'The dock opens on hover or keyboard focus and the native window shrinks on leave');
+  await showPetDock();
   const petPicker = pet.getByRole('button', { name: 'Danh sách công việc', exact: true });
   await expect(pet.locator('.pet-dock')).toHaveClass(/plan-at-risk/);
   await expect(petPicker).toHaveAttribute('aria-description', /Vượt 24 giờ.*Thiếu/);
@@ -269,13 +303,13 @@ try {
   );
   await expect.poll(() => pet.locator('.current-task-name').innerText()).toBe('Học tiếng Anh');
   await new Promise((resolve) => setTimeout(resolve, 1100));
+  await showPetDock();
   await pet.getByRole('button', { name: 'Tạm dừng', exact: true }).click();
   await expect
     .poll(() => page.evaluate(async () => (await window.pad.getState()).active))
     .toBeNull();
   await expect(head).toHaveCSS('animation-name', 'otter-breathe');
   check(true, 'Pet and main window share one timer in real time');
-  const petDock = pet.locator('.pet-dock');
   const collapsedSlider = petDock.getByRole('slider', {
     name: 'Chỉnh thời gian đã làm của Học tiếng Anh',
   });
@@ -326,7 +360,7 @@ try {
   await pet.mouse.click(dockClock.x + dockClock.width / 2, dockClock.y + dockClock.height / 2);
   await expect(petPicker).toHaveAttribute('aria-expanded', 'false');
   await expect(pet.locator('.pet-popup')).toHaveCount(0);
-  await pet.mouse.move(1, 1);
+  await showPetDock();
   await pet.screenshot({
     path: join(output, 'pet-collapsed-slider.png'),
     animations: 'disabled',
@@ -355,12 +389,6 @@ try {
   await pet.getByRole('button', { name: 'Hoàn tác', exact: true }).click();
   await expect(page.getByText('Đạt mục tiêu', { exact: true })).toHaveCount(0);
   check(true, 'Pet adjustments update Today, and reaching the goal leaves the timer running');
-  const petBounds = () =>
-    app.evaluate(({ BrowserWindow }) =>
-      BrowserWindow.getAllWindows()
-        .find((w) => w.webContents.getURL().includes('pet=1'))
-        .getBounds(),
-    );
   await app.evaluate(({ BrowserWindow, screen }) => {
     const petWindow = BrowserWindow.getAllWindows().find((w) =>
       w.webContents.getURL().includes('pet=1'),
@@ -462,6 +490,9 @@ try {
       state.tasks.find((t) => t.id === coding.id).elapsed >= 1000,
     'Pausing keeps the task open and its time recorded',
   );
+  await pet.getByRole('button', { name: 'Thu gọn', exact: true }).click();
+  await leavePet();
+  await expect(petDock).toBeHidden();
   await app.evaluate(({ BrowserWindow, screen }) => {
     const window = BrowserWindow.getAllWindows().find((w) =>
       w.webContents.getURL().includes('pet=1'),
@@ -491,18 +522,18 @@ try {
     .toBe(true);
   await expect(pet.locator('audio')).toHaveCount(0);
   await expect(pet.getByRole('alert')).toHaveAttribute('aria-label', 'Đã hoàn thành · Lập trình');
-  await expect(pet.getByRole('alert')).toHaveText('Lập trình');
-  await expect(pet.locator('.pet-dock').getByRole('slider')).toBeVisible();
+  await expect(pet.getByRole('alert')).toHaveText('Đã hoàn thành · Lập trình');
+  await expect(petDock).toBeHidden();
   await expect(pet.locator('.pet-surface')).toHaveAttribute('data-alarm-side', 'left');
   const alarm = await pet.locator('.pet-alarm').boundingBox();
-  const dock = await pet.locator('.pet-dock').boundingBox();
-  const character = await pet.locator('.pet-grab').boundingBox();
-  const petCore = await pet.locator('.desktop-pet').boundingBox();
+  const character = await pet.locator('.pet-art').boundingBox();
   const alarmWindow = await petBounds();
   check(
-    alarm.x + alarm.width <= Math.min(dock.x, character.x) &&
-      Math.abs(alarmWindow.x + petCore.x - beforeAlarm.x) <= 2,
-    'The alarm uses the free side of the pet without covering it or moving its controls',
+    alarm.width <= 34 &&
+      alarm.x + alarm.width <= character.x &&
+      alarmWindow.x === beforeAlarm.x &&
+      alarmWindow.width === beforeAlarm.width,
+    'The alarm is a compact speaker beside the pet, even when the dock is hidden',
   );
   await pet.screenshot({ path: join(output, 'pet-alarm.png'), omitBackground: true });
   await page.getByRole('button', { name: 'Đóng vào khay hệ thống' }).click();
@@ -518,6 +549,7 @@ try {
       );
     })
     .toBe(true);
+  await petCharacter.click();
   await pet.getByRole('button', { name: 'Mở PADTracker' }).click();
   check(true, 'One audio source rings in the background and dismissal from the pet silences it');
   await page
@@ -680,53 +712,79 @@ try {
   const petOptions = page.getByRole('group', { name: 'Chọn thú cưng' });
   const otterOption = petOptions.getByRole('button', { name: 'Rái cá', exact: true });
   const shibaOption = petOptions.getByRole('button', { name: 'Shiba Tròn', exact: true });
+  const spitzOption = petOptions.getByRole('button', { name: 'Cún Trắng', exact: true });
   const desktopArt = pet.locator('.pet-art');
   await expect(otterOption).toHaveAttribute('aria-pressed', 'true');
   await shibaOption.click();
   await expect(shibaOption).toHaveAttribute('aria-pressed', 'true');
   await expect(desktopArt).toHaveAttribute('data-pet-kind', 'shiba');
-  const shibaSprite = desktopArt.locator('.shiba-sprite');
-  await expect(shibaSprite).toHaveCSS('animation-name', 'shiba-frames');
-  const initialFrame = await shibaSprite.evaluate(
-    (node) => getComputedStyle(node).backgroundPosition,
-  );
+  const sprite = desktopArt.locator('.pet-atlas');
+  await expect(sprite).toHaveCSS('animation-name', 'pet-frames');
+  const initialFrame = await sprite.evaluate((node) => getComputedStyle(node).backgroundPosition);
   await expect
-    .poll(() => shibaSprite.evaluate((node) => getComputedStyle(node).backgroundPosition))
+    .poll(() => sprite.evaluate((node) => getComputedStyle(node).backgroundPosition))
     .not.toBe(initialFrame);
   await page.mouse.move(450, 30);
-  await pet.mouse.move(1, 1);
-  await pet.evaluate(() => document.activeElement?.blur());
+  await leavePet();
+  await expect(petDock).toBeHidden();
   await page.screenshot({ path: join(output, 'pet-selection.png') });
   await pet.screenshot({ path: join(output, 'shiba-desktop.png'), omitBackground: true });
   const testTrick = page.getByRole('button', { name: 'Thử động tác', exact: true });
   await testTrick.click();
   const shibaPreview = shibaOption.locator('.pet-art');
   await expect(shibaPreview).toHaveAttribute('data-pet-motion', 'dance');
-  await expect(shibaPreview.locator('.shiba-sprite')).toHaveCSS('background-image', /dance\.webp/);
+  await expect(shibaPreview.locator('.pet-atlas')).toHaveCSS('background-image', /dance\.webp/);
   await testTrick.click();
   await expect(shibaPreview).toHaveAttribute('data-pet-motion', 'stretch');
   await testTrick.click();
   await expect(shibaPreview).toHaveAttribute('data-pet-motion', 'greet');
-  await expect(shibaPreview.locator('.shiba-sprite')).toHaveCSS('background-image', /greet\.webp/);
+  await expect(shibaPreview.locator('.pet-atlas')).toHaveCSS('background-image', /greet\.webp/);
+  await testTrick.click();
+  await expect(shibaPreview).toHaveAttribute('data-pet-motion', 'look');
   await expect(shibaPreview).toHaveAttribute('data-pet-motion', 'idle');
-  await expect(desktopArt).toHaveAttribute('data-pet-motion', /dance|stretch|greet/, {
+  await expect(desktopArt).toHaveAttribute('data-pet-motion', /dance|stretch|greet|look/, {
     timeout: 14500,
   });
   await pet.emulateMedia({ reducedMotion: 'reduce' });
-  await expect(shibaSprite).toHaveCSS('background-image', /rest\.webp/);
+  await expect(sprite).toHaveCSS('background-image', /rest\.webp/);
+  await showPetDock();
   await expect(pet.getByRole('button', { name: 'Chơi với pet' })).toBeDisabled();
   await pet.emulateMedia({ reducedMotion: 'no-preference' });
   await otterOption.click();
   await expect(desktopArt).toHaveAttribute('data-pet-kind', 'otter');
+  await showPetDock();
   const playWithPet = pet.getByRole('button', { name: 'Chơi với pet' });
   await playWithPet.click();
-  await expect(desktopArt).toHaveAttribute('data-pet-motion', /dance|stretch|greet/);
-  await expect(desktopArt.locator('.otter-motion')).toHaveCSS(
-    'animation-name',
-    /otter-(dance|stretch|greet)/,
+  await expect(desktopArt).toHaveAttribute('data-pet-motion', /dance|stretch|greet|look/);
+  const otterGesture = await desktopArt.getAttribute('data-pet-motion');
+  await expect(
+    desktopArt.locator(otterGesture === 'look' ? '.otter-head' : '.otter-motion'),
+  ).toHaveCSS('animation-name', `otter-${otterGesture}`);
+  await spitzOption.click();
+  await expect(spitzOption).toHaveAttribute('aria-pressed', 'true');
+  await expect(desktopArt).toHaveAttribute('data-pet-kind', 'spitz');
+  await expect(sprite).toHaveCSS(
+    'background-image',
+    /spitz\/(idle|dance|stretch|greet|look)\.webp/,
   );
-  await shibaOption.click();
-  await expect(desktopArt).toHaveAttribute('data-pet-kind', 'shiba');
+  await showPetDock();
+  const grab = await petCharacter.boundingBox();
+  const grabX = grab.x + grab.width / 2;
+  const grabY = grab.y + grab.height / 2;
+  await pet.mouse.move(grabX, grabY);
+  await pet.mouse.down();
+  await pet.mouse.move(grabX + 25, grabY);
+  await expect(desktopArt).toHaveAttribute('data-facing', 'right');
+  await expect(sprite).toHaveCSS('background-image', /spitz\/run\.webp/);
+  await pet.mouse.move(grabX - 20, grabY);
+  await expect(desktopArt).toHaveAttribute('data-facing', 'left');
+  await pet.mouse.up();
+  await expect(desktopArt).not.toHaveAttribute('data-pet-motion', 'run');
+  await expect(pet.locator('.pet-popup')).toHaveCount(0);
+  check(
+    true,
+    'The new pet runs in either direction while dragged and stops without opening the list',
+  );
   check(
     true,
     'Pet selection updates live, gestures play in both windows, and reduced motion holds a still pose',
@@ -850,6 +908,7 @@ try {
     'Backup, restore and clear data share one row at minimum width',
   );
   await page.screenshot({ path: join(output, '09-minimum-window.png') });
+  await showPetDock();
   await pet.getByRole('button', { name: 'Ẩn pet', exact: true }).click();
   await expect(page.getByRole('switch', { name: 'Hiện pet trên màn hình' })).toHaveAttribute(
     'aria-checked',
@@ -906,7 +965,7 @@ try {
     state.tasks.reduce((s, t) => s + t.elapsed, 0) === savedTime &&
       state.active === null &&
       !state.settings.petVisible &&
-      state.settings.petKind === 'shiba' &&
+      state.settings.petKind === 'spitz' &&
       state.library.length === 9,
     'Restart retains tasks, sessions, settings and excludes offline time',
   );

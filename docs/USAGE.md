@@ -31,10 +31,10 @@ Khi thời gian chạm mốc dự kiến, việc hiện **Đạt mục tiêu**. 
 
 ## Pet và khay hệ thống
 
-- Chọn **Rái cá** hoặc **Shiba Tròn** trong phần **Desktop Pet** của Cài đặt. Bấm **Thử động tác** để xem pet nhảy, duỗi người hoặc chào bạn. PADTracker lưu pet bạn chọn.
-- Kéo thanh trên mặt pet để chỉnh thời gian. Bấm pet hoặc thẻ đồng hồ để mở danh sách. Mỗi việc trong danh sách đều hiện giờ đã làm và thanh tiến độ. Bấm vào số giờ trong danh sách để nhập chính xác.
-- Viền pet chuyển đỏ khi tổng mục tiêu vượt 24 giờ hoặc phần việc còn lại vượt thời gian đến hết ngày. Bấm biểu tượng loa trên thẻ bên cạnh pet để tắt chuông.
-- Giữ chuột trên pet để di chuyển. Rê chuột để hiện nút chơi với pet, phóng to, thu nhỏ và ẩn pet. Pet tự đổi động tác lúc rảnh và reo mừng khi bạn hoàn thành việc. Nếu hệ thống bật giảm chuyển động, pet sẽ giữ tư thế tĩnh.
+- Chọn **Rái cá**, **Shiba Tròn** hoặc **Cún Trắng** trong phần **Desktop Pet** của Cài đặt. Bấm **Thử động tác** để xem pet nhảy, duỗi người, vẫy chào hoặc ngoái nhìn. PADTracker lưu pet bạn chọn.
+- Rê chuột vào pet hoặc chọn pet bằng bàn phím để hiện đồng hồ và các nút. Kéo thanh dưới đồng hồ để chỉnh thời gian. Bấm pet hoặc thẻ đồng hồ để mở danh sách và bấm vào số giờ trong danh sách để nhập chính xác. Thẻ thu lại khi bạn rời pet và danh sách đã đóng.
+- Viền thẻ đồng hồ chuyển đỏ khi kế hoạch vượt thời gian còn lại. Khi có báo việc, một nút loa sẽ xuất hiện bên cạnh pet. Bấm nút loa để tắt chuông.
+- Giữ chuột và kéo pet để di chuyển. Pet chạy theo hướng kéo, tự đổi động tác lúc rảnh và reo mừng khi bạn hoàn thành việc. Nếu hệ thống bật giảm chuyển động, pet sẽ giữ tư thế tĩnh.
 - Bấm biểu tượng PADTracker trong khay Windows để mở bảng nhanh. Menu chuột phải của biểu tượng cho phép mở app, tắt chuông, bật lại pet hoặc thoát.
 - Nút `×` của cửa sổ chính đưa app xuống khay. Dùng **Thoát hẳn** trong Cài đặt hoặc **Thoát PADTracker** ở khay để dừng ứng dụng.
 

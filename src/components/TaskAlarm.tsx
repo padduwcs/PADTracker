@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Bell, VolumeX } from 'lucide-react';
+import { Bell, Volume2, VolumeX } from 'lucide-react';
 import type { Snapshot } from '../../shared/model';
 import type { Run } from '../types';
 
@@ -20,31 +20,52 @@ export function TaskAlarmNotice({
   alarm,
   run,
   className = '',
-  compact = false,
 }: {
   alarm: NonNullable<Snapshot['alarm']>;
   run: Run;
   className?: string;
-  compact?: boolean;
+}) {
+  const status = alarm.kind === 'target' ? 'Đã đủ thời gian' : 'Đã hoàn thành';
+  return (
+    <div className={`task-alarm ${className}`}>
+      <Bell className="task-alarm-bell" size={18} aria-hidden="true" />
+      <div className="task-alarm-text" role="alert">
+        <span>{status}</span>
+        <strong title={alarm.name}>{alarm.name}</strong>
+      </div>
+      <button
+        className="soft-button"
+        onClick={() => run({ type: 'alarm.dismiss', taskId: alarm.taskId })}
+      >
+        <VolumeX size={15} aria-hidden="true" />
+        Tắt chuông
+      </button>
+    </div>
+  );
+}
+
+export function PetAlarmButton({
+  alarm,
+  run,
+}: {
+  alarm: NonNullable<Snapshot['alarm']>;
+  run: Run;
 }) {
   const status = alarm.kind === 'target' ? 'Đã đủ thời gian' : 'Đã hoàn thành';
   const message = `${status} · ${alarm.name}`;
   return (
-    <div className={`task-alarm ${className}`}>
-      {!compact && <Bell className="task-alarm-bell" size={18} aria-hidden="true" />}
-      <div className="task-alarm-text" role="alert" aria-label={compact ? message : undefined}>
-        {!compact && <span>{status}</span>}
-        <strong title={compact ? message : alarm.name}>{alarm.name}</strong>
-      </div>
+    <>
+      <span className="pet-alarm-announcement" role="alert" aria-label={message}>
+        {message}
+      </span>
       <button
-        className={compact ? 'icon-button' : 'soft-button'}
-        aria-label={compact ? 'Tắt chuông' : undefined}
-        title={compact ? 'Tắt chuông' : undefined}
+        className="pet-alarm"
+        aria-label="Tắt chuông"
+        title={`${message} · Tắt chuông`}
         onClick={() => run({ type: 'alarm.dismiss', taskId: alarm.taskId })}
       >
-        <VolumeX size={15} aria-hidden="true" />
-        {!compact && 'Tắt chuông'}
+        <Volume2 size={15} aria-hidden="true" />
       </button>
-    </div>
+    </>
   );
 }

@@ -480,7 +480,7 @@ describe('storage and tasks', () => {
     const id = add();
     store.execute({
       type: 'settings',
-      settings: { theme: 'dark', petVisible: false, petX: 25, petKind: 'shiba' },
+      settings: { theme: 'dark', petVisible: false, petX: 25, petKind: 'spitz' },
     });
     expect(() =>
       store.execute({ type: 'settings', settings: { petKind: 'unknown' as never } }),
@@ -492,7 +492,7 @@ describe('storage and tasks', () => {
     expect(store.snapshot().settings.theme).toBe('dark');
     expect(store.snapshot().settings.petVisible).toBe(false);
     expect(store.snapshot().settings.petX).toBe(25);
-    expect(store.snapshot().settings.petKind).toBe('shiba');
+    expect(store.snapshot().settings.petKind).toBe('spitz');
     expect(store.snapshot().tasks[0].elapsed).toBe(6500);
     expect(store.snapshot().active).toBeNull();
   });
