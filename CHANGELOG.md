@@ -1,6 +1,6 @@
 # Lịch sử thay đổi
 
-## Chưa phát hành
+## 1.7.0
 
 - PADTracker chạy trên Linux x64, với AppImage và gói `.deb` cho Ubuntu, Debian và Linux Mint.
 - Trong phiên Wayland, PADTracker tự chạy qua XWayland để Desktop Pet giữ đúng vị trí và luôn nổi trên cùng.
