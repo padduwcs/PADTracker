@@ -796,6 +796,21 @@ try {
   await pet.screenshot({ path: join(output, 'dachshund-desktop.png'), omitBackground: true });
   const spriteTop = await sprite.evaluate((node) => node.getBoundingClientRect().top);
   check(spriteTop >= 8, `The pet window leaves room above the tallest pose (${spriteTop}px)`);
+  await expect(petOptions.getByRole('button')).toHaveCount(8);
+  for (const [name, kind] of [
+    ['Nhím', 'hedgehog'],
+    ['Mèo Tam Thể', 'cat'],
+    ['Thỏ Tai Cụp', 'rabbit'],
+    ['Gấu Trúc Đỏ', 'redpanda'],
+  ]) {
+    const option = petOptions.getByRole('button', { name, exact: true });
+    await option.click();
+    await expect(option).toHaveAttribute('aria-pressed', 'true');
+    await expect(desktopArt).toHaveAttribute('data-pet-kind', kind);
+    await expect(sprite).toHaveCSS('background-image', new RegExp(`${kind}/idle\\.webp`));
+    await pet.screenshot({ path: join(output, `${kind}-desktop.png`), omitBackground: true });
+  }
+  check(true, 'All eight pets can be chosen and appear on the desktop');
   await spitzOption.click();
   await expect(desktopArt).toHaveAttribute('data-pet-kind', 'spitz');
   check(

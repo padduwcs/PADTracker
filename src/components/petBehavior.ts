@@ -24,8 +24,10 @@ interface PetBehavior {
 
 /**
  * Each pet only does what suits its kind: the round Shiba lies like a loaf and rolls, the
- * spitz spins and shakes out its fluff, the otter grooms and listens to music, and the
- * dachshund sniffs and digs.
+ * spitz spins and shakes out its fluff, the otter grooms and listens to music, the
+ * dachshund sniffs and digs, the hedgehog curls into a ball, the calico cat waves like a
+ * lucky cat and bats at toys, the lop bunny washes its ears and binkies, and the red panda
+ * hugs its tail and stands up tall.
  */
 export const petBehavior: Record<PetKind, PetBehavior> = {
   otter: {
@@ -52,6 +54,30 @@ export const petBehavior: Record<PetKind, PetBehavior> = {
     click: 'greet',
     done: 'cheer',
     start: 'greet',
+  },
+  hedgehog: {
+    tricks: ['sniff', 'look', 'curl', 'stretch', 'nap'],
+    click: 'greet',
+    done: 'cheer',
+    start: 'sniff',
+  },
+  cat: {
+    tricks: ['groom', 'look', 'swat', 'stretch', 'nap'],
+    click: 'greet',
+    done: 'cheer',
+    start: 'stretch',
+  },
+  rabbit: {
+    tricks: ['sniff', 'groom', 'look', 'nap'],
+    click: 'greet',
+    done: 'cheer',
+    start: 'sniff',
+  },
+  redpanda: {
+    tricks: ['look', 'groom', 'hug', 'stretch', 'nap'],
+    click: 'greet',
+    done: 'cheer',
+    start: 'stretch',
   },
 };
 

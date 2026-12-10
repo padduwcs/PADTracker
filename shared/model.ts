@@ -35,7 +35,16 @@ export interface TimeAdjustment {
   createdAt: number;
   delta: number;
 }
-export const PET_KINDS = ['otter', 'shiba', 'spitz', 'dachshund'] as const;
+export const PET_KINDS = [
+  'otter',
+  'shiba',
+  'spitz',
+  'dachshund',
+  'hedgehog',
+  'cat',
+  'rabbit',
+  'redpanda',
+] as const;
 export type PetKind = (typeof PET_KINDS)[number];
 
 export function isPetKind(value: unknown): value is PetKind {
