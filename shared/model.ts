@@ -95,6 +95,8 @@ export type Command =
   | { type: 'alarm.dismiss'; taskId: string }
   | { type: 'settings'; settings: Partial<Settings> };
 export interface Bridge {
+  /** The operating system, as Node.js names it: 'win32', 'linux'… */
+  platform: string;
   getState(): Promise<Snapshot>;
   command(command: Command): Promise<Snapshot>;
   onState(callback: (state: Snapshot) => void): () => void;

@@ -154,7 +154,7 @@ export function QuickList({
   );
 }
 
-/** The flyout that opens from the PADTracker icon in the Windows notification area. */
+/** The flyout that opens from the PADTracker icon in the system tray. */
 export default function QuickPanel({
   state,
   now,

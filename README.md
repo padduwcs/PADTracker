@@ -6,12 +6,14 @@
 
 <p align="center">
   <strong>Personal Activity &amp; Duration Tracker</strong><br>
-  Lên kế hoạch trong ngày và ghi lại thời gian làm việc trên Windows.
+  Lên kế hoạch trong ngày và ghi lại thời gian làm việc trên Windows và Linux.
 </p>
 
 <p align="center">
   <a href="https://github.com/padduwcs/PADTracker/actions/workflows/windows.yml?query=branch%3Amain"><img src="https://github.com/padduwcs/PADTracker/actions/workflows/windows.yml/badge.svg?branch=main" alt="Windows build"></a>
+  <a href="https://github.com/padduwcs/PADTracker/actions/workflows/linux.yml?query=branch%3Amain"><img src="https://github.com/padduwcs/PADTracker/actions/workflows/linux.yml/badge.svg?branch=main" alt="Linux build"></a>
   <a href="#tải-cho-windows-x64"><img src="https://img.shields.io/badge/Windows-x64-286D70" alt="Windows x64"></a>
+  <a href="#tải-cho-linux-x64"><img src="https://img.shields.io/badge/Linux-x64-286D70" alt="Linux x64"></a>
   <a href="#chạy-từ-mã-nguồn"><img src="https://img.shields.io/badge/Node.js-22.12%2B-517A55" alt="Node.js 22.12 trở lên"></a>
 </p>
 
@@ -30,6 +32,12 @@ Giao diện tiếng Việt, chạy ngoại tuyến và lưu dữ liệu trên m�
 
 GitHub yêu cầu quyền truy cập repo để tải. Bộ cài và bản portable chạy trực tiếp trên Windows x64, không cần cài Node.js. Xem [hướng dẫn cài đặt và nâng cấp](docs/USAGE.md#cài-đặt-và-nâng-cấp) nếu Windows hiện SmartScreen hoặc bạn đang dùng bản cũ.
 
+## Tải cho Linux x64
+
+- **Bản mới nhất đã qua kiểm thử** tại [Linux build](https://github.com/padduwcs/PADTracker/actions/workflows/linux.yml?query=branch%3Amain+is%3Asuccess). Tải **PADTracker-Linux-x64** trong mục **Artifacts** rồi giải nén.
+- Trên Ubuntu, Debian và các bản dựa trên chúng, cài gói `.deb` bằng `sudo apt install ./padtracker_*_amd64.deb`, sau đó mở **PADTracker** từ danh sách ứng dụng.
+- Trên các bản Linux khác, dùng `PADTracker-*-x86_64.AppImage`: cho phép chạy bằng `chmod +x` rồi mở tệp. AppImage cần FUSE 2, xem [hướng dẫn cài đặt trên Linux](docs/USAGE.md#trên-linux).
+
 ![Màn hình Hôm nay của PADTracker, với kho việc bên trái, đồng hồ ở giữa và tiến độ bên phải](docs/screenshots/today.png)
 
 [Kho công việc](docs/screenshots/library.png) · [Lịch sử](docs/screenshots/history.png) · [Thống kê](docs/screenshots/statistics.png) · [Cài đặt](docs/screenshots/settings-light.png) · [Desktop Pet](docs/screenshots/pet.png)
@@ -45,7 +53,7 @@ Nút `×` đưa PADTracker xuống khay hệ thống để đồng hồ tiếp t
 
 ## Chạy từ mã nguồn
 
-Cần Windows x64, Git và Node.js 22.12 trở lên. Bản build GitHub dùng Node.js 24.
+Cần Windows x64 hoặc Linux x64, Git và Node.js 22.12 trở lên. Bản build GitHub dùng Node.js 24. Trên Linux, xem thêm [phần chuẩn bị riêng](docs/DEVELOPMENT.md#trên-linux).
 
 ```powershell
 git clone https://github.com/padduwcs/PADTracker.git
@@ -61,5 +69,6 @@ npm run dev
 | `npm test`             | Chạy kiểm thử logic và SQLite               |
 | `npm run test:e2e`     | Kiểm thử các luồng chính trên Electron      |
 | `npm run dist:windows` | Tạo bộ cài và bản portable trong `release/` |
+| `npm run dist:linux`   | Tạo AppImage và gói `.deb` trong `release/` |
 
 [Phát triển và đóng gói](docs/DEVELOPMENT.md) · [Kết quả kiểm thử](VALIDATION.md) · [Lịch sử thay đổi](CHANGELOG.md) · [Nguồn đồ họa](docs/ARTWORK.md) · [Báo lỗi trên GitHub](https://github.com/padduwcs/PADTracker/issues/new)

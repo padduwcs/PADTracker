@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import type { Bridge, PetAlarmSide, Snapshot } from '../shared/model';
 const bridge: Bridge = {
+  platform: process.platform,
   getState: () => ipcRenderer.invoke('state:get'),
   command: (command) => ipcRenderer.invoke('command', command),
   onState: (callback) => {
