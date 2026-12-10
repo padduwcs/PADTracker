@@ -55,6 +55,7 @@ Khi thời gian chạm mốc dự kiến, việc hiện **Đạt mục tiêu**. 
 - Giữ chuột và kéo pet để di chuyển. Pet chạy theo hướng kéo, tự đổi động tác lúc rảnh, phản ứng khi bạn bấm vào hoặc bắt đầu đếm giờ, và mừng khi bạn hoàn thành việc. Rái cá gật gù theo nhạc trong lúc bạn làm việc. Nếu hệ thống bật giảm chuyển động, pet sẽ giữ tư thế tĩnh.
 - Bấm biểu tượng PADTracker trong khay Windows để mở bảng nhanh. Menu chuột phải của biểu tượng cho phép mở app, tắt chuông, bật lại pet hoặc thoát.
 - Trên Linux, bấm biểu tượng PADTracker trên thanh hệ thống để mở menu, rồi chọn **Bảng nhanh**. GNOME cần tiện ích AppIndicator để hiện biểu tượng. Ubuntu đã bật sẵn tiện ích này. Trên Fedora hay các bản GNOME khác, cài **AppIndicator and KStatusNotifierItem Support**.
+- Trên Linux, pet hiện trên mọi workspace. Pet và bảng nhanh không xuất hiện trên dock hay trong Alt+Tab.
 - **Cài đặt → Ứng dụng → Tự khởi động khi đăng nhập** trên Linux tạo tệp `~/.config/autostart/padtracker.desktop`. Tắt tùy chọn này sẽ xóa tệp.
 - Nút `×` của cửa sổ chính đưa app xuống khay. Dùng **Thoát hẳn** trong Cài đặt hoặc **Thoát PADTracker** ở khay để dừng ứng dụng.
 
