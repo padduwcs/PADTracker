@@ -61,8 +61,14 @@ export function showcase(kind: PetKind): string[] {
   return [...new Set([click, ...tricks, start, done])];
 }
 
+export function hasPetClip(kind: PetKind, clip: string): boolean {
+  return Object.hasOwn((clips as Record<PetKind, Record<string, PetClip>>)[kind], clip);
+}
+
+/** A clip's timing; a clip the pet does not have falls back to its idle loop. */
 export function petClip(kind: PetKind, clip: string): PetClip {
-  return (clips as Record<PetKind, Record<string, PetClip>>)[kind][clip];
+  const own = (clips as Record<PetKind, Record<string, PetClip>>)[kind];
+  return own[clip] ?? own.idle;
 }
 
 export function petClips(kind: PetKind): string[] {

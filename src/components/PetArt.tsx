@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import type { PetKind } from '../../shared/model';
-import { petBehavior, petClip, petClips } from './petBehavior';
+import { hasPetClip, petBehavior, petClip, petClips } from './petBehavior';
 import type { PetAction } from './usePetMotion';
 
 export const petNames: Record<PetKind, string> = {
@@ -13,18 +13,25 @@ export const petNames: Record<PetKind, string> = {
 export type PetDirection = 'left' | 'right';
 const atlasPath = (kind: PetKind, clip: string) => `./art/${kind}/${clip}.webp`;
 const decoded = new Map<string, Promise<void>>();
+/** Decoded atlases, held so the browser keeps their pixels ready for the next play. */
+const ready = new Map<string, HTMLImageElement>();
 
 function decode(path: string) {
   const cached = decoded.get(path);
   if (cached) return cached;
   const image = new Image();
   image.src = path;
-  const ready = image.decode().catch((error: unknown) => {
-    decoded.delete(path);
-    throw error;
-  });
-  decoded.set(path, ready);
-  return ready;
+  const done = image.decode().then(
+    () => {
+      ready.set(path, image);
+    },
+    (error: unknown) => {
+      decoded.delete(path);
+      throw error;
+    },
+  );
+  decoded.set(path, done);
+  return done;
 }
 
 /** Decode the pet's everyday clips first, then its gestures, so a gesture starts at once. */
@@ -47,57 +54,69 @@ function usePreload(kind: PetKind, animate: boolean) {
   }, [animate, kind]);
 }
 
-/** Steps through a clip's atlas, one frame per cell, row by row. */
+function framePosition(frame: number, cols: number, rows: number) {
+  const col = frame % cols;
+  const row = Math.floor(frame / cols);
+  return `${cols > 1 ? (col / (cols - 1)) * 100 : 0}% ${rows > 1 ? (row / (rows - 1)) * 100 : 0}%`;
+}
+
+/**
+ * Steps through a clip's atlas, one frame per cell, row by row. The first frame is part of
+ * the render, so a new clip never shows its whole sheet or a blank box for a moment.
+ */
 function useAtlas(kind: PetKind, clip: string, playId: string | number, animate: boolean) {
   const node = useRef<HTMLSpanElement>(null);
   const path = atlasPath(kind, clip);
-  const [ready, setReady] = useState<string | null>(null);
+  const [, loaded] = useState(0);
+  const playing = animate && ready.has(path);
   useEffect(() => {
-    if (!animate) return;
+    if (!animate || ready.has(path)) return;
     let alive = true;
     decode(path).then(
-      () => alive && setReady(path),
+      () => alive && loaded((n) => n + 1),
       () => {},
     );
     return () => {
       alive = false;
     };
   }, [animate, path]);
-  const playing = animate && ready === path;
-  useEffect(() => {
+  const { frames, ms, cols, loop } = petClip(kind, clip);
+  const rows = Math.ceil(frames / cols);
+  useLayoutEffect(() => {
     const sprite = node.current;
-    if (!sprite) return;
-    if (!playing) {
-      sprite.style.backgroundSize = '100% 100%';
-      sprite.style.backgroundPosition = '0 0';
-      return;
-    }
-    const { frames, ms, cols, loop } = petClip(kind, clip);
-    const rows = Math.ceil(frames / cols);
-    sprite.style.backgroundSize = `${cols * 100}% ${rows * 100}%`;
+    if (!sprite || !playing) return;
     const start = performance.now();
-    let shown = -1;
+    let shown = 0;
     let request = 0;
+    sprite.style.backgroundPosition = framePosition(0, cols, rows);
+    sprite.dataset.frame = '0';
     const step = (now: number) => {
       const t = (now - start) / ms;
       const frame = loop
         ? Math.floor(t * frames) % frames
-        : Math.min(frames - 1, Math.round(t * (frames - 1)));
+        : Math.min(frames - 1, Math.floor(t * frames));
       if (frame !== shown) {
         shown = frame;
-        const col = frame % cols;
-        const row = Math.floor(frame / cols);
-        sprite.style.backgroundPosition = `${cols > 1 ? (col / (cols - 1)) * 100 : 0}% ${
-          rows > 1 ? (row / (rows - 1)) * 100 : 0
-        }%`;
+        sprite.style.backgroundPosition = framePosition(frame, cols, rows);
         sprite.dataset.frame = String(frame);
       }
       if (loop || frame < frames - 1) request = requestAnimationFrame(step);
     };
     request = requestAnimationFrame(step);
     return () => cancelAnimationFrame(request);
-  }, [playing, kind, clip, playId]);
-  return { node, playing, path };
+  }, [playing, path, playId, frames, ms, cols, rows, loop]);
+  const style: CSSProperties = playing
+    ? {
+        backgroundImage: `url(${path})`,
+        backgroundSize: `${cols * 100}% ${rows * 100}%`,
+        backgroundPosition: '0% 0%',
+      }
+    : {
+        backgroundImage: `url(${atlasPath(kind, 'rest')})`,
+        backgroundSize: '100% 100%',
+        backgroundPosition: '0% 0%',
+      };
+  return { node, playing, style };
 }
 
 export default function PetArt({
@@ -117,14 +136,14 @@ export default function PetArt({
 }) {
   const behavior = petBehavior[kind];
   const workingClip = working && behavior.working;
-  const clip =
-    animate && running ? 'run' : (action?.gesture ?? (workingClip ? behavior.working! : 'idle'));
+  const gesture = action && hasPetClip(kind, action.gesture) ? action.gesture : null;
+  const clip = animate && running ? 'run' : (gesture ?? (workingClip ? behavior.working! : 'idle'));
   const sparks = clip === behavior.done;
   const notes = clip === 'music' || (working && clip === 'idle');
   const sleeping = clip === 'nap';
-  const playId = clip === 'run' ? 'run' : (action?.id ?? clip);
+  const playId = clip === 'run' ? 'run' : gesture ? action!.id : clip;
   usePreload(kind, animate);
-  const { node, playing, path } = useAtlas(kind, clip, playId, animate);
+  const { node, playing, style } = useAtlas(kind, clip, playId, animate);
   return (
     <span
       className="pet-art"
@@ -139,7 +158,7 @@ export default function PetArt({
         <span
           ref={node}
           className={`pet-sprite pet-atlas ${playing ? 'has-atlas' : ''}`}
-          style={{ backgroundImage: `url(${playing ? path : atlasPath(kind, 'rest')})` }}
+          style={style}
         />
         {animate && (sparks || notes) && (
           <span className={`pet-effects ${sparks ? 'pet-sparks' : 'pet-notes'}`}>

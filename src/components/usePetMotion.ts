@@ -3,7 +3,7 @@ import type { PetKind } from '../../shared/model';
 import { petBehavior, petClip, showcase, type PetEvent } from './petBehavior';
 
 const motionPreference = '(prefers-reduced-motion: reduce)';
-export type PetAction = { gesture: string; id: number };
+export type PetAction = { gesture: string; id: number; kind: PetKind };
 
 function watchMotionPreference(change: () => void) {
   const media = window.matchMedia(motionPreference);
@@ -41,11 +41,13 @@ export function usePetMotion({
   const play = useCallback(
     (gesture: string) => {
       if (!canAnimate) return;
-      const request = { gesture, id: ++serial.current };
+      const request = { gesture, id: ++serial.current, kind };
       const celebration = petBehavior[kind].done;
       // A celebration is not cut short by anything but another celebration.
       setAction((current) =>
-        current?.gesture === celebration && gesture !== celebration ? current : request,
+        current?.kind === kind && current.gesture === celebration && gesture !== celebration
+          ? current
+          : request,
       );
     },
     [canAnimate, kind],
@@ -60,12 +62,20 @@ export function usePetMotion({
     play(tricks[nextTrick.current++ % tricks.length]);
   }, [kind, play]);
 
+  // A gesture belongs to the pet that started it: switching pets drops it at once,
+  // before the new pet tries to play a clip it does not have.
+  const current = canAnimate && action?.kind === kind ? action : null;
+
   useEffect(() => {
     if (!canAnimate) {
       setAction(null);
       return;
     }
     if (!action) return;
+    if (action.kind !== kind) {
+      setAction(null);
+      return;
+    }
     const timer = setTimeout(
       () => setAction((current) => (current === action ? null : current)),
       petClip(kind, action.gesture).ms,
@@ -79,5 +89,5 @@ export function usePetMotion({
     return () => clearTimeout(timer);
   }, [action, ambient, canAnimate, playTrick]);
 
-  return { action: canAnimate ? action : null, canAnimate, play, react, playNext, stop };
+  return { action: current, canAnimate, play, react, playNext, stop };
 }

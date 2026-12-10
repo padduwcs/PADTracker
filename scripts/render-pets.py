@@ -28,10 +28,13 @@ CLIPS_FILE = ROOT / "src/components/petClips.json"
 WIDTH, HEIGHT, FLOOR = 256, 196, 183
 # Pixels kept clear above the ears in every frame.
 HEADROOM = 3
-FPS = 24
+FPS = 30
 ATLAS_COLUMNS = 16
-# Seconds a keyframe is held, and seconds spent easing into the next one.
-HOLD, BLEND = 0.22, 0.15
+# Seconds a keyframe is held, and seconds spent easing into the next one. Most of each beat
+# is motion: a long hold followed by a quick blend reads as stop-and-go.
+HOLD, BLEND = 0.08, 0.3
+# Share of a beat (hold + blend) given to the hold when a clip sets its own beat.
+HOLD_SHARE = 0.22
 GRID_X, GRID_Y = np.meshgrid(np.arange(WIDTH, dtype=np.float32), np.arange(HEIGHT, dtype=np.float32))
 GREEN = np.array([0, 1, 0], dtype=np.float32)
 
@@ -236,7 +239,8 @@ def load_sheet(kind, name, cols, rows, rest, anchor=1, air=(), width=None):
         shift = color_shift(poses[anchor - 1], rest)
         return [shift_color(p, shift) for p in poses]
     for attempt in range(6):
-        poses = arrange_frames(frames, scale, rest, anchor, air)
+        # A cycle is scaled as a whole: frames of different sizes would make it jitter.
+        poses = arrange_frames(frames, scale, rest, anchor, air, fit_each=False)
         lowest_top = min(bounds(p)[1] for p in poses)
         widest = max(max(bounds(p)[2], WIDTH - bounds(p)[0]) for p in poses)
         if lowest_top >= HEADROOM and widest <= WIDTH - 1:
@@ -250,7 +254,7 @@ def load_sheet(kind, name, cols, rows, rest, anchor=1, air=(), width=None):
     return [shift_color(p, shift) for p in poses]
 
 
-def arrange_frames(frames, scale, rest, anchor, air):
+def arrange_frames(frames, scale, rest, anchor, air, fit_each=True):
     rx0, _, rx1, ry1 = bounds(rest)
     pieces = [(scaled(piece, scale), left * scale, top * scale) for piece, left, top in frames]
     a_piece, a_left, a_top = pieces[anchor - 1]
@@ -261,10 +265,24 @@ def arrange_frames(frames, scale, rest, anchor, air):
     for index, (piece, left, top) in enumerate(pieces):
         bottom = FLOOR if index + 1 not in air else round(top + piece.shape[0] + offset_y)
         x = round(left + offset_x)
+        # A pose too tall or wide for the stage, such as the otter standing up, is drawn a
+        # little smaller around its paws, before anything is cut off at the edge.
+        h, w = piece.shape[:2]
+        factor = min(1, (bottom - HEADROOM) / h, (WIDTH - 2) / w)
+        if fit_each and factor < 1:
+            piece = scaled(piece, factor)
+            x += round((w - piece.shape[1]) / 2)
         if previous is not None and index + 1 not in air:
             # Keep the planted paws where they were in the frame before.
             x += max(range(-18, 19), key=lambda dx: band_iou(
                 place(piece, x + dx, bottom)[..., 3], previous[..., 3], band) - abs(dx) * 1e-4)
+        overflow = max(0, 1 - x, x + piece.shape[1] - (WIDTH - 1))
+        if fit_each and overflow:
+            # Leaning out of the stage, like the dachshund's nose when it sniffs: draw the
+            # frame a touch smaller around its middle so nothing is cut at the edge.
+            w = piece.shape[1]
+            piece = scaled(piece, (w - 2 * overflow) / w)
+            x += round((w - piece.shape[1]) / 2)
         pose = place(piece, x, bottom)
         poses.append(pose)
         previous = pose
@@ -313,11 +331,17 @@ class Morph:
         first = warp(a, self.flow(a, b), progress)
         second = warp(b, self.flow(b, a), 1 - progress)
         if iou(a, b) < 0.85:
-            # Too different to blend without showing two pictures: smear one of them.
+            # Too different to blend without showing two pictures (even a short dissolve
+            # leaves a see-through ear): both warp toward each other and swap halfway.
             return first if progress < 0.5 else second
-        mixed = first * (1 - progress) + second * progress
+        # The warps carry the motion; the two pictures overlap only briefly in the middle,
+        # so a face drawn a little differently never shows twice for long.
+        weight = float(smooth((progress - 0.3) / 0.4))
+        mixed = first * (1 - weight) + second * weight
         opacity = mixed[..., 3:4]
-        solid = smooth((opacity - 0.34) / 0.32)
+        # A part only one pose has (an ear up in one, folded in the other) is shown or not,
+        # never half see-through.
+        solid = smooth((opacity - 0.42) / 0.16)
         mixed[..., :3] *= solid / np.maximum(opacity, 1e-5)
         mixed[..., 3:4] = solid
         return mixed
@@ -342,16 +366,23 @@ def plant(pose, lift=0.0, widen=0.0, sway=0.0):
                      cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
 
 
-def timeline(steps, loop=False, blend=BLEND):
-    """Expand (pose, hold) steps into (start, end, from, to) segments."""
+def timeline(steps, loop=False, blend=BLEND, pause=0.3):
+    """Expand (pose, hold) steps into (start, end, from, to, ease) segments.
+
+    Motion slows fully into the first and last pose and into a pose held for a pause;
+    through the keyframes in between it only slows a little, so it flows on.
+    """
     segments, time = [], 0.0
-    pairs = list(zip(steps, steps[1:] + (steps[:1] if loop else [])))
-    for (pose, hold), (following, _) in pairs:
+    following_steps = steps[1:] + (steps[:1] if loop else [])
+    pairs = list(zip(steps, following_steps))
+    for index, ((pose, hold), (following, next_hold)) in enumerate(pairs):
         if hold:
-            segments.append((time, time + hold, pose, pose))
+            segments.append((time, time + hold, pose, pose, 1.0))
             time += hold
         if following is not pose:
-            segments.append((time, time + blend, pose, following))
+            settle = (not loop and (index == 0 or index == len(pairs) - 1)) or \
+                hold >= pause or next_hold >= pause
+            segments.append((time, time + blend, pose, following, 1.0 if settle else 0.55))
             time += blend
     return segments, time
 
@@ -361,13 +392,14 @@ def render(segments, seconds, morph, loop):
     frames = []
     for index in range(count if loop else count + 1):
         time = seconds * index / count
-        for start, end, a, b in segments:
-            if time <= end or (start, end, a, b) == segments[-1]:
+        for number, (start, end, a, b, ease) in enumerate(segments):
+            if time <= end or number == len(segments) - 1:
                 progress = 0 if end == start else min(1, (time - start) / (end - start))
-                pose = morph.between(a, b, float(smooth(progress)))
+                eased = ease * smooth(progress) + (1 - ease) * progress
+                pose = morph.between(a, b, float(eased))
                 break
         # A slow breath keeps held keyframes from looking frozen.
-        frames.append(plant(pose, lift=0.006 * (1 - cos(tau * time / 1.7)) / 2))
+        frames.append(fit(plant(pose, lift=0.006 * (1 - cos(tau * time / 1.7)) / 2)))
     return frames
 
 
@@ -393,15 +425,18 @@ def gestures(kind, rest):
 
     clips = {}
 
-    def clip(name, poses, sequence, loop=False, hold=HOLD, blend=BLEND):
+    def clip(name, poses, sequence, loop=False, beat=None):
+        # beat: seconds from one keyframe to the next, for a clip quicker or slower than
+        # the default HOLD + BLEND.
+        hold, blend = (HOLD, BLEND) if beat is None else (beat * HOLD_SHARE, beat * (1 - HOLD_SHARE))
         clips[name] = (steps(poses, sequence, hold), loop, blend)
 
     if kind == "shiba":
         clip("greet", sheet("greet"), ["rest", 1, 2, 3, 4, 5, 4, 5, 3, 6, "rest"])
         clip("look", sheet("look"), ["rest", 1, 2, (3, 0.5), 4, (4, 0.4), 5, 6, "rest"])
         clip("stretch", sheet("stretch"), ["rest", 1, 2, 3, (4, 0.6), 5, 6, "rest"])
-        clip("cheer", sheet("cheer", air={3, 4}), ["rest", 1, 2, 3, (4, 0.12), 5, 6, "rest"], hold=0.2)
-        clip("wag", sheet("wag"), ["rest", 1, 2, 3, 4, 5, 2, 3, 6, "rest"], hold=0.2)
+        clip("cheer", sheet("cheer", air={3, 4}), ["rest", 1, 2, 3, (4, 0.12), 5, 6, "rest"], beat=0.35)
+        clip("wag", sheet("wag"), ["rest", 1, 2, 3, 4, 5, 2, 3, 6, "rest"], beat=0.35)
         clip("yawn", sheet("yawn"), ["rest", 1, 2, 3, (4, 0.6), 5, (6, 0.4), "rest"])
         clip("roll", sheet("roll", 4, 2), ["rest", 1, 2, 3, 4, (5, 0.4), 4, 5, 6, 7, 8, "rest"])
         nap = sheet("nap")
@@ -410,27 +445,26 @@ def gestures(kind, rest):
         clip("greet", sheet("greet"), ["rest", 1, 2, 3, 4, 5, 4, 5, 3, 6, "rest"])
         clip("look", sheet("look"), ["rest", 1, 2, (3, 0.5), 4, (4, 0.4), 5, 6, "rest"])
         clip("stretch", sheet("stretch"), ["rest", 1, 2, 3, (4, 0.6), 5, 6, "rest"])
-        clip("spin", sheet("spin", 4, 2, anchor=8), ["rest", 8, 1, 2, 3, 4, 5, 6, 7, 8, "rest"], hold=0.16)
-        clip("shake", sheet("shake"), ["rest", 1, 2, 3, 2, 3, 4, 5, 6, "rest"], hold=0.18)
+        clip("spin", sheet("spin", 4, 2, anchor=8), ["rest", 8, 1, 2, 3, 4, 5, 6, 7, 8, "rest"], beat=0.31)
+        clip("shake", sheet("shake"), ["rest", 1, 2, 3, 2, 3, 4, 5, 6, "rest"], beat=0.33)
         clip("beg", sheet("beg"), ["rest", 1, 2, 3, 4, 3, 4, 5, 6, "rest"])
-        clip("scratch", sheet("scratch"), ["rest", 1, 2, 3, 4, 3, 4, 3, 5, 6, "rest"], hold=0.18)
+        clip("scratch", sheet("scratch"), ["rest", 1, 2, 3, 4, 3, 4, 3, 5, 6, "rest"], beat=0.33)
     elif kind == "otter":
         clip("greet", sheet("greet"), ["rest", 1, 2, 3, 4, 5, 4, 5, 3, 6, "rest"])
         clip("look", sheet("look"), ["rest", 1, 2, (3, 0.6), (4, 0.6), 5, 6, "rest"])
-        clip("cheer", sheet("cheer"), ["rest", 1, 2, 3, 4, 5, 4, 5, 6, "rest"], hold=0.18)
+        clip("cheer", sheet("cheer"), ["rest", 1, 2, 3, 4, 5, 4, 5, 6, "rest"], beat=0.33)
         clip("groom", sheet("groom"), ["rest", 1, 2, 3, 2, 3, 4, 5, 6, "rest"])
         clip("headphones", sheet("headphones"), ["rest", 1, 2, (3, 0.5), (4, 0.5), 5, 6, "rest"])
         clip("stretch", sheet("stretch"), ["rest", 1, 2, 3, (4, 0.6), 5, 6, "rest"])
         music = sheet("music")
-        # Bobbing to the beat reads best as crisp stop-motion steps.
-        clip("music", music, [1, 2, 3, 4, 5, 6], loop=True, hold=0.26, blend=0.05)
+        clip("music", music, [1, 2, 3, 4, 5, 6], loop=True, beat=0.34)
     elif kind == "dachshund":
-        clip("greet", sheet("greet"), ["rest", 1, 2, 3, 2, 3, 4, 5, 6, "rest"], hold=0.2)
+        clip("greet", sheet("greet"), ["rest", 1, 2, 3, 2, 3, 4, 5, 6, "rest"], beat=0.35)
         clip("look", sheet("look"), ["rest", 1, 2, (3, 0.5), 4, (4, 0.4), 5, 6, "rest"])
         clip("stretch", sheet("stretch"), ["rest", 1, 2, 3, (4, 0.6), 5, 6, "rest"])
-        clip("cheer", sheet("cheer", air={3, 4}), ["rest", 1, 2, 3, (4, 0.12), 5, 6, "rest"], hold=0.2)
+        clip("cheer", sheet("cheer", air={3, 4}), ["rest", 1, 2, 3, (4, 0.12), 5, 6, "rest"], beat=0.35)
         clip("sniff", sheet("sniff"), ["rest", 1, 2, 3, 4, 3, 4, 5, 6, "rest"])
-        clip("dig", sheet("dig"), ["rest", 1, 2, 3, 4, 3, 4, 3, 4, 5, 6, "rest"], hold=0.17)
+        clip("dig", sheet("dig"), ["rest", 1, 2, 3, 4, 3, 4, 3, 4, 5, 6, "rest"], beat=0.32)
         nap = sheet("nap")
         clip("nap", nap, ["rest", 1, 2, (3, 0.8), (4, 0.8), (3, 0.8), (4, 0.8), (3, 0.6), 5, 6, "rest"])
     return clips
@@ -471,7 +505,8 @@ def bake(kind, spec):
     straight_rgba(rest).save(destination / "rest.webp", quality=92, method=6)
     manifest, morph = {}, Morph()
 
-    idle_seconds, idle_frames = 4.0, 48
+    idle_seconds = 4.0
+    idle_frames = round(idle_seconds * FPS)
     idle = []
     for index in range(idle_frames):
         phase = tau * index / idle_frames
