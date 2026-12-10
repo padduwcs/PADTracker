@@ -12,7 +12,7 @@ import {
 import { join } from 'node:path';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { TrackerStore } from './store';
-import type { Command, PetAlarmSide } from '../shared/model';
+import type { Command, PetAlarmSide, PetWindowMode } from '../shared/model';
 
 const testing = !!process.env.PAD_TEST_DATA;
 if (testing) app.setPath('userData', process.env.PAD_TEST_DATA!);
@@ -98,21 +98,17 @@ else {
   }
   // Pet window size at 100 %; the renderer zooms its content by settings.petScale.
   const PET_WIDTH = 330;
-  const PET_HEIGHT = 262;
-  const PET_EXPANDED_HEIGHT = 520;
-  const PET_ALARM_WIDTH = 180;
-  let petExpanded = false;
+  const PET_HEIGHTS: Record<PetWindowMode, number> = { pet: 166, dock: 262, list: 520 };
+  let petMode: PetWindowMode = 'pet';
   let petShowAlarm = false;
-  let petAlarmSide: PetAlarmSide = null;
-  let petAlarmWidth = 0;
   /** Where the collapsed pet was before its panel pushed it up, to return there on collapse. */
   let petRestY: number | null = null;
   let petDrag: ReturnType<typeof setInterval> | undefined;
-  function petSize(expanded = petExpanded) {
+  function petSize(mode = petMode) {
     const scale = store.settings().petScale;
     return {
       width: Math.round(PET_WIDTH * scale),
-      height: Math.round((expanded ? PET_EXPANDED_HEIGHT : PET_HEIGHT) * scale),
+      height: Math.round(PET_HEIGHTS[mode] * scale),
     };
   }
   /** Keeps the whole window on the display it is mostly on. */
@@ -128,29 +124,14 @@ else {
   }
   function savePetPosition() {
     if (!pet || pet.isDestroyed() || quitting) return;
-    const { x: petX, y } = petCoreBounds(pet.getBounds());
+    const { x: petX, y } = pet.getBounds();
     return store.execute({ type: 'settings', settings: { petX, petY: petRestY ?? y } });
-  }
-  // Saved positions and drag anchors refer to the pet itself, even with an alarm beside it.
-  function petCoreBounds(bounds: Electron.Rectangle): Electron.Rectangle {
-    return {
-      ...bounds,
-      x: bounds.x + (petAlarmSide === 'left' ? petAlarmWidth : 0),
-      width: bounds.width - petAlarmWidth,
-    };
-  }
-  function petWindowBounds(core: Electron.Rectangle): Electron.Rectangle {
-    return {
-      ...core,
-      x: core.x - (petAlarmSide === 'left' ? petAlarmWidth : 0),
-      width: core.width + petAlarmWidth,
-    };
   }
   function petPosition() {
     if (!pet) return;
     const s = store.settings();
     const area = screen.getPrimaryDisplay().workArea;
-    const size = petSize(false);
+    const size = petSize('dock');
     const x = s.petX ?? area.x + area.width - size.width - 20;
     const y = s.petY ?? area.y + area.height - size.height - 20;
     petRestY = null;
@@ -160,43 +141,30 @@ else {
   /** The list can scroll when the display cannot fit the expanded pet at its chosen scale. */
   function layoutPet(from?: Electron.Rectangle, anchorTopRight = false) {
     if (!pet || pet.isDestroyed()) return;
-    from ??= petCoreBounds(pet.getBounds());
+    from ??= pet.getBounds();
     const size = petSize();
     const area = screen.getDisplayMatching(from).workArea;
     const x = anchorTopRight ? from.x + from.width - size.width : from.x;
-    const rest = petRestY ?? from.y;
-    let y = rest;
-    if (petExpanded) {
-      size.height = Math.min(size.height, area.height);
-      if (anchorTopRight) y = from.y;
-    }
+    size.height = Math.min(size.height, area.height);
+    // Leave enough room for the dock below the pet so revealing it keeps the pet in place.
+    const dockHeight = Math.min(petSize('dock').height, area.height);
+    const rest = clampToDisplay(
+      { x, y: petRestY ?? from.y, width: size.width, height: dockHeight },
+      area,
+    ).y;
+    const y = petMode === 'list' && anchorTopRight ? from.y : rest;
     const core = clampToDisplay({ x, y, ...size }, area);
-    petRestY = petExpanded && core.y !== rest ? rest : null;
-    petAlarmWidth = petShowAlarm
-      ? Math.max(
-          0,
-          Math.min(
-            area.width - core.width,
-            Math.round(PET_ALARM_WIDTH * store.settings().petScale),
-          ),
-        )
-      : 0;
+    petRestY = petMode === 'list' && core.y !== rest ? rest : null;
     const spaceLeft = core.x - area.x;
     const spaceRight = area.x + area.width - core.x - core.width;
-    petAlarmSide = !petAlarmWidth
-      ? null
-      : spaceRight >= petAlarmWidth || spaceRight >= spaceLeft
-        ? 'right'
-        : 'left';
-    pet.setBounds(clampToDisplay(petWindowBounds(core), area));
-    pet.webContents.send('pet:alarm-side', petAlarmSide);
+    const side: PetAlarmSide = !petShowAlarm ? null : spaceRight >= spaceLeft ? 'right' : 'left';
+    pet.setBounds(core);
+    pet.webContents.send('pet:alarm-side', side);
   }
   function createPet() {
-    petExpanded = false;
-    petAlarmSide = null;
-    petAlarmWidth = 0;
+    petMode = 'pet';
     pet = new BrowserWindow({
-      ...petSize(false),
+      ...petSize(),
       frame: false,
       transparent: true,
       resizable: false,
@@ -396,20 +364,25 @@ else {
             throw new Error('Thao tác không hợp lệ.');
         }
       });
-      ipcMain.handle('pet:resize', (event, expanded: boolean) => {
-        if (event.sender !== pet?.webContents || typeof expanded !== 'boolean') return;
-        petExpanded = expanded;
+      ipcMain.handle('pet:resize', (event, mode: PetWindowMode) => {
+        if (
+          event.sender !== pet?.webContents ||
+          typeof mode !== 'string' ||
+          !Object.hasOwn(PET_HEIGHTS, mode)
+        )
+          return;
+        petMode = mode;
         layoutPet();
       });
       // Dragging is done here rather than with -webkit-app-region, so a click still opens the
-      // panel and the whole otter can be grabbed: the window follows the cursor until 'end'.
+      // panel and the pet can be grabbed: the window follows the cursor until 'end'.
       ipcMain.handle('pet:drag', (event, phase: 'start' | 'end') => {
         if (event.sender !== pet?.webContents) return;
         clearInterval(petDrag);
         petDrag = undefined;
         if (phase === 'start') {
           const grab = screen.getCursorScreenPoint();
-          const start = petCoreBounds(pet.getBounds());
+          const start = pet.getBounds();
           petRestY = null;
           petDrag = setInterval(() => {
             if (!pet || pet.isDestroyed() || !pet.isVisible()) {
@@ -421,11 +394,16 @@ else {
             // Always the canonical size: at fractional display scaling Windows rounds each
             // setBounds, and reusing the current size would let the window creep wider.
             const bounds = { x: start.x + at.x - grab.x, y: start.y + at.y - grab.y, ...petSize() };
-            bounds.height = Math.min(
-              bounds.height,
-              screen.getDisplayMatching(bounds).workArea.height,
+            const area = screen.getDisplayMatching(bounds).workArea;
+            bounds.height = Math.min(bounds.height, area.height);
+            const fit = clampToDisplay(
+              {
+                ...bounds,
+                height: Math.min(area.height, Math.max(bounds.height, petSize('dock').height)),
+              },
+              area,
             );
-            pet.setBounds(petWindowBounds(bounds));
+            pet.setBounds({ ...bounds, x: fit.x, y: fit.y });
           }, 16);
         } else if (phase === 'end') {
           layoutPet();

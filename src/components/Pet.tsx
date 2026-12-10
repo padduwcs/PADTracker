@@ -5,17 +5,20 @@ import {
   PET_SCALE_MIN,
   PET_SCALE_STEP,
   type PetAlarmSide,
+  type PetWindowMode,
   type Snapshot,
 } from '../../shared/model';
 import { dailyPlan, planWarnings } from '../../shared/dailyPlan';
 import type { Notify, Run } from '../types';
-import PetArt from './PetArt';
+import PetArt, { type PetDirection } from './PetArt';
 import { CurrentTask, QuickList, quickTasks } from './QuickPanel';
-import { TaskAlarmNotice } from './TaskAlarm';
+import { PetAlarmButton } from './TaskAlarm';
 import { usePetMotion } from './usePetMotion';
 
 /** Pointer travel in px needed to start dragging. */
 const DRAG_THRESHOLD = 4;
+const DOCK_HIDE_DELAY = 300;
+const RUN_STOP_DELAY = 160;
 
 export default function Pet({
   state,
@@ -37,13 +40,22 @@ export default function Pet({
   const [expanded, setExpanded] = useState(false);
   const [alarmSide, setAlarmSide] = useState<PetAlarmSide>(null);
   const [dragging, setDragging] = useState(false);
+  const [running, setRunning] = useState<PetDirection | null>(null);
+  const [hovered, setHovered] = useState(false);
+  const [keyboardWithin, setKeyboardWithin] = useState(false);
+  const [dockPressed, setDockPressed] = useState(false);
   const petButton = useRef<HTMLButtonElement>(null);
-  const press = useRef<{ x: number; y: number; dragging: boolean } | null>(null);
+  const press = useRef<{ x: number; y: number; lastX: number; dragging: boolean } | null>(null);
   const ignoreClick = useRef(false);
+  const facing = useRef<PetDirection>('left');
+  const hideDockTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const stopRunTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const { tasks, current } = quickTasks(state);
   const warnings = planWarnings(dailyPlan(state, now));
   const warningSummary = warnings.map(({ label }) => label).join(' · ');
   const { petKind, petScale: scale, petVisible } = state.settings;
+  const dockOpen = expanded || (!dragging && (hovered || keyboardWithin || dockPressed));
+  const mode: PetWindowMode = !petVisible ? 'pet' : expanded ? 'list' : dockOpen ? 'dock' : 'pet';
   const { action, canAnimate, play, playNext, stop } = usePetMotion({
     enabled: petVisible,
     ambient: !state.active && !expanded && !dragging && !state.alarm,
@@ -58,8 +70,15 @@ export default function Pet({
   }, [done, play]);
   useEffect(() => window.pad.onPetAlarmSide(setAlarmSide), []);
   useEffect(() => {
-    window.pad.petResize(expanded);
-  }, [expanded]);
+    void window.pad.petResize(mode);
+  }, [mode]);
+  useEffect(
+    () => () => {
+      clearTimeout(hideDockTimer.current);
+      clearTimeout(stopRunTimer.current);
+    },
+    [],
+  );
   function resize(next: number) {
     const value = Math.round(Math.min(PET_SCALE_MAX, Math.max(PET_SCALE_MIN, next)) * 10) / 10;
     if (value !== scale) void run({ type: 'settings', settings: { petScale: value } });
@@ -67,6 +86,8 @@ export default function Pet({
   function endPress() {
     const p = press.current;
     press.current = null;
+    clearTimeout(stopRunTimer.current);
+    setRunning(null);
     setDragging(false);
     if (p?.dragging) void window.pad.petDrag('end');
   }
@@ -78,6 +99,20 @@ export default function Pet({
     <div className="pet-surface" style={{ zoom: scale }} data-alarm-side={alarmSide ?? undefined}>
       <div
         className={`desktop-pet ${expanded ? 'expanded' : ''} ${dragging ? 'is-dragging' : ''}`}
+        data-pet-window={mode}
+        onPointerEnter={(e) => {
+          if (e.pointerType === 'touch') return;
+          clearTimeout(hideDockTimer.current);
+          setHovered(true);
+        }}
+        onPointerLeave={() => {
+          clearTimeout(hideDockTimer.current);
+          hideDockTimer.current = setTimeout(() => setHovered(false), DOCK_HIDE_DELAY);
+        }}
+        onFocusCapture={(e) => setKeyboardWithin(e.target.matches(':focus-visible'))}
+        onBlurCapture={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget)) setKeyboardWithin(false);
+        }}
         onKeyDown={(e) => {
           if (
             e.key === 'Escape' &&
@@ -135,18 +170,30 @@ export default function Pet({
               if (e.button !== 0) return;
               ignoreClick.current = false;
               e.currentTarget.setPointerCapture(e.pointerId);
-              press.current = { x: e.screenX, y: e.screenY, dragging: false };
+              press.current = { x: e.screenX, y: e.screenY, lastX: e.screenX, dragging: false };
             }}
             onPointerMove={(e) => {
               const p = press.current;
-              if (!p || p.dragging) return;
-              if (Math.hypot(e.screenX - p.x, e.screenY - p.y) > DRAG_THRESHOLD) {
+              if (!p) return;
+              if (!p.dragging) {
+                if (Math.hypot(e.screenX - p.x, e.screenY - p.y) <= DRAG_THRESHOLD) return;
                 p.dragging = true;
                 ignoreClick.current = true;
                 stop();
                 setDragging(true);
                 void window.pad.petDrag('start');
               }
+              if (e.screenX === p.x && e.screenY === p.y) return;
+              p.x = e.screenX;
+              p.y = e.screenY;
+              const dx = e.screenX - p.lastX;
+              if (Math.abs(dx) >= 3) {
+                facing.current = dx < 0 ? 'left' : 'right';
+                p.lastX = e.screenX;
+              }
+              setRunning(facing.current);
+              clearTimeout(stopRunTimer.current);
+              stopRunTimer.current = setTimeout(() => setRunning(null), RUN_STOP_DELAY);
             }}
             onPointerUp={endPress}
             onPointerCancel={endPress}
@@ -158,11 +205,28 @@ export default function Pet({
               }
             }}
           >
-            <PetArt kind={petKind} action={action} working={!!state.active} animate={canAnimate} />
+            <PetArt
+              kind={petKind}
+              action={action}
+              working={!!state.active}
+              animate={canAnimate}
+              running={running}
+              facing={canAnimate ? facing.current : undefined}
+            />
           </button>
           {notice && <div className="pet-messages">{notice}</div>}
         </div>
-        <div className={`pet-dock ${warningSummary ? 'plan-at-risk' : ''}`}>
+        <div
+          className={`pet-dock ${warningSummary ? 'plan-at-risk' : ''}`}
+          hidden={!dockOpen}
+          onPointerDownCapture={(e) => {
+            if (e.button === 0 && e.target instanceof HTMLInputElement && e.target.type === 'range')
+              setDockPressed(true);
+          }}
+          onPointerUp={() => setDockPressed(false)}
+          onPointerCancel={() => setDockPressed(false)}
+          onLostPointerCapture={() => setDockPressed(false)}
+        >
           <button
             className="pet-dock-toggle"
             aria-label="Danh sách công việc"
@@ -220,7 +284,7 @@ export default function Pet({
       </div>
       {state.alarm && alarmSide && (
         <div className="pet-side">
-          <TaskAlarmNotice alarm={state.alarm} run={run} className="pet-alarm" compact />
+          <PetAlarmButton alarm={state.alarm} run={run} />
         </div>
       )}
     </div>

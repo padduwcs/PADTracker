@@ -35,7 +35,7 @@ export interface TimeAdjustment {
   createdAt: number;
   delta: number;
 }
-export const PET_KINDS = ['otter', 'shiba'] as const;
+export const PET_KINDS = ['otter', 'shiba', 'spitz'] as const;
 export type PetKind = (typeof PET_KINDS)[number];
 
 export function isPetKind(value: unknown): value is PetKind {
@@ -95,12 +95,13 @@ export interface Bridge {
   /** Erase the local database and return whether every app-managed backup was removed. */
   clearData(): Promise<boolean>;
   exportCsv(): Promise<string | null>;
-  petResize(expanded: boolean): Promise<void>;
+  petResize(mode: PetWindowMode): Promise<void>;
   onPetAlarmSide(callback: (side: PetAlarmSide) => void): () => void;
   /** The pet window follows the mouse between 'start' and 'end'; 'end' saves the position. */
   petDrag(phase: 'start' | 'end'): Promise<void>;
 }
 export type PetAlarmSide = 'left' | 'right' | null;
+export type PetWindowMode = 'pet' | 'dock' | 'list';
 export const PET_SCALE_MIN = 0.7;
 export const PET_SCALE_MAX = 1.5;
 export const PET_SCALE_STEP = 0.1;
