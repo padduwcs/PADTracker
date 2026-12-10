@@ -282,6 +282,7 @@ describe('actual-time timer', () => {
     const s = store.snapshot().settings;
     expect(s).not.toHaveProperty('petCorner');
     expect([s.petX, s.petY, s.theme]).toEqual([40, 50, 'dark']);
+    expect(s.petKind).toBe('otter');
     expect(s.language).toBe('vi');
     expect(() =>
       store.execute({ type: 'settings', settings: { language: 'xx' as never } }),
@@ -477,7 +478,13 @@ describe('storage and tasks', () => {
   });
   it('persists settings and real sessions through a restart', async () => {
     const id = add();
-    store.execute({ type: 'settings', settings: { theme: 'dark', petVisible: false, petX: 25 } });
+    store.execute({
+      type: 'settings',
+      settings: { theme: 'dark', petVisible: false, petX: 25, petKind: 'shiba' },
+    });
+    expect(() =>
+      store.execute({ type: 'settings', settings: { petKind: 'unknown' as never } }),
+    ).toThrow();
     store.execute({ type: 'timer.start', id });
     advance(6500);
     store.close();
@@ -485,6 +492,7 @@ describe('storage and tasks', () => {
     expect(store.snapshot().settings.theme).toBe('dark');
     expect(store.snapshot().settings.petVisible).toBe(false);
     expect(store.snapshot().settings.petX).toBe(25);
+    expect(store.snapshot().settings.petKind).toBe('shiba');
     expect(store.snapshot().tasks[0].elapsed).toBe(6500);
     expect(store.snapshot().active).toBeNull();
   });

@@ -1,0 +1,7 @@
+{
+  "idle": { "frames": 24, "ms": 3600 },
+  "greet": { "frames": 16, "ms": 900 },
+  "dance": { "frames": 32, "ms": 1800 },
+  "stretch": { "frames": 28, "ms": 1600 },
+  "cheer": { "frames": 22, "ms": 1200 }
+}

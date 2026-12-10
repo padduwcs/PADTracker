@@ -1908,32 +1908,73 @@ button.row-time:hover:not(:disabled),
   font-size: var(--fs-xs);
   color: var(--muted);
 }
-.pet-settings {
-  display: grid;
-  grid-template-columns: 136px minmax(0, 1fr);
-  gap: 18px;
+.pet-settings-heading {
+  display: flex;
+  justify-content: space-between;
   align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.pet-settings-heading h2 {
+  font-size: var(--fs-lg);
+}
+.pet-settings-heading .soft-button {
+  padding: 6px 9px;
+  font-size: var(--fs-xs);
+}
+.pet-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.pet-option {
+  padding: 5px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--raised-grad);
+  box-shadow: var(--shadow-raised);
+}
+.pet-option:hover {
+  background: var(--raised-hover);
+}
+.pet-option[aria-pressed='true'] {
+  border-color: var(--teal);
+  background: var(--teal-soft);
+  color: var(--teal-ink);
+}
+.pet-option-name {
+  min-height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
 }
 .pet-preview {
   position: relative;
-  height: 128px;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  padding-bottom: 8px;
-  border-radius: 13px;
+  display: block;
+  height: 110px;
+  padding-bottom: 9px;
+  border-radius: 10px;
   background: radial-gradient(ellipse at 50% 30%, #f1f4ef, #d4e3dd);
-  border: 1px solid var(--line);
   box-shadow: var(--shadow-sunken);
   overflow: hidden;
 }
 :root[data-theme='dark'] .pet-preview {
   background: radial-gradient(ellipse at 50% 30%, #35494b, #213235);
 }
-.pet-preview .otter-rig {
-  z-index: 1;
-  width: 124px;
-  filter: drop-shadow(0 2px 3px #162b2966);
+.pet-preview[data-kind='shiba'] {
+  background: radial-gradient(ellipse at 50% 30%, #fff5dd, #eed7ae);
+}
+:root[data-theme='dark'] .pet-preview[data-kind='shiba'] {
+  background: radial-gradient(ellipse at 50% 30%, #5c4936, #3b3430);
+}
+.pet-preview .pet-art {
+  --pet-art-width: 138px;
+  --pet-shadow: 0 2px 3px #162b2966;
+  margin-inline: auto;
 }
 .pet-preview-cushion {
   position: absolute;
@@ -1947,9 +1988,15 @@ button.row-time:hover:not(:disabled),
     inset 0 1px 0 #fff,
     0 -1px 4px #254b4126;
 }
+.pet-preview[data-kind='shiba'] .pet-preview-cushion {
+  background: linear-gradient(#f8ebd0, #dcbf97);
+}
 :root[data-theme='dark'] .pet-preview-cushion {
   background: linear-gradient(#5d7872, #3b5551);
   box-shadow: inset 0 1px 0 #e4fff033;
+}
+:root[data-theme='dark'] .pet-preview[data-kind='shiba'] .pet-preview-cushion {
+  background: linear-gradient(#8a6950, #584535);
 }
 .setting-row > .pet-size {
   flex: none;
@@ -2456,162 +2503,257 @@ button.row-time:hover:not(:disabled),
 }
 
 /* =========================================================================================
-   The otter (see Otter.tsx)
+   Pet artwork and movement
    ========================================================================================= */
 .otter-rig {
-  position: relative;
-  aspect-ratio: 1152 / 781;
+  display: block;
   user-select: none;
 }
-.otter-sprite {
+.pet-art {
   position: relative;
-  width: 100%;
+  display: block;
+  width: min(var(--pet-art-width, 210px), 100%);
   height: 100%;
   pointer-events: none;
+  user-select: none;
 }
-.otter-sprite img {
+.pet-motion {
+  position: absolute;
+  inset: 0;
+}
+.pet-sprite {
+  position: absolute;
   display: block;
+  inset: auto 0 0;
+  margin-inline: auto;
+  transform-origin: 50% 98%;
+  filter: drop-shadow(var(--pet-shadow, 0 4px 4px #142d2b52));
+}
+.shiba-sprite {
+  width: 100%;
+  bottom: -4px;
+  aspect-ratio: 256 / 196;
+  background-size: calc(var(--frames) * 100%) 100%;
+  background-position: 0 0;
+  background-repeat: no-repeat;
+}
+.shiba-sprite.has-atlas {
+  animation: shiba-frames var(--motion-time) steps(var(--frames), jump-none) both;
+}
+.pet-art:is([data-pet-motion='idle'], [data-pet-motion='working']) .shiba-sprite.has-atlas {
+  animation-iteration-count: infinite;
+}
+.pet-art[data-pet-motion='working'] .pet-motion:has(.shiba-sprite.has-atlas) {
+  transform-origin: 50% 94%;
+  animation: shiba-focus 2.25s ease-in-out infinite;
+}
+@keyframes shiba-frames {
+  to {
+    background-position: 100% 0;
+  }
+}
+@keyframes shiba-focus {
+  25% {
+    transform: rotate(-2.4deg) scaleY(0.965);
+  }
+  72% {
+    transform: rotate(1.8deg) scaleY(1.018);
+  }
+}
+.otter-motion {
+  width: 88%;
+  aspect-ratio: 640 / 434;
+}
+.otter-motion img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: contain;
 }
-/* Overlap the two masks at the shoulders so the paws stay planted while the head moves. */
 .otter-body {
   mask-image: linear-gradient(transparent 55%, #000 70%);
 }
 .otter-head {
-  position: absolute;
-  inset: 0;
   mask-image: linear-gradient(#000 73%, transparent 90%);
   transform-origin: 48% 76%;
-  animation: otter-breathe 12.4s ease-in-out infinite;
-  transition:
-    translate 0.27s cubic-bezier(0.22, 0.72, 0.32, 1),
-    rotate 0.33s ease-out;
 }
-.otter-rig.working .otter-head {
-  animation: otter-listen 11.8s ease-in-out infinite;
+.pet-art[data-pet-motion='idle'] .otter-head {
+  animation: otter-breathe var(--motion-time) ease-in-out infinite;
 }
-.otter-rig.happy .otter-sprite {
-  transform-origin: 49% 98%;
-  animation: otter-cheer 0.96s ease-in-out;
+.pet-art[data-pet-motion='working'] .otter-head {
+  animation: otter-focus 3s ease-in-out infinite;
+}
+.pet-art[data-pet-motion='greet'] .otter-motion {
+  animation: otter-greet var(--motion-time) ease-in-out both;
+}
+.pet-art[data-pet-motion='greet'] .otter-head {
+  animation: otter-greet-head var(--motion-time) ease-in-out both;
+}
+.pet-art[data-pet-motion='dance'] .otter-motion {
+  animation: otter-dance var(--motion-time) ease-in-out both;
+}
+.pet-art[data-pet-motion='dance'] .otter-head {
+  animation: otter-dance-head var(--motion-time) ease-in-out both;
+}
+.pet-art[data-pet-motion='stretch'] .otter-motion {
+  animation: otter-stretch var(--motion-time) ease-in-out both;
+}
+.pet-art[data-pet-motion='cheer'] .otter-motion {
+  animation: otter-cheer var(--motion-time) ease-in-out both;
 }
 @keyframes otter-breathe {
-  0%,
-  43%,
-  100% {
-    transform: none;
-  }
-  21% {
-    transform: translateY(-1.1%) scaleY(1.012);
-  }
-  66% {
-    transform: translate(-0.35%, -0.8%) rotate(-0.5deg) scaleY(1.008);
+  50% {
+    transform: translateY(-2%) rotate(-1deg) scaleY(1.015);
   }
 }
-@keyframes otter-listen {
-  0%,
-  56%,
-  100% {
-    transform: none;
+@keyframes otter-focus {
+  22%,
+  70% {
+    transform: translateY(2%) rotate(-1.5deg) scaleY(0.98);
   }
-  19% {
-    transform: translate(-0.25%, -1%) rotate(-0.8deg);
-  }
-  28% {
-    transform: translate(-0.45%, 1.25%) rotate(-1.1deg) scaleY(0.984);
-  }
-  38% {
-    transform: translateY(-0.7%) rotate(-0.25deg) scaleY(1.008);
-  }
-  73% {
-    transform: translate(0.35%, -0.5%) rotate(0.7deg) scaleY(1.008);
-  }
+  44%,
   85% {
-    transform: translateY(0.85%) rotate(0.52deg) scaleY(0.987);
+    transform: translateY(-1.5%) rotate(1.6deg);
   }
 }
-.otter-notes {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.otter-notes img {
-  position: absolute;
-  width: 12%;
-  top: 32%;
-  left: -6%;
-  opacity: 0;
-  animation: otter-note-float 11.8s ease-out infinite;
-}
-.otter-notes img + img {
-  width: 9%;
-  top: 26%;
-  left: 91%;
-  animation-delay: 5.2s;
-}
-@keyframes otter-note-float {
-  0%,
-  22% {
-    opacity: 0;
-    transform: translateY(8%) rotate(-10deg) scale(0.78);
-  }
+@keyframes otter-greet {
   29% {
-    opacity: 0.8;
+    transform: translateX(4%) rotate(8deg) scaleY(1.035);
   }
-  49%,
-  100% {
-    opacity: 0;
-    transform: translate(15%, -92%) rotate(12deg) scale(1.06);
+  58% {
+    transform: translateX(-1.5%) rotate(-3deg);
+  }
+  83% {
+    transform: rotate(1deg);
+  }
+}
+@keyframes otter-greet-head {
+  37% {
+    transform: translateY(4%) rotate(-3deg) scaleY(0.99);
+  }
+  72% {
+    transform: translateY(-2%) rotate(2deg);
+  }
+}
+@keyframes otter-dance {
+  13% {
+    transform: translate(-7%, -5%) rotate(-10deg);
+  }
+  25%,
+  76% {
+    transform: translate(-10%, 0) rotate(-7deg) scale(1.04, 0.94);
+  }
+  38%,
+  87% {
+    transform: translate(3%, -11%) rotate(6deg) scaleY(1.015);
+  }
+  51% {
+    transform: translate(10%, 0) rotate(11deg) scale(1.06, 0.92);
+  }
+  64% {
+    transform: translate(-5%, -9%) rotate(-7deg);
+  }
+}
+@keyframes otter-dance-head {
+  18%,
+  70% {
+    transform: translateY(-1.5%) rotate(3deg);
+  }
+  37%,
+  87% {
+    transform: translateY(1%) rotate(-3deg);
+  }
+  55% {
+    transform: translateY(-1.5%) rotate(-1deg);
+  }
+}
+@keyframes otter-stretch {
+  25% {
+    transform: translateX(-3%) rotate(-3deg) scale(1.12, 0.85);
+  }
+  48% {
+    transform: translateX(-4%) rotate(-4deg) scale(1.15, 0.83);
+  }
+  72% {
+    transform: translateX(2%) rotate(3deg) scale(0.96, 1.105);
   }
 }
 @keyframes otter-cheer {
-  0%,
-  100% {
-    transform: none;
-  }
   17% {
-    transform: scale(1.012, 0.971);
+    transform: scale(1.095, 0.87);
   }
   42% {
-    transform: translateY(-3.6%) rotate(-0.45deg) scaleY(1.016);
+    transform: translateY(-16%) rotate(-5deg) scale(0.98, 1.075);
   }
-  68% {
-    transform: scaleY(0.984);
+  69% {
+    transform: rotate(2deg) scale(1.075, 0.91);
   }
-  83% {
-    transform: translateY(-0.6%);
+  85% {
+    transform: translateY(-3%) scaleY(1.03);
   }
 }
-.otter-celebration {
+.pet-effects {
   position: absolute;
   inset: 0;
-  pointer-events: none;
 }
-.otter-celebration img {
+.pet-effects img {
   position: absolute;
+  top: 35%;
+  left: 5%;
   width: 13%;
-  top: 19%;
-  left: -3%;
   opacity: 0;
-  animation: otter-spark-rise 0.8s ease-out;
+  filter: drop-shadow(0 2px 1px #352b213b);
+  animation: pet-effect-rise 0.94s ease-out both;
 }
-.otter-celebration img + img {
-  width: 9%;
-  top: 12%;
-  left: 88%;
-  animation-delay: 0.13s;
+.pet-effects img + img {
+  top: 28%;
+  left: 84%;
+  width: 10%;
+  animation-delay: 0.22s;
 }
-@keyframes otter-spark-rise {
+.pet-sparks img {
+  animation-delay: 0.1s;
+}
+.pet-sparks img + img {
+  animation-delay: 0.22s;
+}
+.pet-art[data-pet-motion='working'] .pet-notes img {
+  animation: pet-work-notes 5.4s 0.6s ease-out infinite;
+}
+.pet-art[data-pet-motion='working'] .pet-notes img + img {
+  animation-delay: 3.3s;
+}
+@keyframes pet-effect-rise {
   from {
-    transform: scale(0.5);
+    transform: translateY(8%) rotate(-15deg) scale(0.65);
   }
-  34% {
+  28% {
     opacity: 1;
   }
   to {
-    transform: translateY(-70%) rotate(18deg);
+    transform: translateY(-115%) rotate(16deg) scale(1.05);
   }
+}
+@keyframes pet-work-notes {
+  from,
+  23% {
+    opacity: 0;
+    transform: translateY(12%) rotate(-13deg) scale(0.7);
+  }
+  29% {
+    opacity: 0.87;
+  }
+  47%,
+  to {
+    opacity: 0;
+    transform: translateY(-105%) rotate(14deg) scale(1.05);
+  }
+}
+.pet-art[data-animate='false'] * {
+  animation: none;
+}
+.desktop-pet.is-dragging .pet-art * {
+  animation-play-state: paused;
 }
 
 /* =========================================================================================
@@ -2657,7 +2799,7 @@ html.pet-mode,
   --pet-base: #304b49;
   --pet-edge: #203434;
 }
-/* Shown while the pointer is over the pet: smaller, larger, hide. */
+/* The toolbar follows the pet and its focus controls. */
 .pet-toolbar {
   position: absolute;
   z-index: 10;
@@ -2674,7 +2816,7 @@ html.pet-mode,
   opacity: 0;
   transition: opacity 0.15s;
 }
-.desktop-pet:has(.pet-otter:hover, .pet-dock:hover, :focus-visible) .pet-toolbar,
+.desktop-pet:has(.pet-grab:hover, .pet-dock:hover, :focus-visible) .pet-toolbar,
 .pet-toolbar:hover {
   opacity: 1;
 }
@@ -2698,13 +2840,12 @@ html.pet-mode,
 .pet-character {
   position: relative;
   width: 100%;
-  height: 132px;
+  height: 152px;
   flex-shrink: 0;
 }
-.pet-otter {
+.pet-grab {
   position: absolute;
-  left: 0;
-  bottom: -4px;
+  inset: 0 0 -4px;
   width: 100%;
   z-index: 3;
   display: block;
@@ -2712,33 +2853,34 @@ html.pet-mode,
   touch-action: none;
   border-radius: 40%;
 }
-.pet-otter:active {
+.pet-grab:active {
   cursor: grabbing;
 }
-.pet-otter .otter-rig {
-  width: 184px;
+.pet-grab .pet-art {
   margin-inline: auto;
-  filter: drop-shadow(0 4px 4px #142d2b52);
-  transition: filter 0.2s;
 }
-.pet-otter:hover .otter-rig {
-  filter: drop-shadow(0 4px 5px #142d2b74);
+.pet-grab:focus-visible {
+  outline: none;
+}
+.pet-grab:focus-visible .pet-art::after {
+  content: '';
+  position: absolute;
+  inset: 12px -4px 2px;
+  border-radius: 40%;
+  outline: 2px solid var(--teal);
+}
+.pet-grab:hover {
+  --pet-shadow: 0 4px 5px #142d2b74;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .desktop-pet:not(.is-dragging) .pet-otter:hover .otter-head {
+  .desktop-pet:not(.is-dragging) .pet-grab:hover .otter-head {
     translate: 0 -1.6%;
     rotate: -1.35deg;
   }
-  .desktop-pet:not(.is-dragging) .pet-otter:active .otter-head {
+  .desktop-pet:not(.is-dragging) .pet-grab:active .otter-head {
     translate: 0 1.8%;
     rotate: 0.35deg;
   }
-}
-.desktop-pet.is-dragging .otter-sprite,
-.desktop-pet.is-dragging .otter-head,
-.desktop-pet.is-dragging .otter-celebration img,
-.desktop-pet.is-dragging .otter-notes img {
-  animation-play-state: paused;
 }
 .pet-dock {
   position: relative;
@@ -2913,7 +3055,7 @@ html.pet-mode,
 .pet-side {
   min-width: 0;
   align-self: start;
-  margin-top: 150px;
+  margin-top: 170px;
   padding: 0 8px;
 }
 .pet-alarm .icon-button {
@@ -3247,13 +3389,6 @@ html.pet-mode,
   }
   .library-name {
     font-size: var(--fs-sm);
-  }
-  .pet-settings {
-    grid-template-columns: 116px minmax(0, 1fr);
-    gap: 14px;
-  }
-  .pet-preview .otter-rig {
-    width: 106px;
   }
   .settings-panel .setting-row > .select {
     width: 126px;

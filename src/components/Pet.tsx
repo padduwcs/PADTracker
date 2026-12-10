@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ExternalLink, Minus, Plus, TriangleAlert, X } from 'lucide-react';
+import { ExternalLink, Minus, Plus, Sparkles, TriangleAlert, X } from 'lucide-react';
 import {
   PET_SCALE_MAX,
   PET_SCALE_MIN,
@@ -9,11 +9,12 @@ import {
 } from '../../shared/model';
 import { dailyPlan, planWarnings } from '../../shared/dailyPlan';
 import type { Notify, Run } from '../types';
-import Otter, { type OtterMood } from '../Otter';
+import PetArt from './PetArt';
 import { CurrentTask, QuickList, quickTasks } from './QuickPanel';
 import { TaskAlarmNotice } from './TaskAlarm';
+import { usePetMotion } from './usePetMotion';
 
-/** Pointer travel (px) after which a press on the otter becomes a drag instead of a click. */
+/** Pointer travel in px needed to start dragging. */
 const DRAG_THRESHOLD = 4;
 
 export default function Pet({
@@ -36,30 +37,25 @@ export default function Pet({
   const [expanded, setExpanded] = useState(false);
   const [alarmSide, setAlarmSide] = useState<PetAlarmSide>(null);
   const [dragging, setDragging] = useState(false);
-  const [happy, setHappy] = useState(false);
   const petButton = useRef<HTMLButtonElement>(null);
   const press = useRef<{ x: number; y: number; dragging: boolean } | null>(null);
   const ignoreClick = useRef(false);
   const { tasks, current } = quickTasks(state);
   const warnings = planWarnings(dailyPlan(state, now));
   const warningSummary = warnings.map(({ label }) => label).join(' · ');
-  const scale = state.settings.petScale;
-  // A little hop whenever one more of today's tasks is finished.
+  const { petKind, petScale: scale, petVisible } = state.settings;
+  const { action, canAnimate, play, playNext, stop } = usePetMotion({
+    enabled: petVisible,
+    ambient: !state.active && !expanded && !dragging && !state.alarm,
+  });
   const done = state.tasks.filter(
     (t) => t.date === state.today && !t.removed && t.completed,
   ).length;
   const lastDone = useRef(done);
   useEffect(() => {
-    if (done > lastDone.current) {
-      setHappy(true);
-      const t = setTimeout(() => setHappy(false), 1050);
-      lastDone.current = done;
-      return () => clearTimeout(t);
-    }
+    if (done > lastDone.current) play('cheer');
     lastDone.current = done;
-    setHappy(false);
-  }, [done]);
-  const mood: OtterMood = happy ? 'happy' : state.active ? 'working' : 'idle';
+  }, [done, play]);
   useEffect(() => window.pad.onPetAlarmSide(setAlarmSide), []);
   useEffect(() => {
     window.pad.petResize(expanded);
@@ -96,6 +92,14 @@ export default function Pet({
       >
         <div className="pet-toolbar" role="toolbar" aria-label="Pet">
           <button
+            aria-label="Chơi với pet"
+            title={canAnimate ? 'Chơi với pet' : 'Đang giảm chuyển động theo cài đặt hệ thống'}
+            disabled={!canAnimate}
+            onClick={playNext}
+          >
+            <Sparkles size={13} />
+          </button>
+          <button
             aria-label="Thu nhỏ pet"
             title="Thu nhỏ (Ctrl + lăn chuột)"
             disabled={scale <= PET_SCALE_MIN + 1e-9}
@@ -123,7 +127,7 @@ export default function Pet({
         <div className="pet-character">
           <button
             ref={petButton}
-            className="pet-otter"
+            className="pet-grab"
             title="Kéo để di chuyển · bấm để xem việc hôm nay"
             aria-label={expanded ? 'Thu gọn bảng điều khiển' : 'Mở bảng điều khiển pet'}
             aria-expanded={expanded}
@@ -139,17 +143,22 @@ export default function Pet({
               if (Math.hypot(e.screenX - p.x, e.screenY - p.y) > DRAG_THRESHOLD) {
                 p.dragging = true;
                 ignoreClick.current = true;
+                stop();
                 setDragging(true);
                 void window.pad.petDrag('start');
               }
             }}
             onPointerUp={endPress}
+            onPointerCancel={endPress}
             onLostPointerCapture={endPress}
             onClick={(e) => {
-              if (e.detail === 0 || !ignoreClick.current) setExpanded((open) => !open);
+              if (e.detail === 0 || !ignoreClick.current) {
+                play('greet');
+                setExpanded((open) => !open);
+              }
             }}
           >
-            <Otter mood={mood} playful />
+            <PetArt kind={petKind} action={action} working={!!state.active} animate={canAnimate} />
           </button>
           {notice && <div className="pet-messages">{notice}</div>}
         </div>

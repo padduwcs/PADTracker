@@ -41,6 +41,12 @@ Các chương trình `scripts/cut-otter.py` và `scripts/cut-icons.py` tái tạ
 
 </details>
 
+## Shiba vàng
+
+Shiba vàng được dựng và diễn hoạt trong Blender theo tạo hình đất nặn của PADTracker, lấy cảm hứng từ dáng tròn và mặt lim dim của Shiba Tròn. Các hoạt ảnh trong `public/art/shiba/` là dải khung hình WebP trong suốt. Ứng dụng dùng các khung hình có sẵn để chạy pet ngay cả khi ngoại tuyến.
+
+Để dựng lại ảnh và hoạt ảnh, dùng Blender 4.5 LTS và Python có cài Pillow. Chạy `python scripts/render-shiba.py --blender <đường-dẫn-tới-blender>`. Tệp `src/components/petClips.json` lưu số khung hình và thời lượng mỗi động tác.
+
 ## Logo và phông chữ
 
 Logo lấy từ bảng `docs/brand/logo-sheet.png` qua `scripts/cut-logo.py`. `public/brand/tile.png` là logo rái cá nền kem trên thanh bên, đặt cạnh chữ PADTracker trong `public/brand/wordmark.png`. `public/icon.png` là biểu tượng rái cá nền xanh dùng cho cửa sổ và khay hệ thống. `build/icon.ico` chứa cùng biểu tượng ở các kích thước dùng cho Start Menu và bộ cài.

@@ -17,6 +17,7 @@ import {
   PET_SCALE_MAX,
   dateKey,
   endOfDay,
+  isPetKind,
   type Command,
   type DailyTask,
   type LibraryTask,
@@ -489,6 +490,8 @@ export class TrackerStore {
             throw new Error('Giao diện không hợp lệ.');
           if (s.language !== undefined && s.language !== 'vi')
             throw new Error('Ngôn ngữ không hợp lệ.');
+          if (s.petKind !== undefined && !isPetKind(s.petKind))
+            throw new Error('Pet không hợp lệ.');
           if (
             s.petScale !== undefined &&
             (typeof s.petScale !== 'number' ||
@@ -521,6 +524,7 @@ export class TrackerStore {
     return {
       ...defaultSettings,
       ...saved,
+      petKind: isPetKind(saved.petKind) ? saved.petKind : defaultSettings.petKind,
     };
   }
   snapshot(): Snapshot {

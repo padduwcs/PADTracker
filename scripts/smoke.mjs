@@ -247,8 +247,8 @@ try {
   );
   await pet.waitForSelector('.desktop-pet');
   const head = pet.locator('.otter-head');
-  await expect(head).toHaveCSS('animation-name', 'otter-listen');
-  await expect(pet.locator('.otter-notes img')).toHaveCount(2);
+  await expect(head).toHaveCSS('animation-name', 'otter-focus');
+  await expect(pet.locator('.pet-notes img')).toHaveCount(2);
   const paws = pet.locator('.otter-body');
   const pawBounds = await paws.boundingBox();
   const pose = await head.evaluate((node) => getComputedStyle(node).transform);
@@ -482,8 +482,8 @@ try {
     )
     .toBe(true);
   check(true, 'Complete the focused task from the focus card');
-  await expect(pet.locator('.otter-celebration img')).toHaveCount(2);
-  await expect(pet.locator('.otter-celebration')).toHaveCount(0);
+  await expect(pet.locator('.pet-sparks img')).toHaveCount(2);
+  await expect(pet.locator('.pet-sparks')).toHaveCount(0);
   check(true, 'Completing a task plays a brief pet celebration');
   const audio = page.locator('audio');
   await expect
@@ -496,11 +496,11 @@ try {
   await expect(pet.locator('.pet-surface')).toHaveAttribute('data-alarm-side', 'left');
   const alarm = await pet.locator('.pet-alarm').boundingBox();
   const dock = await pet.locator('.pet-dock').boundingBox();
-  const otter = await pet.locator('.pet-otter').boundingBox();
+  const character = await pet.locator('.pet-grab').boundingBox();
   const petCore = await pet.locator('.desktop-pet').boundingBox();
   const alarmWindow = await petBounds();
   check(
-    alarm.x + alarm.width <= Math.min(dock.x, otter.x) &&
+    alarm.x + alarm.width <= Math.min(dock.x, character.x) &&
       Math.abs(alarmWindow.x + petCore.x - beforeAlarm.x) <= 2,
     'The alarm uses the free side of the pet without covering it or moving its controls',
   );
@@ -677,6 +677,57 @@ try {
   await nav.getByRole('button', { name: 'Cài đặt', exact: true }).click();
   await page.getByRole('button', { name: 'Sáng', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  const petOptions = page.getByRole('group', { name: 'Chọn thú cưng' });
+  const otterOption = petOptions.getByRole('button', { name: 'Rái cá', exact: true });
+  const shibaOption = petOptions.getByRole('button', { name: 'Shiba vàng', exact: true });
+  const desktopArt = pet.locator('.pet-art');
+  await expect(otterOption).toHaveAttribute('aria-pressed', 'true');
+  await shibaOption.click();
+  await expect(shibaOption).toHaveAttribute('aria-pressed', 'true');
+  await expect(desktopArt).toHaveAttribute('data-pet-kind', 'shiba');
+  const shibaSprite = desktopArt.locator('.shiba-sprite');
+  await expect(shibaSprite).toHaveCSS('animation-name', 'shiba-frames');
+  const initialFrame = await shibaSprite.evaluate(
+    (node) => getComputedStyle(node).backgroundPosition,
+  );
+  await expect
+    .poll(() => shibaSprite.evaluate((node) => getComputedStyle(node).backgroundPosition))
+    .not.toBe(initialFrame);
+  await page.mouse.move(450, 30);
+  await pet.mouse.move(1, 1);
+  await pet.evaluate(() => document.activeElement?.blur());
+  await page.screenshot({ path: join(output, 'pet-selection.png') });
+  await pet.screenshot({ path: join(output, 'shiba-desktop.png'), omitBackground: true });
+  const testTrick = page.getByRole('button', { name: 'Thử động tác', exact: true });
+  await testTrick.click();
+  const shibaPreview = shibaOption.locator('.pet-art');
+  await expect(shibaPreview).toHaveAttribute('data-pet-motion', 'dance');
+  await expect(shibaPreview.locator('.shiba-sprite')).toHaveCSS('background-image', /dance\.webp/);
+  await testTrick.click();
+  await expect(shibaPreview).toHaveAttribute('data-pet-motion', 'stretch');
+  await expect(shibaPreview).toHaveAttribute('data-pet-motion', 'idle');
+  await expect(desktopArt).toHaveAttribute('data-pet-motion', /dance|stretch|greet/, {
+    timeout: 14500,
+  });
+  await pet.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(shibaSprite).toHaveCSS('background-image', /rest\.webp/);
+  await expect(pet.getByRole('button', { name: 'Chơi với pet' })).toBeDisabled();
+  await pet.emulateMedia({ reducedMotion: 'no-preference' });
+  await otterOption.click();
+  await expect(desktopArt).toHaveAttribute('data-pet-kind', 'otter');
+  const playWithPet = pet.getByRole('button', { name: 'Chơi với pet' });
+  await playWithPet.click();
+  await expect(desktopArt).toHaveAttribute('data-pet-motion', /dance|stretch|greet/);
+  await expect(desktopArt.locator('.otter-motion')).toHaveCSS(
+    'animation-name',
+    /otter-(dance|stretch|greet)/,
+  );
+  await shibaOption.click();
+  await expect(desktopArt).toHaveAttribute('data-pet-kind', 'shiba');
+  check(
+    true,
+    'Pet selection updates live, gestures play in both windows, and reduced motion holds a still pose',
+  );
   await page.screenshot({ path: join(output, '08-settings-light.png') });
   await expect(page.getByRole('button', { name: 'Sao lưu', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Khôi phục', exact: true })).toBeVisible();
@@ -852,6 +903,7 @@ try {
     state.tasks.reduce((s, t) => s + t.elapsed, 0) === savedTime &&
       state.active === null &&
       !state.settings.petVisible &&
+      state.settings.petKind === 'shiba' &&
       state.library.length === 9,
     'Restart retains tasks, sessions, settings and excludes offline time',
   );
@@ -933,6 +985,7 @@ try {
       !state.active &&
       !state.currentTaskId &&
       state.settings.petVisible &&
+      state.settings.petKind === 'otter' &&
       state.settings.petX === null,
     'Confirmed reset clears the library, history and running timer and restores settings',
   );
