@@ -1,10 +1,16 @@
 """Bake the Shiba and Cún Trắng sprite strips from the approved clay poses.
 
 Run with Python, NumPy, Pillow, and opencv-python-headless.
+
+Gestures are animated pose to pose: each approved pose is held and kept alive with small
+deformations, and the change to the next pose takes only a few frames, so two poses are
+never visibly blended. Every deformation of a pose that touches the floor is anchored at
+the paws: the body rises, widens or leans above them while the paws stay where they are.
+Only a pet in the air is moved or tilted as a whole.
 """
 
 import json
-from math import cos, radians, sin, tau
+from math import cos, pi, radians, sin, tau
 from pathlib import Path
 
 import cv2
@@ -12,9 +18,15 @@ import numpy as np
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
-CLIPS = json.loads((ROOT / "src/components/petClips.json").read_text())
+CLIPS_FILE = ROOT / "src/components/petClips.json"
 WIDTH, HEIGHT, FLOOR = 256, 196, 183
+FPS = 24
 POSES = ("stretch", "greet", "look", "extended", "gathered", "jump")
+# Cún Trắng sits upright, so it is drawn larger to carry the same visual weight as the
+# long Shiba and the otter.
+SCALE = {"shiba": 1.08, "spitz": 1.27}
+# Pixels kept clear above the ears in every frame.
+HEADROOM = 3
 GRID_X, GRID_Y = np.meshgrid(np.arange(WIDTH, dtype=np.float32), np.arange(HEIGHT, dtype=np.float32))
 
 
@@ -58,13 +70,14 @@ def pose_sheet(kind):
         raise ValueError(f"Unexpected pose sheet dimensions for {kind}")
     cell_w, cell_h = sheet.width // 3, sheet.height // 2
     dog = kind == "shiba"
-    poses = {"rest": arrange(still, **({"width": 202} if dog else {"height": 137}))}
+    k = SCALE[kind]
+    poses = {"rest": arrange(still, **({"width": round(202 * k)} if dog else {"height": round(137 * k)}))}
     for i, name in enumerate(POSES):
         x, y = i % 3 * cell_w, i // 3 * cell_h
         cell = sheet.crop((x, y, x + cell_w, y + cell_h))
         size = (
-            {"width": (210, 202, 196, 206, 200, 197)[i]} if dog
-            else {"height": (109, 137, 138, 111, 113, 136)[i]}
+            {"width": round((210, 202, 196, 206, 200, 184)[i] * k)} if dog
+            else {"height": round((109, 137, 138, 111, 113, 134)[i] * k)}
         )
         poses[name] = arrange(cell, **size, blue_background=dog)
     return poses
@@ -78,6 +91,67 @@ def transform(pose, x=0, y=0, sx=1, sy=1, angle=0):
     cx, cy = WIDTH / 2, FLOOR
     matrix = np.array([[a, b, x + cx - a * cx - b * cy],
                        [c, d, y + cy - c * cx - d * cy]], dtype=np.float32)
+    return cv2.warpAffine(pose, matrix, (WIDTH, HEIGHT))
+
+
+def smooth(value):
+    value = np.clip(value, 0, 1)
+    return value * value * (3 - 2 * value)
+
+
+def silhouette(pose):
+    alpha = pose[..., 3]
+    rows = np.where(alpha.max(axis=1) > 0.3)[0]
+    columns = alpha.sum(axis=0)
+    center = float((columns * np.arange(WIDTH)).sum() / max(columns.sum(), 1e-5))
+    return int(rows.min()), center
+
+
+def plant(pose, lift=0.0, widen=0.0, sway=0.0):
+    """Breathe, squash or lean the body while the paws stay on the floor.
+
+    lift stretches the body upward (negative squashes it) as a fraction of its height,
+    widen fills out the chest and flanks, and sway moves the head sideways in pixels.
+    """
+    if not (lift or widen or sway):
+        return pose
+    top, center = silhouette(pose)
+    height = FLOOR - top
+    lift = min(lift, max(0.0, (top - HEADROOM) / height))
+    u = np.clip((FLOOR - GRID_Y) / height, 0, 1.4)
+    # Nothing moves at the floor; the effect fades in above the paws.
+    rise = u * smooth(u / 0.4)
+    girth = smooth(u / 0.32) * (1 - 0.45 * smooth((u - 0.6) / 0.4))
+    lean = np.minimum(u, 1.2) ** 2
+    source_x = center + (GRID_X - center) / (1 + widen * girth) - sway * lean
+    source_y = GRID_Y + lift * height * rise
+    return cv2.remap(pose, source_x.astype(np.float32), source_y.astype(np.float32),
+                     cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
+
+
+def wave(pose, rig, amount):
+    """Swing the raised paw around its shoulder; the rest of the body keeps still."""
+    if not amount:
+        return pose
+    (px, py), (cx, cy), sigma, degrees = rig
+    weight = np.exp(-((GRID_X - cx) ** 2 + (GRID_Y - cy) ** 2) / (2 * sigma * sigma))
+    theta = -radians(degrees * amount) * weight
+    dx, dy = GRID_X - px, GRID_Y - py
+    source_x = px + np.cos(theta) * dx - np.sin(theta) * dy
+    source_y = py + np.sin(theta) * dx + np.cos(theta) * dy
+    return cv2.remap(pose, source_x.astype(np.float32), source_y.astype(np.float32),
+                     cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
+
+
+def airborne(pose, rise=0.0, dx=0.0, tilt=0.0):
+    """Move a pet that is off the floor; it may turn around its middle."""
+    if not (rise or dx or tilt):
+        return pose
+    top, center = silhouette(pose)
+    rise = min(rise, max(0.0, top - HEADROOM - 2))
+    matrix = cv2.getRotationMatrix2D((center, (top + FLOOR) / 2), tilt, 1)
+    matrix[0, 2] += dx
+    matrix[1, 2] -= rise
     return cv2.warpAffine(pose, matrix, (WIDTH, HEIGHT))
 
 
@@ -100,11 +174,11 @@ class PoseSequence:
                                                 grayscale(self.poses[end]), None)
         return self.flows[key]
 
-    def interpolate(self, start, end, progress):
+    def interpolate(self, start, end, progress, blend=True):
         a, b = self.poses[start], self.poses[end]
-        if start == end or progress == 0:
+        if start == end or progress <= 0:
             return a
-        if progress == 1:
+        if progress >= 1:
             return b
 
         def warp(image, flow, amount):
@@ -114,6 +188,11 @@ class PoseSequence:
             return cv2.remap(image, GRID_X - offset[..., 0] * amount,
                              GRID_Y - offset[..., 1] * amount, cv2.INTER_LINEAR)
 
+        if not blend:
+            # A quick pose change shows one smeared pose, never two faces at once.
+            if progress < 0.5:
+                return warp(a, self.flow(start, end), progress)
+            return warp(b, self.flow(end, start), 1 - progress)
         first = warp(a, self.flow(start, end), progress)
         second = warp(b, self.flow(end, start), 1 - progress)
         mixed = first * (1 - progress) + second * progress
@@ -134,31 +213,119 @@ class PoseSequence:
         return self.poses[keys[-1][1]]
 
 
+def track(keys, time):
+    """Ease between (time, value) keys and hold the ends."""
+    if time <= keys[0][0]:
+        return keys[0][1]
+    for (start, a), (end, b) in zip(keys, keys[1:]):
+        if time <= end:
+            return a + (b - a) * float(smooth((time - start) / (end - start)))
+    return keys[-1][1]
+
+
+class Gesture:
+    """A timed pose-to-pose clip.
+
+    poses lists (seconds, pose): a pose is held between two keys that name it, and the
+    change between two different poses takes the whole, deliberately short, gap.
+    tracks animate plant() and wave() amounts. hops lift the pet off the floor:
+    (start, end, height, dx at the start, dx at the end, tilt at the top). The pet only
+    moves sideways while it is in the air, so its paws never slide.
+    """
+
+    def __init__(self, poses, tracks=None, hops=(), loop=False):
+        self.poses, self.tracks, self.hops, self.loop = poses, tracks or {}, hops, loop
+        self.seconds = poses[-1][0]
+
+    def frames(self):
+        return min(63, round(self.seconds * FPS) + (0 if self.loop else 1))
+
+    def pose(self, time):
+        for (start, a), (end, b) in zip(self.poses, self.poses[1:]):
+            if time <= end:
+                return a, b, (time - start) / (end - start)
+        return self.poses[-1][1], self.poses[-1][1], 1
+
+    def flight(self, time):
+        rise = dx = tilt = 0.0
+        for start, end, height, dx0, dx1, peak in self.hops:
+            if time >= end:
+                dx = dx1
+            elif time > start:
+                p = (time - start) / (end - start)
+                rise = height * sin(pi * p)
+                dx = dx0 + (dx1 - dx0) * float(smooth(p))
+                tilt = peak * sin(pi * p)
+                break
+            else:
+                break
+        return rise, dx, tilt
+
+
 def sequence_for(kind):
     poses = pose_sheet(kind)
-    poses["crouch"] = transform(poses["rest"], sx=1.054, sy=0.91)
-    poses["lift"] = transform(poses["jump"], angle=3)
-    poses["wave_end"] = transform(poses["greet"], x=-3, angle=3)
-    poses["dance_left"] = transform(poses["rest"], x=-11, y=-8, sy=1.026, angle=6)
-    poses["dance_right"] = transform(poses["rest"], x=11, y=-9, sy=1.015, angle=-6)
-    poses["dance_paw"] = transform(poses["greet"], x=-8, y=-5, angle=4)
     poses["extended"] = transform(poses["extended"], y=-8)
     poses["gathered"] = transform(poses["gathered"], sx=0.97, y=1, angle=-2)
     return PoseSequence(poses)
 
 
-KEYS = {
-    "stretch": [(0, "rest"), (0.19, "look"), (0.40, "stretch"),
-                (0.62, "stretch"), (0.89, "look"), (1, "rest")],
-    "greet": [(0, "rest"), (0.26, "greet"), (0.43, "wave_end"),
-              (0.59, "greet"), (0.72, "wave_end"), (1, "rest")],
-    "look": [(0, "rest"), (0.32, "look"), (0.63, "look"), (1, "rest")],
-    "dance": [(0, "rest"), (0.10, "crouch"), (0.22, "dance_left"), (0.34, "rest"),
-              (0.49, "dance_right"), (0.62, "rest"), (0.76, "dance_paw"), (1, "rest")],
-    "cheer": [(0, "rest"), (0.17, "crouch"), (0.40, "lift"),
-              (0.48, "lift"), (0.73, "crouch"), (0.89, "look"), (1, "rest")],
-    "run": [(0, "gathered"), (0.5, "extended"), (1, "gathered")],
-}
+def paw_rig(kind):
+    """Shoulder pivot, paw center, reach and swing of the waving paw in the greet pose."""
+    k = SCALE[kind]
+
+    def place(x, y):
+        return WIDTH / 2 + (x - WIDTH / 2) * k, FLOOR - (FLOOR - y) * k
+
+    if kind == "shiba":
+        return place(60, 158), place(40, 156), 9 * k, 14
+    return place(104, 136), place(85, 115), 13 * k, 11
+
+
+def gestures(kind):
+    shiba = kind == "shiba"
+    jump = 17 if shiba else 11
+    squash = {"lift": -0.06, "widen": 0.045}
+    land = {"lift": -0.055, "widen": 0.045}
+
+    def keyed(*frames):
+        """Turn (time, {param: value}) frames into per-parameter tracks."""
+        names = {name for _, values in frames for name in values}
+        return {name: [(t, values.get(name, 0.0)) for t, values in frames] for name in names}
+
+    return {
+        "greet": Gesture(
+            [(0, "rest"), (0.12, "rest"), (0.22, "greet"), (1.06, "greet"),
+             (1.16, "rest"), (1.4, "rest")],
+            keyed((0, {}), (0.12, squash), (0.24, {"lift": 0.03}), (0.34, {"wave": -1}),
+                  (0.5, {"wave": 1, "sway": 1.5}), (0.66, {"wave": -1}),
+                  (0.82, {"wave": 1, "sway": -1}), (0.98, {}), (1.08, {"lift": -0.025}),
+                  (1.2, {"lift": 0.015}), (1.4, {}))),
+        "look": Gesture(
+            [(0, "rest"), (0.12, "rest"), (0.24, "look"), (1.5, "look"),
+             (1.62, "rest"), (1.9, "rest")],
+            keyed((0, {}), (0.12, {"lift": -0.03, "widen": 0.02}), (0.26, {"lift": 0.025}),
+                  (0.38, {}), (0.8, {"sway": 3}), (1.28, {"sway": -2.2}),
+                  (1.5, {"lift": -0.02}), (1.64, {"lift": 0.015}), (1.9, {}))),
+        "stretch": Gesture(
+            [(0, "rest"), (0.14, "rest"), (0.26, "stretch"), (1.32, "stretch"),
+             (1.44, "look"), (1.76, "look"), (1.88, "rest"), (2.12, "rest")],
+            keyed((0, {}), (0.14, {"lift": -0.035, "widen": 0.025}), (0.28, {"lift": 0.02}),
+                  (0.46, {}), (1.1, {"lift": -0.045, "widen": 0.05}), (1.3, {}),
+                  (1.46, {"lift": 0.03}), (1.6, {"sway": 1.5}), (1.76, {}),
+                  (1.9, {"lift": 0.015}), (2.12, {}))),
+        "cheer": Gesture(
+            [(0, "rest"), (0.16, "rest"), (0.24, "jump"), (0.54, "jump"), (0.62, "rest"),
+             (0.98, "rest"), (1.08, "look"), (1.36, "look"), (1.46, "rest"), (1.6, "rest")],
+            keyed((0, {}), (0.16, {"lift": -0.075, "widen": 0.055}), (0.26, {"lift": 0.03}),
+                  (0.5, {}), (0.62, land), (0.74, {"lift": 0.02}), (0.86, {"lift": -0.008}),
+                  (0.98, {}), (1.1, {"lift": 0.02}), (1.2, {}), (1.46, {}),
+                  (1.52, {"lift": 0.01}), (1.6, {})),
+            hops=[(0.2, 0.6, jump, 0, 0, 3)]),
+    }
+
+
+RUN_KEYS = [(0, "gathered"), (0.5, "extended"), (1, "gathered")]
+IDLE_SECONDS, IDLE_FRAMES = 4.0, 48
 
 
 def straight_rgba(pixels):
@@ -167,33 +334,56 @@ def straight_rgba(pixels):
     return Image.fromarray(np.uint8(np.round(np.concatenate((rgb, alpha), axis=2) * 255)), "RGBA")
 
 
-def bake(kind):
+def render_gesture(sequence, gesture, rig, time):
+    start, end, progress = gesture.pose(time)
+    pose = sequence.interpolate(start, end, float(smooth(progress)), blend=False)
+    amount = lambda name: track(gesture.tracks[name], time) if name in gesture.tracks else 0.0
+    if "greet" in (start, end):
+        weight = 1 if start == end else (progress if end == "greet" else 1 - progress)
+        pose = wave(pose, rig, amount("wave") * weight)
+    pose = plant(pose, amount("lift"), amount("widen"), amount("sway"))
+    return airborne(pose, *gesture.flight(time))
+
+
+def bake(kind, clips):
     sequence = sequence_for(kind)
     destination = ROOT / "public/art" / kind
     destination.mkdir(exist_ok=True)
     still = sequence.poses["rest"]
     straight_rgba(still).save(destination / "rest.webp", quality=92, method=6)
-    for clip, config in CLIPS.items():
-        count = config["frames"]
-        strip = Image.new("RGBA", (WIDTH * count, HEIGHT))
-        for index in range(count):
-            time = index / (count if clip in ("idle", "run") else count - 1)
-            if clip == "idle":
-                breath = (1 - cos(tau * time)) / 2
-                pose = transform(still, sx=1 - 0.012 * breath, sy=1 + 0.023 * breath,
-                                 angle=0.43 * sin(tau * time))
-            else:
-                pose = sequence.sample(KEYS[clip], time)
-                if clip == "cheer":
-                    jump = max(0, min(1, (time - 0.17) / 0.56))
-                    rise = (25 if kind == "shiba" else 19) * sin(np.pi * jump)
-                    pose = transform(pose, y=-rise)
-            strip.paste(straight_rgba(pose), (WIDTH * index, 0))
+
+    def save(clip, frames):
+        strip = Image.new("RGBA", (WIDTH * len(frames), HEIGHT))
+        for index, frame in enumerate(frames):
+            strip.paste(straight_rgba(frame), (WIDTH * index, 0))
         strip.save(destination / f"{clip}.webp", quality=89, method=6)
-        print(f"{kind} {clip}: {count} frames")
+        print(f"{kind} {clip}: {len(frames)} frames")
+
+    idle = []
+    for index in range(IDLE_FRAMES):
+        phase = tau * index / IDLE_FRAMES
+        breath = (1 - cos(phase)) / 2
+        idle.append(plant(still, lift=0.02 * breath, widen=0.013 * breath, sway=0.7 * sin(phase)))
+    save("idle", idle)
+    clips["idle"] = {"frames": IDLE_FRAMES, "ms": round(IDLE_SECONDS * 1000)}
+
+    count = clips["run"]["frames"]
+    save("run", [sequence.sample(RUN_KEYS, index / count) for index in range(count)])
+
+    rig = paw_rig(kind)
+    for clip, gesture in gestures(kind).items():
+        count = gesture.frames()
+        save(clip, [render_gesture(sequence, gesture, rig, gesture.seconds * i / (count - 1))
+                    for i in range(count)])
+        clips[clip] = {"frames": count, "ms": round(gesture.seconds * 1000)}
 
 
 if __name__ == "__main__":
     cv2.setNumThreads(4)
+    clips = json.loads(CLIPS_FILE.read_text())
     for pet in ("shiba", "spitz"):
-        bake(pet)
+        bake(pet, clips)
+    order = ("idle", "greet", "stretch", "cheer", "look", "run")
+    CLIPS_FILE.write_text("{\n" + ",\n".join(
+        f'  "{name}": {{ "frames": {clips[name]["frames"]}, "ms": {clips[name]["ms"]} }}'
+        for name in order) + "\n}\n", newline="\n")

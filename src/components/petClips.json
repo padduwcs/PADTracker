@@ -1,9 +1,8 @@
 {
-  "idle": { "frames": 24, "ms": 3600 },
-  "greet": { "frames": 24, "ms": 1260 },
-  "dance": { "frames": 32, "ms": 1800 },
-  "stretch": { "frames": 32, "ms": 1900 },
-  "cheer": { "frames": 24, "ms": 1280 },
-  "look": { "frames": 28, "ms": 1760 },
+  "idle": { "frames": 48, "ms": 4000 },
+  "greet": { "frames": 35, "ms": 1400 },
+  "stretch": { "frames": 52, "ms": 2120 },
+  "cheer": { "frames": 39, "ms": 1600 },
+  "look": { "frames": 47, "ms": 1900 },
   "run": { "frames": 14, "ms": 580 }
 }

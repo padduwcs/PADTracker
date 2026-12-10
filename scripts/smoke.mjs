@@ -732,17 +732,15 @@ try {
   const testTrick = page.getByRole('button', { name: 'Thử động tác', exact: true });
   await testTrick.click();
   const shibaPreview = shibaOption.locator('.pet-art');
-  await expect(shibaPreview).toHaveAttribute('data-pet-motion', 'dance');
-  await expect(shibaPreview.locator('.pet-atlas')).toHaveCSS('background-image', /dance\.webp/);
-  await testTrick.click();
   await expect(shibaPreview).toHaveAttribute('data-pet-motion', 'stretch');
+  await expect(shibaPreview.locator('.pet-atlas')).toHaveCSS('background-image', /stretch\.webp/);
   await testTrick.click();
   await expect(shibaPreview).toHaveAttribute('data-pet-motion', 'greet');
   await expect(shibaPreview.locator('.pet-atlas')).toHaveCSS('background-image', /greet\.webp/);
   await testTrick.click();
   await expect(shibaPreview).toHaveAttribute('data-pet-motion', 'look');
   await expect(shibaPreview).toHaveAttribute('data-pet-motion', 'idle');
-  await expect(desktopArt).toHaveAttribute('data-pet-motion', /dance|stretch|greet|look/, {
+  await expect(desktopArt).toHaveAttribute('data-pet-motion', /stretch|greet|look/, {
     timeout: 14500,
   });
   await pet.emulateMedia({ reducedMotion: 'reduce' });
@@ -755,7 +753,7 @@ try {
   await showPetDock();
   const playWithPet = pet.getByRole('button', { name: 'Chơi với pet' });
   await playWithPet.click();
-  await expect(desktopArt).toHaveAttribute('data-pet-motion', /dance|stretch|greet|look/);
+  await expect(desktopArt).toHaveAttribute('data-pet-motion', /stretch|greet|look/);
   const otterGesture = await desktopArt.getAttribute('data-pet-motion');
   await expect(
     desktopArt.locator(otterGesture === 'look' ? '.otter-head' : '.otter-motion'),
@@ -763,10 +761,7 @@ try {
   await spitzOption.click();
   await expect(spitzOption).toHaveAttribute('aria-pressed', 'true');
   await expect(desktopArt).toHaveAttribute('data-pet-kind', 'spitz');
-  await expect(sprite).toHaveCSS(
-    'background-image',
-    /spitz\/(idle|dance|stretch|greet|look)\.webp/,
-  );
+  await expect(sprite).toHaveCSS('background-image', /spitz\/(idle|stretch|greet|look)\.webp/);
   await showPetDock();
   const grab = await petCharacter.boundingBox();
   const grabX = grab.x + grab.width / 2;
@@ -847,6 +842,20 @@ try {
     .toBe(false);
   await alwaysOnTop.click();
   await expect(alwaysOnTop).toHaveAttribute('aria-checked', 'true');
+  // Another topmost window can demote the pet on Windows; it must take the top back.
+  const petOnTop = () =>
+    app.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows()
+        .find((w) => w.webContents.getURL().includes('pet=1'))
+        .isAlwaysOnTop(),
+    );
+  await expect.poll(petOnTop).toBe(true);
+  await app.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows()
+      .find((w) => w.webContents.getURL().includes('pet=1'))
+      .setAlwaysOnTop(false),
+  );
+  await expect.poll(petOnTop, { timeout: 3000 }).toBe(true);
   const alarmSound = page.getByRole('switch', { name: 'Âm báo công việc' });
   await alarmSound.click();
   await expect(alarmSound).toHaveAttribute('aria-checked', 'false');

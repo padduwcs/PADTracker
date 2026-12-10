@@ -43,7 +43,7 @@ Các chương trình `scripts/cut-otter.py` và `scripts/cut-icons.py` tái tạ
 
 ## Shiba Tròn và Cún Trắng
 
-Shiba Tròn giữ dáng tròn bè, mặt lim dim, chân ngắn và đuôi cuộn. Cún Trắng có bờm lông xù và đuôi bông. Ảnh nguồn trong `scripts/art/` gồm dáng nghỉ và bảng sáu tư thế riêng cho từng pet. Bảng Shiba dùng nền xanh để tách nền khi kết xuất.
+Shiba Tròn giữ dáng tròn bè, mặt lim dim, chân ngắn và đuôi cuộn. Cún Trắng có bờm lông xù và đuôi bông. Ảnh nguồn trong `scripts/art/` gồm dáng nghỉ và bảng sáu tư thế riêng cho từng pet. Bảng Shiba dùng nền xanh để tách nền khi kết xuất. Mỗi động tác giữ rõ từng tư thế gốc và chuyển sang tư thế kế tiếp trong một khung hình, nên không có khung trộn hai ảnh. Khi pet còn chạm sàn, thân chỉ co giãn phía trên bàn chân; pet chỉ dịch chuyển hoặc nghiêng cả người khi đang ở trên không.
 
 Để kết xuất lại hoạt ảnh, cài Pillow, NumPy và `opencv-python-headless` cho Python rồi chạy `python scripts/render-pets.py`. Tệp `src/components/petClips.json` lưu số khung hình và thời lượng. Ứng dụng dùng các dải WebP đã kết xuất trong `public/art/shiba/` và `public/art/spitz/` để chạy ngoại tuyến.
 

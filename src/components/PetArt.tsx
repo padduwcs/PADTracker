@@ -65,7 +65,7 @@ export default function PetArt({
 }) {
   const clip = animate && running ? 'run' : (action?.gesture ?? 'idle');
   const sparks = clip === 'cheer';
-  const notes = clip === 'dance' || (working && clip === 'idle');
+  const notes = working && clip === 'idle';
   const effect = sparks ? './art/clay/spark.webp' : './art/clay/icons/music.webp';
   const useAtlas = useSpriteAtlases(kind, animate);
   return (

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import clips from './petClips.json';
 
 const motionPreference = '(prefers-reduced-motion: reduce)';
-const tricks = ['dance', 'stretch', 'greet', 'look'] as const;
+const tricks = ['stretch', 'greet', 'look'] as const;
 type PetGesture = Exclude<keyof typeof clips, 'idle' | 'run'>;
 export type PetAction = { gesture: PetGesture; id: number };
 
