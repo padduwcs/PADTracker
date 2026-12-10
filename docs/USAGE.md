@@ -17,7 +17,7 @@ Bộ cài và portable chưa ký số nên Windows có thể hiện SmartScreen.
 
 ### Trên Linux
 
-Tải artifact **PADTracker-Linux-x64** từ [Linux build](https://github.com/padduwcs/PADTracker/actions/workflows/linux.yml?query=branch%3Amain+is%3Asuccess) và giải nén. Bản Linux dành cho máy x64 có giao diện đồ họa (GNOME, KDE Plasma, Cinnamon, Xfce…).
+Tải tệp Linux x64 từ [Releases](https://github.com/padduwcs/PADTracker/releases/latest), bắt đầu từ bản 1.7.0, hoặc tải artifact **PADTracker-Linux-x64** từ [Linux build](https://github.com/padduwcs/PADTracker/actions/workflows/linux.yml?query=branch%3Amain+is%3Asuccess) rồi giải nén. Bản Linux dành cho máy x64 có giao diện đồ họa (GNOME, KDE Plasma, Cinnamon, Xfce…).
 
 | Tệp                            | Cách mở                                                                                     |
 | ------------------------------ | ------------------------------------------------------------------------------------------- |

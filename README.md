@@ -35,6 +35,7 @@ GitHub yêu cầu quyền truy cập repo để tải. Bộ cài và bản porta
 ## Tải cho Linux x64
 
 - **Bản mới nhất đã qua kiểm thử** tại [Linux build](https://github.com/padduwcs/PADTracker/actions/workflows/linux.yml?query=branch%3Amain+is%3Asuccess). Tải **PADTracker-Linux-x64** trong mục **Artifacts** rồi giải nén.
+- **Các bản phát hành** từ 1.7.0 có tệp Linux tại [GitHub Releases](https://github.com/padduwcs/PADTracker/releases/latest).
 - Trên Ubuntu, Debian và các bản dựa trên chúng, cài gói `.deb` bằng `sudo apt install ./padtracker_*_amd64.deb`, sau đó mở **PADTracker** từ danh sách ứng dụng.
 - Trên các bản Linux khác, dùng `PADTracker-*-x86_64.AppImage`: cho phép chạy bằng `chmod +x` rồi mở tệp. AppImage cần FUSE 2, xem [hướng dẫn cài đặt trên Linux](docs/USAGE.md#trên-linux).
 
