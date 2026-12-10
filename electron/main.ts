@@ -12,11 +12,32 @@ import {
 import { join } from 'node:path';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { TrackerStore } from './store';
+import { setAutostart } from './linux';
 import type { Command, PetAlarmSide, PetWindowMode } from '../shared/model';
 
 const testing = !!process.env.PAD_TEST_DATA;
+const linux = process.platform === 'linux';
+/** The display backend given on the command line; Chromium fills in its own choice later. */
+const ozoneArgument = process.argv.find((arg) => arg.startsWith('--ozone-platform='));
 if (testing) app.setPath('userData', process.env.PAD_TEST_DATA!);
-if (!app.requestSingleInstanceLock()) app.quit();
+/**
+ * A native Wayland window cannot place itself, follow the cursor or stay on top, and the
+ * desktop pet needs all three: run through XWayland unless the user chose a backend. The
+ * browser process picks its backend before this script runs, so start again with the switch.
+ */
+const relaunchForX11 =
+  linux &&
+  !!process.env.DISPLAY &&
+  (!!process.env.WAYLAND_DISPLAY || process.env.XDG_SESSION_TYPE === 'wayland') &&
+  !ozoneArgument;
+if (relaunchForX11) {
+  app.relaunch({
+    // An AppImage runs from a mount that goes away when it exits: start the image itself.
+    execPath: process.env.APPIMAGE || process.execPath,
+    args: [...process.argv.slice(1), '--ozone-platform=x11'],
+  });
+  app.exit(0);
+} else if (!app.requestSingleInstanceLock()) app.quit();
 else {
   let main: BrowserWindow | null = null;
   let pet: BrowserWindow | null = null;
@@ -35,6 +56,8 @@ else {
   /** Use the same artwork as the app window and render it at each tray density. */
   const trayIcon = () => {
     const source = icon();
+    // Linux panels scale the icon to their own size: give them one sharp image.
+    if (linux) return source.resize({ width: 64, quality: 'best' });
     const image = nativeImage.createEmpty();
     for (const scaleFactor of [1, 1.25, 1.5, 2])
       image.addRepresentation({
@@ -256,12 +279,21 @@ else {
   /** Opens the quick panel right above (or below) the notification-area icon, pointing at it. */
   function showFlyout() {
     if (!flyout || flyout.isDestroyed()) createFlyout();
-    const anchor = tray?.getBounds();
-    const area = screen.getDisplayNearestPoint(
-      anchor ? { x: anchor.x, y: anchor.y } : screen.getCursorScreenPoint(),
-    ).workArea;
-    const centre = anchor?.width ? anchor.x + anchor.width / 2 : area.x + area.width - 60;
-    const below = !!anchor?.height && anchor.y < area.y + area.height / 2;
+    // Linux trays do not report where the icon is: open beside the panel, under the cursor.
+    const anchor = linux ? undefined : tray?.getBounds();
+    const cursor = screen.getCursorScreenPoint();
+    const display = screen.getDisplayNearestPoint(anchor ? { x: anchor.x, y: anchor.y } : cursor);
+    const area = display.workArea;
+    const centre = anchor?.width
+      ? anchor.x + anchor.width / 2
+      : linux
+        ? cursor.x
+        : area.x + area.width - 60;
+    const panelAbove = area.y - display.bounds.y;
+    const panelBelow = display.bounds.y + display.bounds.height - area.y - area.height;
+    const below = linux
+      ? panelAbove >= panelBelow
+      : !!anchor?.height && anchor.y < area.y + area.height / 2;
     const x = Math.round(
       Math.max(
         area.x + 8,
@@ -282,9 +314,27 @@ else {
     if (flyout?.isVisible() || Date.now() - flyoutHiddenAt < 250) hideFlyout();
     else showFlyout();
   }
+  /** A failure to write the autostart entry is reported once, not on every settings change. */
+  let autostartFailed = false;
   function applySettings() {
     const s = store.settings();
-    if (!testing)
+    if (testing) {
+      // Tests never register PADTracker to start at login.
+    } else if (linux) {
+      try {
+        setAutostart(s.autoStart, [
+          // An AppImage runs from a temporary mount: start the image file itself.
+          process.env.APPIMAGE || app.getPath('exe'),
+          ...(app.isPackaged ? [] : [app.getAppPath()]),
+          ...(app.commandLine.hasSwitch('no-sandbox') ? ['--no-sandbox'] : []),
+          ...(ozoneArgument ? [ozoneArgument] : []),
+          '--background',
+        ]);
+      } catch (error) {
+        if (!autostartFailed) dialog.showErrorBox('Không thể đặt tự khởi động', String(error));
+        autostartFailed = true;
+      }
+    } else
       app.setLoginItemSettings({
         openAtLogin: s.autoStart,
         path: app.getPath('exe'),
@@ -312,6 +362,8 @@ else {
     trayStatus = status;
     tray.setContextMenu(
       Menu.buildFromTemplate([
+        // Most Linux panels open this menu on a left click too, so offer the quick panel here.
+        ...(linux ? [{ label: 'Bảng nhanh', click: showFlyout }] : []),
         { label: 'Mở PADTracker', click: showMain },
         ...(alarm
           ? [
@@ -460,7 +512,9 @@ else {
           filters: [{ name: 'Cơ sở dữ liệu SQLite', extensions: ['sqlite'] }],
         });
         if (result.canceled || !result.filePath) return null;
-        if (result.filePath.toLowerCase() === store.path.toLowerCase())
+        const samePath = (a: string, b: string) =>
+          linux ? a === b : a.toLowerCase() === b.toLowerCase();
+        if (samePath(result.filePath, store.path))
           throw new Error('Hãy chọn vị trí khác tệp dữ liệu đang sử dụng.');
         writeFileSync(result.filePath, store.backup(), { flush: true });
         broadcast();

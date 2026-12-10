@@ -8,8 +8,13 @@
 | `npm test`             | SQLite, đồng hồ, chuông, chuyển ngày, khôi phục và thống kê             |
 | `npm run test:e2e`     | Các thao tác trong cửa sổ Electron, Desktop Pet và bảng nhanh           |
 | `npm run dist:windows` | Bộ cài NSIS, bản portable và chương trình trong `release/win-unpacked/` |
+| `npm run dist:linux`   | AppImage, gói `.deb` và chương trình trong `release/linux-unpacked/`    |
 
-GitHub Actions chạy cùng bộ kiểm thử đầu cuối trên `win-unpacked/PADTracker.exe` trước khi cung cấp artifact tải xuống. Xem [Windows build](https://github.com/padduwcs/PADTracker/actions/workflows/windows.yml) và [lệnh kiểm thử bản đóng gói](docs/DEVELOPMENT.md#kiểm-thử-và-đóng-gói).
+GitHub Actions chạy cùng bộ kiểm thử đầu cuối trên `win-unpacked/PADTracker.exe` và `linux-unpacked/padtracker` trước khi cung cấp artifact tải xuống. Xem [Windows build](https://github.com/padduwcs/PADTracker/actions/workflows/windows.yml), [Linux build](https://github.com/padduwcs/PADTracker/actions/workflows/linux.yml) và [lệnh kiểm thử bản đóng gói](docs/DEVELOPMENT.md#kiểm-thử-và-đóng-gói).
+
+## Kết quả bản Linux đầu tiên
+
+Trên Ubuntu 26.04 x64 với GNOME (Wayland), kiểm tra định dạng, 47 kiểm thử đơn vị và 68 kiểm tra đầu cuối đều đạt, cả với bản dev lẫn `release/linux-unpacked/padtracker`. Kiểm thử đầu cuối chạy qua X11 trên màn hình ảo Xvfb với openbox. Gói `.deb` giải được phụ thuộc khi giả lập cài bằng apt. AppImage mở được khi có FUSE 2 hoặc với `APPIMAGE_EXTRACT_AND_RUN=1`. Tự khởi động khi đăng nhập ghi và xóa đúng tệp autostart. Việc cài gói `.deb` thật, đăng nhập lại và biểu tượng khay trên GNOME chưa được kiểm tra tự động.
 
 ## Kết quả bản 1.2.1
 
