@@ -133,6 +133,12 @@ else {
   let petTurnedOff = false;
   /** How often the pet reclaims the top of the z-order from other always-on-top windows. */
   const PET_TOPMOST_INTERVAL = 1500;
+  /**
+   * X11 drops skipTaskbar for an ordinary window, so the pet and the flyout would show in the
+   * dock and window switcher, and GNOME would post "PADTracker is ready" when the pet appears
+   * without focus. Window managers keep toolbar windows out of both, and they still take focus.
+   */
+  const linuxPanel = linux ? { type: 'toolbar' } : {};
   function petSize(mode = petMode) {
     const scale = store.settings().petScale;
     return {
@@ -194,11 +200,16 @@ else {
    * Windows lets any other always-on-top window (the taskbar, Start, another app) cover the
    * pet, and does not raise it again. Reapply the highest level and move the pet back above
    * them without taking focus. The tray flyout is left on top while it is open.
+   * Linux window managers keep an always-on-top window above on their own: only restore the flag.
    */
   function keepPetOnTop() {
     if (!pet || pet.isDestroyed() || !pet.isVisible()) return;
     if (!store.settings().alwaysOnTop) return;
     if (flyout?.isVisible()) return;
+    if (linux) {
+      if (!pet.isAlwaysOnTop()) pet.setAlwaysOnTop(true);
+      return;
+    }
     pet.setAlwaysOnTop(true, 'screen-saver');
     pet.moveTop();
   }
@@ -219,12 +230,17 @@ else {
       hasShadow: false,
       alwaysOnTop: store.settings().alwaysOnTop,
       webPreferences,
+      ...linuxPanel,
     });
     petPosition();
     pet.once('ready-to-show', () => {
       if (store.settings().petVisible) pet?.showInactive();
     });
-    pet.on('show', keepPetOnTop);
+    pet.on('show', () => {
+      // A desktop pet follows the user to every workspace. X11 only applies this once shown.
+      if (linux) pet?.setVisibleOnAllWorkspaces(true);
+      keepPetOnTop();
+    });
     // A crashed or killed renderer leaves the transparent window empty: load it again.
     pet.webContents.on('render-process-gone', (_event, details) => {
       if (details.reason !== 'clean-exit' && !quitting) reloadPet();
@@ -260,6 +276,7 @@ else {
       hasShadow: false,
       alwaysOnTop: true,
       webPreferences,
+      ...linuxPanel,
     });
     flyout.on('blur', () => hideFlyout());
     flyout.on('close', (e) => {

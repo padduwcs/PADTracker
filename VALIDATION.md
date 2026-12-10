@@ -14,7 +14,16 @@ GitHub Actions chạy cùng bộ kiểm thử đầu cuối trên `win-unpacked/
 
 ## Kết quả bản Linux đầu tiên
 
-Trên Ubuntu 26.04 x64 với GNOME (Wayland), kiểm tra định dạng, 47 kiểm thử đơn vị và 68 kiểm tra đầu cuối đều đạt, cả với bản dev lẫn `release/linux-unpacked/padtracker`. Kiểm thử đầu cuối chạy qua X11 trên màn hình ảo Xvfb với openbox. Gói `.deb` giải được phụ thuộc khi giả lập cài bằng apt. AppImage mở được khi có FUSE 2 hoặc với `APPIMAGE_EXTRACT_AND_RUN=1`. Tự khởi động khi đăng nhập ghi và xóa đúng tệp autostart. Việc cài gói `.deb` thật, đăng nhập lại và biểu tượng khay trên GNOME chưa được kiểm tra tự động.
+Trên Ubuntu 26.04 x64 với GNOME 50 (Wayland, hai màn hình scale 125%, một màn hình xoay dọc), kiểm tra định dạng, 47 kiểm thử đơn vị và 68 kiểm tra đầu cuối đều đạt. Kiểm thử đầu cuối chạy trên màn hình GNOME thật và trên màn hình ảo Xvfb với openbox, cả với bản dev lẫn `release/linux-unpacked/padtracker`.
+
+Trên màn hình GNOME thật, các bước sau được kiểm tra thêm bằng D-Bus và thuộc tính cửa sổ X11:
+
+- Mở app trong phiên Wayland, kể cả từ AppImage, tự chạy lại qua XWayland, và pet nằm đúng góc dưới bên phải màn hình chính.
+- Biểu tượng khay đăng ký với GNOME. Các mục **Bảng nhanh**, **Mở PADTracker**, **Hiện desktop pet** và **Thoát PADTracker** chạy đúng. Bảng nhanh nhận focus và tự đóng khi focus chuyển đi. Thoát dừng mọi tiến trình.
+- Cửa sổ chính nhận focus khi mở. Pet hiện mà không giành focus, luôn nổi trên cùng, có mặt trên mọi workspace và không xuất hiện trên dock hay trong Alt+Tab.
+- Tệp autostart đạt `desktop-file-validate`. Chạy tệp này bằng `gio launch` mở PADTracker ở chế độ nền, chỉ hiện pet.
+
+Gói `.deb` giải được phụ thuộc khi giả lập cài bằng apt. AppImage mở được khi có FUSE 2 hoặc với `APPIMAGE_EXTRACT_AND_RUN=1`. Việc cài gói `.deb` thật và đăng nhập lại chưa được kiểm tra.
 
 ## Kết quả bản 1.2.1
 

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 /** Quotes one argument of an Exec key, as the Desktop Entry Specification asks. */
 export function execArgument(value: string) {
-  if (!/[\s"'\\`$<>|&;()*?#~=%]/.test(value)) return value;
+  if (!/[\s"'\\`$<>|&;()*?#~%]/.test(value)) return value;
   return `"${value.replace(/["`$\\]/g, '\\$&').replace(/%/g, '%%')}"`;
 }
 
