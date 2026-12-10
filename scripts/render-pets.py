@@ -30,8 +30,12 @@ WIDTH, HEIGHT, FLOOR = 256, 196, 183
 HEADROOM = 3
 FPS = 30
 ATLAS_COLUMNS = 16
-# Seconds a keyframe is held, and seconds spent easing into the next one.
-HOLD, BLEND = 0.22, 0.15
+# Seconds a keyframe is held, and seconds spent changing to the next one. The change is
+# kept to about two frames: a pose-to-pose cut reads as deliberate, while a long warp
+# between two drawings makes limbs look like they are melting.
+HOLD, BLEND = 0.3, 0.07
+# Added to the hold of a clip that sets its own pace, so its beat stays as before.
+PACE = HOLD - 0.22
 GRID_X, GRID_Y = np.meshgrid(np.arange(WIDTH, dtype=np.float32), np.arange(HEIGHT, dtype=np.float32))
 GREEN = np.array([0, 1, 0], dtype=np.float32)
 
@@ -188,8 +192,8 @@ def legacy_run(kind, rest):
 
 # --------------------------------------------------------------------- keyframe sheets
 
-def band_iou(a, b, top):
-    a, b = a[top:FLOOR] > 0.5, b[top:FLOOR] > 0.5
+def band_iou(a, b, top, bottom=FLOOR):
+    a, b = a[top:bottom] > 0.5, b[top:bottom] > 0.5
     union = (a | b).sum()
     return (a & b).sum() / union if union else 0
 
@@ -237,7 +241,7 @@ def load_sheet(kind, name, cols, rows, rest, anchor=1, air=(), width=None):
         return [shift_color(p, shift) for p in poses]
     for attempt in range(6):
         # A cycle is scaled as a whole: frames of different sizes would make it jitter.
-        poses = arrange_frames(frames, scale, rest, anchor, air, fit_each=False)
+        poses = arrange_frames(frames, scale, rest, anchor, air, fit_each=False, by_body=True)
         lowest_top = min(bounds(p)[1] for p in poses)
         widest = max(max(bounds(p)[2], WIDTH - bounds(p)[0]) for p in poses)
         if lowest_top >= HEADROOM and widest <= WIDTH - 1:
@@ -251,13 +255,21 @@ def load_sheet(kind, name, cols, rows, rest, anchor=1, air=(), width=None):
     return [shift_color(p, shift) for p in poses]
 
 
-def arrange_frames(frames, scale, rest, anchor, air, fit_each=True):
+def arrange_frames(frames, scale, rest, anchor, air, fit_each=True, by_body=False):
+    """Stand each frame on the floor and line it up with the frame before.
+
+    Standing gestures line up the planted paws. A run (by_body) lines up the body
+    instead: pinning the paws of a stride would make a leg look stuck while the body
+    slides over it.
+    """
     rx0, _, rx1, ry1 = bounds(rest)
     pieces = [(scaled(piece, scale), left * scale, top * scale) for piece, left, top in frames]
     a_piece, a_left, a_top = pieces[anchor - 1]
     offset_x = (rx0 + rx1) / 2 - (a_left + a_piece.shape[1] / 2)
     offset_y = FLOOR - (a_top + a_piece.shape[0])
-    band = FLOOR - int((ry1 - bounds(rest)[1]) * 0.3)
+    height = ry1 - bounds(rest)[1]
+    band, band_end = (FLOOR - int(height * 0.85), FLOOR - int(height * 0.35)) if by_body \
+        else (FLOOR - int(height * 0.3), FLOOR)
     poses, previous = [], None
     for index, (piece, left, top) in enumerate(pieces):
         bottom = FLOOR if index + 1 not in air else round(top + piece.shape[0] + offset_y)
@@ -272,7 +284,8 @@ def arrange_frames(frames, scale, rest, anchor, air, fit_each=True):
         if previous is not None and index + 1 not in air:
             # Keep the planted paws where they were in the frame before.
             x += max(range(-18, 19), key=lambda dx: band_iou(
-                place(piece, x + dx, bottom)[..., 3], previous[..., 3], band) - abs(dx) * 1e-4)
+                place(piece, x + dx, bottom)[..., 3], previous[..., 3], band, band_end)
+                - abs(dx) * 1e-4)
         overflow = max(0, 1 - x, x + piece.shape[1] - (WIDTH - 1))
         if fit_each and overflow:
             # Leaning out of the stage, like the dachshund's nose when it sniffs: draw the
@@ -328,11 +341,12 @@ class Morph:
             return cv2.remap(image, GRID_X - offset[..., 0] * amount,
                              GRID_Y - offset[..., 1] * amount, cv2.INTER_LINEAR)
 
+        if self.swap and iou(a, b) < 0.85:
+            # Too different to blend: cut straight to the next drawing, as hand-drawn
+            # animation does. Warping one into the other tears thin parts like paws.
+            return a if progress < 0.5 else b
         first = warp(a, self.flow(a, b), progress)
         second = warp(b, self.flow(b, a), 1 - progress)
-        if self.swap and iou(a, b) < 0.85:
-            # Too different to blend without showing two pictures: smear one of them.
-            return first if progress < 0.5 else second
         mixed = first * (1 - progress) + second * progress
         opacity = mixed[..., 3:4]
         solid = smooth((opacity - 0.34) / 0.32)
@@ -418,8 +432,8 @@ def gestures(kind, rest):
         clip("greet", sheet("greet"), ["rest", 1, 2, 3, 4, 5, 4, 5, 3, 6, "rest"])
         clip("look", sheet("look"), ["rest", 1, 2, (3, 0.5), 4, (4, 0.4), 5, 6, "rest"])
         clip("stretch", sheet("stretch"), ["rest", 1, 2, 3, (4, 0.6), 5, 6, "rest"])
-        clip("cheer", sheet("cheer", air={3, 4}), ["rest", 1, 2, 3, (4, 0.12), 5, 6, "rest"], hold=0.2)
-        clip("wag", sheet("wag"), ["rest", 1, 2, 3, 4, 5, 2, 3, 6, "rest"], hold=0.2)
+        clip("cheer", sheet("cheer", air={3, 4}), ["rest", 1, 2, 3, (4, 0.12), 5, 6, "rest"], hold=0.2+PACE)
+        clip("wag", sheet("wag"), ["rest", 1, 2, 3, 4, 5, 2, 3, 6, "rest"], hold=0.2+PACE)
         clip("yawn", sheet("yawn"), ["rest", 1, 2, 3, (4, 0.6), 5, (6, 0.4), "rest"])
         clip("roll", sheet("roll", 4, 2), ["rest", 1, 2, 3, 4, (5, 0.4), 4, 5, 6, 7, 8, "rest"])
         nap = sheet("nap")
@@ -428,14 +442,14 @@ def gestures(kind, rest):
         clip("greet", sheet("greet"), ["rest", 1, 2, 3, 4, 5, 4, 5, 3, 6, "rest"])
         clip("look", sheet("look"), ["rest", 1, 2, (3, 0.5), 4, (4, 0.4), 5, 6, "rest"])
         clip("stretch", sheet("stretch"), ["rest", 1, 2, 3, (4, 0.6), 5, 6, "rest"])
-        clip("spin", sheet("spin", 4, 2, anchor=8), ["rest", 8, 1, 2, 3, 4, 5, 6, 7, 8, "rest"], hold=0.16)
-        clip("shake", sheet("shake"), ["rest", 1, 2, 3, 2, 3, 4, 5, 6, "rest"], hold=0.18)
+        clip("spin", sheet("spin", 4, 2, anchor=8), ["rest", 8, 1, 2, 3, 4, 5, 6, 7, 8, "rest"], hold=0.16+PACE)
+        clip("shake", sheet("shake"), ["rest", 1, 2, 3, 2, 3, 4, 5, 6, "rest"], hold=0.18+PACE)
         clip("beg", sheet("beg"), ["rest", 1, 2, 3, 4, 3, 4, 5, 6, "rest"])
-        clip("scratch", sheet("scratch"), ["rest", 1, 2, 3, 4, 3, 4, 3, 5, 6, "rest"], hold=0.18)
+        clip("scratch", sheet("scratch"), ["rest", 1, 2, 3, 4, 3, 4, 3, 5, 6, "rest"], hold=0.18+PACE)
     elif kind == "otter":
         clip("greet", sheet("greet"), ["rest", 1, 2, 3, 4, 5, 4, 5, 3, 6, "rest"])
         clip("look", sheet("look"), ["rest", 1, 2, (3, 0.6), (4, 0.6), 5, 6, "rest"])
-        clip("cheer", sheet("cheer"), ["rest", 1, 2, 3, 4, 5, 4, 5, 6, "rest"], hold=0.18)
+        clip("cheer", sheet("cheer"), ["rest", 1, 2, 3, 4, 5, 4, 5, 6, "rest"], hold=0.18+PACE)
         clip("groom", sheet("groom"), ["rest", 1, 2, 3, 2, 3, 4, 5, 6, "rest"])
         clip("headphones", sheet("headphones"), ["rest", 1, 2, (3, 0.5), (4, 0.5), 5, 6, "rest"])
         clip("stretch", sheet("stretch"), ["rest", 1, 2, 3, (4, 0.6), 5, 6, "rest"])
@@ -443,14 +457,45 @@ def gestures(kind, rest):
         # Bobbing to the beat reads best as crisp stop-motion steps.
         clip("music", music, [1, 2, 3, 4, 5, 6], loop=True, hold=0.26, blend=0.05)
     elif kind == "dachshund":
-        clip("greet", sheet("greet"), ["rest", 1, 2, 3, 2, 3, 4, 5, 6, "rest"], hold=0.2)
+        clip("greet", sheet("greet"), ["rest", 1, 2, 3, 2, 3, 4, 5, 6, "rest"], hold=0.2+PACE)
         clip("look", sheet("look"), ["rest", 1, 2, (3, 0.5), 4, (4, 0.4), 5, 6, "rest"])
         clip("stretch", sheet("stretch"), ["rest", 1, 2, 3, (4, 0.6), 5, 6, "rest"])
-        clip("cheer", sheet("cheer", air={3, 4}), ["rest", 1, 2, 3, (4, 0.12), 5, 6, "rest"], hold=0.2)
+        clip("cheer", sheet("cheer", air={3, 4}), ["rest", 1, 2, 3, (4, 0.12), 5, 6, "rest"], hold=0.2+PACE)
         clip("sniff", sheet("sniff"), ["rest", 1, 2, 3, 4, 3, 4, 5, 6, "rest"])
-        clip("dig", sheet("dig"), ["rest", 1, 2, 3, 4, 3, 4, 3, 4, 5, 6, "rest"], hold=0.17)
+        clip("dig", sheet("dig"), ["rest", 1, 2, 3, 4, 3, 4, 3, 4, 5, 6, "rest"], hold=0.17+PACE)
         nap = sheet("nap")
         clip("nap", nap, ["rest", 1, 2, (3, 0.8), (4, 0.8), (3, 0.8), (4, 0.8), (3, 0.6), 5, 6, "rest"])
+    elif kind == "hedgehog":
+        clip("greet", sheet("greet"), ["rest", 1, 2, 3, 4, 5, 4, 5, 3, 6, "rest"])
+        clip("look", sheet("look"), ["rest", 1, 2, (3, 0.5), (4, 0.5), 5, 6, "rest"])
+        clip("sniff", sheet("sniff"), ["rest", 1, 2, 3, 4, 3, 4, 5, 6, "rest"])
+        clip("curl", sheet("curl"), ["rest", 1, 2, (3, 0.7), (4, 0.8), 5, 6, "rest"])
+        clip("stretch", sheet("stretch"), ["rest", 1, 2, 3, (4, 0.6), 5, 6, "rest"])
+        clip("cheer", sheet("cheer", air={3, 4}), ["rest", 1, 2, 3, (4, 0.12), 5, 6, "rest"], hold=0.2+PACE)
+        clip("nap", sheet("nap"), ["rest", 1, 2, (3, 0.8), (4, 0.8), (3, 0.8), (4, 0.8), (3, 0.6), 5, 6, "rest"])
+    elif kind == "cat":
+        clip("greet", sheet("greet"), ["rest", 1, 2, 3, 4, 5, 4, 5, 6, "rest"])
+        clip("groom", sheet("groom"), ["rest", 1, 2, 3, 2, 3, 4, 5, 4, 5, 6, "rest"])
+        clip("stretch", sheet("stretch"), ["rest", 1, 2, 3, (4, 0.6), 5, 6, "rest"])
+        clip("look", sheet("look"), ["rest", 1, 2, (3, 0.5), (4, 0.5), 5, 6, "rest"])
+        clip("swat", sheet("swat"), ["rest", 1, (2, 0.5), 3, 4, 3, 4, 5, 6, "rest"])
+        clip("cheer", sheet("cheer", air={3, 4}), ["rest", 1, 2, 3, (4, 0.12), 5, 6, "rest"], hold=0.2+PACE)
+        clip("nap", sheet("nap"), ["rest", 1, 2, (3, 0.8), (4, 0.8), (3, 0.8), (4, 0.8), (3, 0.6), 5, 6, "rest"])
+    elif kind == "rabbit":
+        clip("greet", sheet("greet"), ["rest", 1, 2, 3, 4, 5, 4, 5, 6, "rest"])
+        clip("sniff", sheet("sniff"), ["rest", 1, 2, 3, 4, 3, 4, 5, 6, "rest"])
+        clip("groom", sheet("groom"), ["rest", 1, 2, 3, 2, 3, (4, 0.6), 5, 6, "rest"])
+        clip("look", sheet("look"), ["rest", 1, 2, (3, 0.6), (4, 0.6), 5, 6, "rest"])
+        clip("cheer", sheet("cheer", air={3, 4}), ["rest", 1, 2, 3, (4, 0.12), 5, 6, "rest"], hold=0.2+PACE)
+        clip("nap", sheet("nap"), ["rest", 1, 2, (3, 0.8), (4, 0.8), (3, 0.8), (4, 0.8), (3, 0.6), 5, 6, "rest"])
+    elif kind == "redpanda":
+        clip("greet", sheet("greet"), ["rest", 1, 2, 3, 4, 5, 4, 5, 3, 6, "rest"])
+        clip("cheer", sheet("cheer"), ["rest", 1, 2, (3, 0.5), (4, 0.4), 5, 6, "rest"])
+        clip("look", sheet("look"), ["rest", 1, 2, (3, 0.5), (4, 0.5), 5, 6, "rest"])
+        clip("groom", sheet("groom"), ["rest", 1, 2, 3, 2, 3, 4, 5, 4, 5, 6, "rest"])
+        clip("hug", sheet("hug"), ["rest", 1, 2, (3, 0.7), (4, 0.7), (3, 0.5), 5, 6, "rest"])
+        clip("stretch", sheet("stretch"), ["rest", 1, 2, 3, (4, 0.6), 5, 6, "rest"])
+        clip("nap", sheet("nap"), ["rest", 1, 2, (3, 0.8), (4, 0.8), (3, 0.8), (4, 0.8), (3, 0.6), 5, 6, "rest"])
     return clips
 
 
@@ -459,6 +504,10 @@ PETS = {
     "spitz": {"rest": (ART / "spitz-rest.webp", key_alpha), "height": 174, "run": "legacy"},
     "otter": {"rest": (SHEETS / "otter-rest.webp", key_green), "width": 214, "run": 206},
     "dachshund": {"rest": (SHEETS / "dachshund-rest.webp", key_green), "width": 226, "run": 226},
+    "hedgehog": {"rest": (SHEETS / "hedgehog-rest.webp", key_green), "width": 204, "run": 204},
+    "cat": {"rest": (SHEETS / "cat-rest.webp", key_green), "height": 172, "run": 214},
+    "rabbit": {"rest": (SHEETS / "rabbit-rest.webp", key_green), "width": 206, "run": 214},
+    "redpanda": {"rest": (SHEETS / "redpanda-rest.webp", key_green), "height": 172, "run": 220},
 }
 
 
@@ -502,7 +551,7 @@ def bake(kind, spec):
         cycle = legacy_run(kind, rest)
         run_steps = [(cycle[0], 0), (cycle[1], 0)]
     else:
-        frames = load_sheet(kind, "run" if kind == "otter" else "walk", 3, 2, rest, width=spec["run"])
+        frames = load_sheet(kind, "run", 3, 2, rest, width=spec["run"])
         # Six drawn strides: show each as drawn, with only a one-frame ease between them,
         # since an optical-flow in-between of swinging legs smears them.
         run_steps = [(pose, 0.058) for pose in frames]

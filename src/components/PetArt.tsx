@@ -8,6 +8,10 @@ export const petNames: Record<PetKind, string> = {
   shiba: 'Shiba Tròn',
   spitz: 'Cún Trắng',
   dachshund: 'Lạp Xưởng',
+  hedgehog: 'Nhím',
+  cat: 'Mèo Tam Thể',
+  rabbit: 'Thỏ Tai Cụp',
+  redpanda: 'Gấu Trúc Đỏ',
 };
 
 export type PetDirection = 'left' | 'right';

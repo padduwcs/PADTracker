@@ -1946,9 +1946,13 @@ button.row-time:hover:not(:disabled),
 .pet-option-name {
   min-height: 30px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 0 4px;
+  padding-inline: 2px;
+  text-align: center;
+  line-height: 1.25;
   font-size: var(--fs-sm);
   font-weight: 600;
 }
@@ -2021,6 +2025,54 @@ button.row-time:hover:not(:disabled),
 }
 :root[data-theme='dark'] .pet-preview[data-kind='dachshund'] .pet-preview-cushion {
   background: linear-gradient(#7d604c, #50403a);
+}
+.pet-preview[data-kind='hedgehog'] {
+  background: radial-gradient(ellipse at 50% 30%, #fbf0e2, #e9d3b6);
+}
+:root[data-theme='dark'] .pet-preview[data-kind='hedgehog'] {
+  background: radial-gradient(ellipse at 50% 30%, #5b4836, #3b302a);
+}
+.pet-preview[data-kind='hedgehog'] .pet-preview-cushion {
+  background: linear-gradient(#f4e2cb, #d5b48e);
+}
+:root[data-theme='dark'] .pet-preview[data-kind='hedgehog'] .pet-preview-cushion {
+  background: linear-gradient(#7f6249, #503f33);
+}
+.pet-preview[data-kind='cat'] {
+  background: radial-gradient(ellipse at 50% 30%, #fdf1e8, #f0d9c6);
+}
+:root[data-theme='dark'] .pet-preview[data-kind='cat'] {
+  background: radial-gradient(ellipse at 50% 30%, #5e4a40, #3c312d);
+}
+.pet-preview[data-kind='cat'] .pet-preview-cushion {
+  background: linear-gradient(#f8e6d6, #dcbba0);
+}
+:root[data-theme='dark'] .pet-preview[data-kind='cat'] .pet-preview-cushion {
+  background: linear-gradient(#81665a, #52423b);
+}
+.pet-preview[data-kind='rabbit'] {
+  background: radial-gradient(ellipse at 50% 30%, #f2edf7, #dcd3e8);
+}
+:root[data-theme='dark'] .pet-preview[data-kind='rabbit'] {
+  background: radial-gradient(ellipse at 50% 30%, #4b4658, #33303f);
+}
+.pet-preview[data-kind='rabbit'] .pet-preview-cushion {
+  background: linear-gradient(#ebe4f2, #c4b8d6);
+}
+:root[data-theme='dark'] .pet-preview[data-kind='rabbit'] .pet-preview-cushion {
+  background: linear-gradient(#6e6782, #47425a);
+}
+.pet-preview[data-kind='redpanda'] {
+  background: radial-gradient(ellipse at 50% 30%, #eef2e4, #d8e0c6);
+}
+:root[data-theme='dark'] .pet-preview[data-kind='redpanda'] {
+  background: radial-gradient(ellipse at 50% 30%, #46503c, #30372b);
+}
+.pet-preview[data-kind='redpanda'] .pet-preview-cushion {
+  background: linear-gradient(#e5ebd6, #bcc9a3);
+}
+:root[data-theme='dark'] .pet-preview[data-kind='redpanda'] .pet-preview-cushion {
+  background: linear-gradient(#667357, #434c39);
 }
 .setting-row > .pet-size {
   flex: none;

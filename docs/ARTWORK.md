@@ -45,18 +45,22 @@ Các chương trình `scripts/cut-otter.py` và `scripts/cut-icons.py` tái tạ
 
 Có bốn pet, mỗi pet có bộ động tác hợp với loài:
 
-| Pet        | Dáng nghỉ              | Động tác                                                                                                            |
-| ---------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Rái cá     | Nằm sấp, đeo tai nghe  | Vẫy chào, đứng thẳng ngó quanh, vỗ tay mừng, chải mặt, chỉnh tai nghe, vươn vai, gật gù theo nhạc khi đang làm việc |
-| Shiba Tròn | Nằm tròn như ổ bánh mì | Vẫy chân, nghiêng đầu, duỗi người, nhảy mừng, vẫy đuôi, ngáp, lăn ngửa bụng, ngủ gật                                |
-| Cún Trắng  | Ngồi, lông xù          | Chắp tay xin xỏ, vẫy chào, nghiêng đầu, chúi người vươn vai, xoay vòng mừng, rũ lông, gãi tai                       |
-| Lạp Xưởng  | Đứng, tai cụp          | Vẫy đuôi chào, nghiêng đầu, vươn vai, nhảy mừng, đánh hơi, đào bới, ngủ gật                                         |
+| Pet         | Dáng nghỉ              | Động tác                                                                                                            |
+| ----------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Rái cá      | Nằm sấp, đeo tai nghe  | Vẫy chào, đứng thẳng ngó quanh, vỗ tay mừng, chải mặt, chỉnh tai nghe, vươn vai, gật gù theo nhạc khi đang làm việc |
+| Shiba Tròn  | Nằm tròn như ổ bánh mì | Vẫy chân, nghiêng đầu, duỗi người, nhảy mừng, vẫy đuôi, ngáp, lăn ngửa bụng, ngủ gật                                |
+| Cún Trắng   | Ngồi, lông xù          | Chắp tay xin xỏ, vẫy chào, nghiêng đầu, chúi người vươn vai, xoay vòng mừng, rũ lông, gãi tai                       |
+| Lạp Xưởng   | Đứng, tai cụp          | Vẫy đuôi chào, nghiêng đầu, vươn vai, nhảy mừng, đánh hơi, đào bới, ngủ gật                                         |
+| Nhím        | Đứng bốn chân, gai nâu | Vẫy chào, ngóc mõm ngó quanh, đánh hơi, cuộn tròn rồi ló mặt ra, vươn vai, nhảy mừng xù gai, ngủ gật                |
+| Mèo Tam Thể | Ngồi, đuôi quấn chân   | Vẫy tay kiểu mèo thần tài, liếm chân rửa mặt, vươn vai, nghiêng đầu, vờn đồ chơi, nhảy cẫng, cuộn tròn ngủ          |
+| Thỏ Tai Cụp | Ngồi tròn, tai cụp     | Ngồi dậy lắc tai chào, đánh hơi, rửa mặt và tai, đứng thẳng ngó quanh, nhảy binky, nằm duỗi ngủ                     |
+| Gấu Trúc Đỏ | Ngồi, đuôi khoanh      | Vẫy chào, đứng thẳng giơ hai tay mừng, nghiêng đầu, rửa mặt, ôm đuôi, vươn vai, ngủ trên đuôi                       |
 
 `src/components/petBehavior.ts` quy định động tác khi bấm pet, khi bắt đầu đếm giờ, khi hoàn thành việc và các động tác pet tự làm lúc rảnh.
 
-Mỗi động tác là một bảng khung hình trong `scripts/art/sheets/`. Một bảng vẽ cùng một nhân vật ở 6 hoặc 8 thời điểm liên tiếp của một chuyển động, trên nền xanh lá thuần. Các bảng được tạo bằng công cụ tạo ảnh của Codex, kèm ảnh dáng nghỉ của pet làm mẫu. Prompt của từng bảng nằm trong `scripts/art/prompts/`. Ảnh mẫu rái cá và lạp xưởng do người dùng cung cấp nằm trong `scripts/art/ref/`. Dáng nghỉ và dáng chạy của Shiba Tròn và Cún Trắng vẫn lấy từ ảnh nguồn cũ trong `scripts/art/`.
+Mỗi động tác là một bảng khung hình trong `scripts/art/sheets/`. Một bảng vẽ cùng một nhân vật ở 6 hoặc 8 thời điểm liên tiếp của một chuyển động, trên nền xanh lá thuần. Các bảng được tạo bằng công cụ tạo ảnh của Codex, kèm ảnh dáng nghỉ của pet làm mẫu. Prompt của từng bảng nằm trong `scripts/art/prompts/`. Ảnh mẫu rái cá, lạp xưởng, nhím, mèo tam thể, thỏ tai cụp và gấu trúc đỏ do người dùng cung cấp nằm trong `scripts/art/ref/`. Dáng nghỉ và dáng chạy của Shiba Tròn và Cún Trắng vẫn lấy từ ảnh nguồn cũ trong `scripts/art/`.
 
-`scripts/render-pets.py` tách nền xanh, đưa mỗi bảng về cùng cỡ với dáng nghỉ, đặt chân lên sàn và căn bàn chân theo khung trước. Sau đó script giữ từng khung vẽ một lúc rồi chuyển nhanh sang khung sau, ở 30 khung hình mỗi giây. Phần lớn thời gian người xem thấy đúng hình đã vẽ, và khung chuyển chỉ là một nhịp ngắn. Khi hai khung khác nhau nhiều, script không trộn hai ảnh mà đổi ảnh ở giữa phần chuyển, để không lộ hai tư thế chồng lên nhau. Dáng chạy thì khác: Shiba Tròn và Cún Trắng chỉ có hai tư thế chạy nên được hòa liền vào nhau, còn rái cá và Lạp Xưởng có sáu bước chạy vẽ sẵn nên mỗi bước được hiện gần như nguyên bản. Tư thế quá cao hoặc quá rộng được vẽ nhỏ lại một chút quanh bàn chân, để không phần nào bị cắt ở mép khung.
+`scripts/render-pets.py` tách nền xanh, đưa mỗi bảng về cùng cỡ với dáng nghỉ, đặt chân lên sàn và căn bàn chân theo khung trước. Sau đó script giữ từng khung vẽ một lúc rồi đổi sang khung sau chỉ trong khoảng hai khung hình, ở 30 khung hình mỗi giây. Người xem luôn thấy đúng hình đã vẽ, chuyển tư thế dứt khoát như hoạt hình từng khung, không có đoạn hình bị kéo giãn trông như chảy. Dáng chạy là sáu bước vẽ sẵn, được căn theo thân chứ không theo bàn chân, để chân chuyển động đúng như hình vẽ. Riêng Shiba Tròn và Cún Trắng chỉ có hai tư thế chạy nên được hòa liền vào nhau. Tư thế quá cao hoặc quá rộng được vẽ nhỏ lại một chút quanh bàn chân, để không phần nào bị cắt ở mép khung.
 
 Để kết xuất lại, cài Pillow, NumPy và `opencv-python-headless` cho Python rồi chạy `python scripts/render-pets.py`, hoặc thêm tên pet để chỉ kết xuất pet đó. Mỗi động tác được lưu thành một ảnh lưới WebP trong `public/art/<pet>/`. `src/components/petClips.json` ghi số khung, thời lượng và số cột của lưới. Ứng dụng chạy hoạt ảnh ngoại tuyến từ các ảnh này.
 

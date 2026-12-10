@@ -1,0 +1,13 @@
+Use your built-in image generation tool to create exactly ONE image, then save it unchanged as hedgehog-run.png in the current working directory (PNG). Do not write code to draw or edit it, and do not post-process the generated pixels.
+
+The image is an animation keyframe sheet, 1536x1024, an invisible grid of exactly 3 columns x 2 rows = 6 equal cells, read left to right, top to bottom. Every cell shows the SAME character: the cute clay/felt hedgehog in the attached reference (round body covered in soft layered brown and caramel spines with light tips, cream fuzzy face and belly, small rounded ears, pointed snout with a tiny dark brown nose, closed smiling crescent eyes, short pale paws, soft matte felt texture). Keep identical proportions, colors, materials, face, lighting (soft studio light from upper left) and the SAME size in every cell, as if every cell were a frame of one continuous 3D animation filmed by one fixed camera. Camera: three-quarter side view with the head on the LEFT facing left-front, exactly like the reference.  Every cell keeps the whole character fully inside the cell with clear margin on all sides; nothing crosses into a neighbouring cell.
+
+Frames (consecutive moments, small evenly spaced changes between neighbours):
+1. running, fully EXTENDED stride: both front legs stretched far forward, both hind legs stretched far back, body long and level, all paws off the ground, tiny legs blurring
+2. front paws touching down on the floor line ahead of the chest, hind legs still stretched back and lifted
+3. GATHERED: front legs swept back under the chest, hind legs swung far forward under the belly, body bunched up and rounded, back arched
+4. hind paws planted on the floor under the belly, front legs lifting off and starting to reach forward
+5. pushing off: hind legs straightening backward, front legs reaching forward, body rising and lengthening
+6. almost fully extended again, front legs forward and hind legs back, just leaving the floor
+
+Background: perfectly flat uniform pure chroma-key green (#00FF00) across the whole image; no gradient, no floor, no cast or contact shadow, no grid lines, no borders, no numbers, no text, no motion lines, no extra props unless described.
