@@ -30,11 +30,8 @@ WIDTH, HEIGHT, FLOOR = 256, 196, 183
 HEADROOM = 3
 FPS = 30
 ATLAS_COLUMNS = 16
-# Seconds a keyframe is held, and seconds spent easing into the next one. Most of each beat
-# is motion: a long hold followed by a quick blend reads as stop-and-go.
-HOLD, BLEND = 0.08, 0.3
-# Share of a beat (hold + blend) given to the hold when a clip sets its own beat.
-HOLD_SHARE = 0.22
+# Seconds a keyframe is held, and seconds spent easing into the next one.
+HOLD, BLEND = 0.22, 0.15
 GRID_X, GRID_Y = np.meshgrid(np.arange(WIDTH, dtype=np.float32), np.arange(HEIGHT, dtype=np.float32))
 GREEN = np.array([0, 1, 0], dtype=np.float32)
 
@@ -305,7 +302,10 @@ def iou(a, b):
 class Morph:
     """Optical-flow in-betweens between registered poses."""
 
-    def __init__(self):
+    def __init__(self, swap=True):
+        # swap: change to the next picture halfway when two poses differ a lot. A run
+        # cycle blends instead: its strides follow each other too quickly to swap cleanly.
+        self.swap = swap
         self.flows = {}
         self.optical = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM)
 
@@ -330,18 +330,12 @@ class Morph:
 
         first = warp(a, self.flow(a, b), progress)
         second = warp(b, self.flow(b, a), 1 - progress)
-        if iou(a, b) < 0.85:
-            # Too different to blend without showing two pictures (even a short dissolve
-            # leaves a see-through ear): both warp toward each other and swap halfway.
+        if self.swap and iou(a, b) < 0.85:
+            # Too different to blend without showing two pictures: smear one of them.
             return first if progress < 0.5 else second
-        # The warps carry the motion; the two pictures overlap only briefly in the middle,
-        # so a face drawn a little differently never shows twice for long.
-        weight = float(smooth((progress - 0.3) / 0.4))
-        mixed = first * (1 - weight) + second * weight
+        mixed = first * (1 - progress) + second * progress
         opacity = mixed[..., 3:4]
-        # A part only one pose has (an ear up in one, folded in the other) is shown or not,
-        # never half see-through.
-        solid = smooth((opacity - 0.42) / 0.16)
+        solid = smooth((opacity - 0.34) / 0.32)
         mixed[..., :3] *= solid / np.maximum(opacity, 1e-5)
         mixed[..., 3:4] = solid
         return mixed
@@ -366,23 +360,16 @@ def plant(pose, lift=0.0, widen=0.0, sway=0.0):
                      cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
 
 
-def timeline(steps, loop=False, blend=BLEND, pause=0.3):
-    """Expand (pose, hold) steps into (start, end, from, to, ease) segments.
-
-    Motion slows fully into the first and last pose and into a pose held for a pause;
-    through the keyframes in between it only slows a little, so it flows on.
-    """
+def timeline(steps, loop=False, blend=BLEND):
+    """Expand (pose, hold) steps into (start, end, from, to) segments."""
     segments, time = [], 0.0
-    following_steps = steps[1:] + (steps[:1] if loop else [])
-    pairs = list(zip(steps, following_steps))
-    for index, ((pose, hold), (following, next_hold)) in enumerate(pairs):
+    pairs = list(zip(steps, steps[1:] + (steps[:1] if loop else [])))
+    for (pose, hold), (following, _) in pairs:
         if hold:
-            segments.append((time, time + hold, pose, pose, 1.0))
+            segments.append((time, time + hold, pose, pose))
             time += hold
         if following is not pose:
-            settle = (not loop and (index == 0 or index == len(pairs) - 1)) or \
-                hold >= pause or next_hold >= pause
-            segments.append((time, time + blend, pose, following, 1.0 if settle else 0.55))
+            segments.append((time, time + blend, pose, following))
             time += blend
     return segments, time
 
@@ -392,11 +379,10 @@ def render(segments, seconds, morph, loop):
     frames = []
     for index in range(count if loop else count + 1):
         time = seconds * index / count
-        for number, (start, end, a, b, ease) in enumerate(segments):
-            if time <= end or number == len(segments) - 1:
+        for start, end, a, b in segments:
+            if time <= end or (start, end, a, b) == segments[-1]:
                 progress = 0 if end == start else min(1, (time - start) / (end - start))
-                eased = ease * smooth(progress) + (1 - ease) * progress
-                pose = morph.between(a, b, float(eased))
+                pose = morph.between(a, b, float(smooth(progress)))
                 break
         # A slow breath keeps held keyframes from looking frozen.
         frames.append(fit(plant(pose, lift=0.006 * (1 - cos(tau * time / 1.7)) / 2)))
@@ -425,18 +411,15 @@ def gestures(kind, rest):
 
     clips = {}
 
-    def clip(name, poses, sequence, loop=False, beat=None):
-        # beat: seconds from one keyframe to the next, for a clip quicker or slower than
-        # the default HOLD + BLEND.
-        hold, blend = (HOLD, BLEND) if beat is None else (beat * HOLD_SHARE, beat * (1 - HOLD_SHARE))
+    def clip(name, poses, sequence, loop=False, hold=HOLD, blend=BLEND):
         clips[name] = (steps(poses, sequence, hold), loop, blend)
 
     if kind == "shiba":
         clip("greet", sheet("greet"), ["rest", 1, 2, 3, 4, 5, 4, 5, 3, 6, "rest"])
         clip("look", sheet("look"), ["rest", 1, 2, (3, 0.5), 4, (4, 0.4), 5, 6, "rest"])
         clip("stretch", sheet("stretch"), ["rest", 1, 2, 3, (4, 0.6), 5, 6, "rest"])
-        clip("cheer", sheet("cheer", air={3, 4}), ["rest", 1, 2, 3, (4, 0.12), 5, 6, "rest"], beat=0.35)
-        clip("wag", sheet("wag"), ["rest", 1, 2, 3, 4, 5, 2, 3, 6, "rest"], beat=0.35)
+        clip("cheer", sheet("cheer", air={3, 4}), ["rest", 1, 2, 3, (4, 0.12), 5, 6, "rest"], hold=0.2)
+        clip("wag", sheet("wag"), ["rest", 1, 2, 3, 4, 5, 2, 3, 6, "rest"], hold=0.2)
         clip("yawn", sheet("yawn"), ["rest", 1, 2, 3, (4, 0.6), 5, (6, 0.4), "rest"])
         clip("roll", sheet("roll", 4, 2), ["rest", 1, 2, 3, 4, (5, 0.4), 4, 5, 6, 7, 8, "rest"])
         nap = sheet("nap")
@@ -445,26 +428,27 @@ def gestures(kind, rest):
         clip("greet", sheet("greet"), ["rest", 1, 2, 3, 4, 5, 4, 5, 3, 6, "rest"])
         clip("look", sheet("look"), ["rest", 1, 2, (3, 0.5), 4, (4, 0.4), 5, 6, "rest"])
         clip("stretch", sheet("stretch"), ["rest", 1, 2, 3, (4, 0.6), 5, 6, "rest"])
-        clip("spin", sheet("spin", 4, 2, anchor=8), ["rest", 8, 1, 2, 3, 4, 5, 6, 7, 8, "rest"], beat=0.31)
-        clip("shake", sheet("shake"), ["rest", 1, 2, 3, 2, 3, 4, 5, 6, "rest"], beat=0.33)
+        clip("spin", sheet("spin", 4, 2, anchor=8), ["rest", 8, 1, 2, 3, 4, 5, 6, 7, 8, "rest"], hold=0.16)
+        clip("shake", sheet("shake"), ["rest", 1, 2, 3, 2, 3, 4, 5, 6, "rest"], hold=0.18)
         clip("beg", sheet("beg"), ["rest", 1, 2, 3, 4, 3, 4, 5, 6, "rest"])
-        clip("scratch", sheet("scratch"), ["rest", 1, 2, 3, 4, 3, 4, 3, 5, 6, "rest"], beat=0.33)
+        clip("scratch", sheet("scratch"), ["rest", 1, 2, 3, 4, 3, 4, 3, 5, 6, "rest"], hold=0.18)
     elif kind == "otter":
         clip("greet", sheet("greet"), ["rest", 1, 2, 3, 4, 5, 4, 5, 3, 6, "rest"])
         clip("look", sheet("look"), ["rest", 1, 2, (3, 0.6), (4, 0.6), 5, 6, "rest"])
-        clip("cheer", sheet("cheer"), ["rest", 1, 2, 3, 4, 5, 4, 5, 6, "rest"], beat=0.33)
+        clip("cheer", sheet("cheer"), ["rest", 1, 2, 3, 4, 5, 4, 5, 6, "rest"], hold=0.18)
         clip("groom", sheet("groom"), ["rest", 1, 2, 3, 2, 3, 4, 5, 6, "rest"])
         clip("headphones", sheet("headphones"), ["rest", 1, 2, (3, 0.5), (4, 0.5), 5, 6, "rest"])
         clip("stretch", sheet("stretch"), ["rest", 1, 2, 3, (4, 0.6), 5, 6, "rest"])
         music = sheet("music")
-        clip("music", music, [1, 2, 3, 4, 5, 6], loop=True, beat=0.34)
+        # Bobbing to the beat reads best as crisp stop-motion steps.
+        clip("music", music, [1, 2, 3, 4, 5, 6], loop=True, hold=0.26, blend=0.05)
     elif kind == "dachshund":
-        clip("greet", sheet("greet"), ["rest", 1, 2, 3, 2, 3, 4, 5, 6, "rest"], beat=0.35)
+        clip("greet", sheet("greet"), ["rest", 1, 2, 3, 2, 3, 4, 5, 6, "rest"], hold=0.2)
         clip("look", sheet("look"), ["rest", 1, 2, (3, 0.5), 4, (4, 0.4), 5, 6, "rest"])
         clip("stretch", sheet("stretch"), ["rest", 1, 2, 3, (4, 0.6), 5, 6, "rest"])
-        clip("cheer", sheet("cheer", air={3, 4}), ["rest", 1, 2, 3, (4, 0.12), 5, 6, "rest"], beat=0.35)
+        clip("cheer", sheet("cheer", air={3, 4}), ["rest", 1, 2, 3, (4, 0.12), 5, 6, "rest"], hold=0.2)
         clip("sniff", sheet("sniff"), ["rest", 1, 2, 3, 4, 3, 4, 5, 6, "rest"])
-        clip("dig", sheet("dig"), ["rest", 1, 2, 3, 4, 3, 4, 3, 4, 5, 6, "rest"], beat=0.32)
+        clip("dig", sheet("dig"), ["rest", 1, 2, 3, 4, 3, 4, 3, 4, 5, 6, "rest"], hold=0.17)
         nap = sheet("nap")
         clip("nap", nap, ["rest", 1, 2, (3, 0.8), (4, 0.8), (3, 0.8), (4, 0.8), (3, 0.6), 5, 6, "rest"])
     return clips
@@ -519,10 +503,13 @@ def bake(kind, spec):
         run_steps = [(cycle[0], 0), (cycle[1], 0)]
     else:
         frames = load_sheet(kind, "run" if kind == "otter" else "walk", 3, 2, rest, width=spec["run"])
-        run_steps = [(pose, 0) for pose in frames]
-    # The run cycle is all in-betweens, quick enough to read as one continuous motion.
-    segments, seconds = timeline(run_steps, loop=True, blend=0.58 / len(run_steps))
-    save(kind, "run", render(segments, seconds, morph, True), seconds, True, manifest)
+        # Six drawn strides: show each as drawn, with only a one-frame ease between them,
+        # since an optical-flow in-between of swinging legs smears them.
+        run_steps = [(pose, 0.058) for pose in frames]
+    # Two poses need in-betweens to read as running; six drawn strides barely do.
+    blend = 0.58 / len(run_steps) - run_steps[0][1]
+    segments, seconds = timeline(run_steps, loop=True, blend=blend)
+    save(kind, "run", render(segments, seconds, Morph(swap=False), True), seconds, True, manifest)
 
     for clip, (clip_steps, loop, blend) in gestures(kind, rest).items():
         segments, seconds = timeline(clip_steps, loop, blend)
