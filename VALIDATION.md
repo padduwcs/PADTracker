@@ -23,7 +23,7 @@ Trên màn hình GNOME thật, các bước sau được kiểm tra thêm bằng
 - Cửa sổ chính nhận focus khi mở. Pet hiện mà không giành focus, luôn nổi trên cùng, có mặt trên mọi workspace và không xuất hiện trên dock hay trong Alt+Tab.
 - Tệp autostart đạt `desktop-file-validate`. Chạy tệp này bằng `gio launch` mở PADTracker ở chế độ nền, chỉ hiện pet.
 
-Gói `.deb` giải được phụ thuộc khi giả lập cài bằng apt. AppImage mở được khi có FUSE 2 hoặc với `APPIMAGE_EXTRACT_AND_RUN=1`. Việc cài gói `.deb` thật và đăng nhập lại chưa được kiểm tra.
+Gói `.deb` cài bằng apt trên chính máy này. Mục PADTracker trong menu đạt `desktop-file-validate` và mở thẳng qua XWayland. Hồ sơ AppArmor được nạp, nên Electron chạy trong sandbox thật: renderer có user namespace riêng và seccomp, không cần `--no-sandbox`, và tăng tốc GPU vẫn bật. AppImage mở được khi có FUSE 2 hoặc với `APPIMAGE_EXTRACT_AND_RUN=1`. Việc đăng nhập lại để thử tự khởi động chưa được kiểm tra, thay vào đó tệp autostart được chạy bằng `gio launch`.
 
 ## Kết quả bản 1.2.1
 
