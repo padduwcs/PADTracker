@@ -1,5 +1,12 @@
 # Lịch sử thay đổi
 
+## 1.4.0
+
+- Chọn giữa Rái cá, Shiba Tròn và Cún Trắng trong Cài đặt. PADTracker ghi nhớ pet đã chọn.
+- Kéo pet để di chuyển và xem pet chạy theo hướng con trỏ. Pet còn có thể vẫy chân, duỗi người, ngoái nhìn và mừng khi hoàn thành việc.
+- Rê chuột hoặc dùng bàn phím để hiện thẻ đồng hồ. Thẻ thu gọn khi rời pet và danh sách đã đóng.
+- Tắt chuông công việc bằng nút loa nhỏ bên cạnh pet, kể cả khi thẻ đồng hồ đang ẩn.
+
 ## 1.3.4
 
 - Hiện đầy đủ thời gian và thanh tiến độ của việc đang chọn trong danh sách pet.
