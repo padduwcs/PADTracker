@@ -679,7 +679,7 @@ try {
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   const petOptions = page.getByRole('group', { name: 'Chọn thú cưng' });
   const otterOption = petOptions.getByRole('button', { name: 'Rái cá', exact: true });
-  const shibaOption = petOptions.getByRole('button', { name: 'Shiba vàng', exact: true });
+  const shibaOption = petOptions.getByRole('button', { name: 'Shiba Tròn', exact: true });
   const desktopArt = pet.locator('.pet-art');
   await expect(otterOption).toHaveAttribute('aria-pressed', 'true');
   await shibaOption.click();
@@ -705,6 +705,9 @@ try {
   await expect(shibaPreview.locator('.shiba-sprite')).toHaveCSS('background-image', /dance\.webp/);
   await testTrick.click();
   await expect(shibaPreview).toHaveAttribute('data-pet-motion', 'stretch');
+  await testTrick.click();
+  await expect(shibaPreview).toHaveAttribute('data-pet-motion', 'greet');
+  await expect(shibaPreview.locator('.shiba-sprite')).toHaveCSS('background-image', /greet\.webp/);
   await expect(shibaPreview).toHaveAttribute('data-pet-motion', 'idle');
   await expect(desktopArt).toHaveAttribute('data-pet-motion', /dance|stretch|greet/, {
     timeout: 14500,

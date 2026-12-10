@@ -5,7 +5,7 @@ import clips from './petClips.json';
 
 export const petNames: Record<PetKind, string> = {
   otter: 'Rái cá',
-  shiba: 'Shiba vàng',
+  shiba: 'Shiba Tròn',
 };
 
 type Clip = keyof typeof clips;
