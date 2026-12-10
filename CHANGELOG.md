@@ -1,5 +1,15 @@
 # Lịch sử thay đổi
 
+## 1.6.0
+
+- Thêm bốn pet mới:
+  - **Nhím** vẫy chào, đánh hơi, cuộn tròn thành quả bóng gai rồi ló mặt ra, nhảy mừng xù gai.
+  - **Mèo Tam Thể** vẫy tay như mèo thần tài, liếm chân rửa mặt, vờn đồ chơi, vươn vai và cuộn tròn ngủ.
+  - **Thỏ Tai Cụp** ngồi dậy lắc tai, rửa mặt và tai, đứng thẳng ngó quanh, nhảy binky và nằm duỗi ngủ.
+  - **Gấu Trúc Đỏ** vẫy chào, đứng thẳng giơ hai tay khi bạn hoàn thành việc, ôm chiếc đuôi bông và ngủ trên đuôi.
+- Pet chuyển tư thế dứt khoát như hoạt hình từng khung, luôn hiện đúng hình đã vẽ, không còn đoạn hình bị kéo giãn trông như chảy.
+- Lạp Xưởng có dáng chạy mới: bốn chân sải đúng nhịp phi, không còn chân đứng yên.
+
 ## 1.5.2
 
 - Động tác của pet trở lại tự nhiên: pet hiện đúng các tư thế đã vẽ và chuyển nhanh giữa chúng, thay vì kéo giãn hình ảnh giữa hai tư thế khiến chân tay trông như bị chảy.
