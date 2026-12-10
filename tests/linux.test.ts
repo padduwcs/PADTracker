@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { autostartEntry, autostartPath, execArgument, setAutostart } from '../electron/linux';
 
@@ -32,10 +32,10 @@ describe('Linux autostart', () => {
 
   it('follows XDG_CONFIG_HOME when it is an absolute path', () => {
     expect(autostartPath({ XDG_CONFIG_HOME: '/srv/config' })).toBe(
-      '/srv/config/autostart/padtracker.desktop',
+      join('/srv/config', 'autostart', 'padtracker.desktop'),
     );
-    expect(autostartPath({ XDG_CONFIG_HOME: 'relative' })).toMatch(
-      /\/\.config\/autostart\/padtracker\.desktop$/,
+    expect(autostartPath({ XDG_CONFIG_HOME: 'relative' })).toBe(
+      join(homedir(), '.config', 'autostart', 'padtracker.desktop'),
     );
   });
 
