@@ -531,7 +531,9 @@ if __name__ == "__main__":
     for pet in PETS:
         if pet not in manifest:
             continue
-        clips = ",\n".join(f'    "{name}": {json.dumps(data, separators=(", ", ": "))}'
-                           for name, data in manifest[pet].items())
+        # Written the way Prettier formats it, so a re-bake leaves no formatting diff.
+        clips = ",\n".join(
+            f'    "{name}": {{ ' + ", ".join(f'"{k}": {json.dumps(v)}' for k, v in data.items()) + " }"
+            for name, data in manifest[pet].items())
         lines.append(f'  "{pet}": {{\n{clips}\n  }}')
     CLIPS_FILE.write_text("{\n" + ",\n".join(lines) + "\n}\n", newline="\n")
