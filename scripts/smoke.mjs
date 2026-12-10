@@ -26,6 +26,10 @@ async function launch() {
   });
   instance.on('window', (page) => {
     page.on('pageerror', (error) => errors.push(error.message));
+    // A render error is caught and the window reloads, so it surfaces only in the console.
+    page.on('console', (message) => {
+      if (message.type() === 'error') errors.push(message.text());
+    });
   });
   try {
     await instance.firstWindow();
@@ -746,7 +750,15 @@ try {
   await showPetDock();
   await expect(pet.getByRole('button', { name: 'Chơi với pet' })).toBeDisabled();
   await pet.emulateMedia({ reducedMotion: 'no-preference' });
+  await testTrick.click();
+  await expect(shibaPreview).toHaveAttribute('data-pet-motion', 'look');
+  await testTrick.click();
+  await expect(shibaPreview).toHaveAttribute('data-pet-motion', 'yawn');
+  // Switching pets mid-gesture: the otter has no yawn and must simply start from idle.
   await otterOption.click();
+  await expect(otterOption.locator('.pet-art')).toHaveAttribute('data-pet-motion', 'idle');
+  await expect(otterOption.locator('.pet-atlas')).toHaveCSS('background-image', /otter\//);
+  check(true, 'Switching pets in the middle of a gesture keeps the new pet on screen');
   await expect(desktopArt).toHaveAttribute('data-pet-kind', 'otter');
   await showPetDock();
   const playWithPet = pet.getByRole('button', { name: 'Chơi với pet' });
@@ -782,6 +794,8 @@ try {
   await page.mouse.move(450, 30);
   await leavePet();
   await pet.screenshot({ path: join(output, 'dachshund-desktop.png'), omitBackground: true });
+  const spriteTop = await sprite.evaluate((node) => node.getBoundingClientRect().top);
+  check(spriteTop >= 8, `The pet window leaves room above the tallest pose (${spriteTop}px)`);
   await spitzOption.click();
   await expect(desktopArt).toHaveAttribute('data-pet-kind', 'spitz');
   check(

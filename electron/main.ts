@@ -98,13 +98,16 @@ else {
   }
   // Pet window size at 100 %; the renderer zooms its content by settings.petScale.
   const PET_WIDTH = 330;
-  const PET_HEIGHTS: Record<PetWindowMode, number> = { pet: 166, dock: 262, list: 520 };
+  // The top 12 px stay empty (see .desktop-pet) so a pet standing up tall is never cut off.
+  const PET_HEIGHTS: Record<PetWindowMode, number> = { pet: 178, dock: 274, list: 532 };
   let petMode: PetWindowMode = 'pet';
   let petShowAlarm = false;
   /** Where the collapsed pet was before its panel pushed it up, to return there on collapse. */
   let petRestY: number | null = null;
   let petDrag: ReturnType<typeof setInterval> | undefined;
   let petTopmost: ReturnType<typeof setInterval> | undefined;
+  /** The pet was hidden from Settings, the tray or its own × button. */
+  let petTurnedOff = false;
   /** How often the pet reclaims the top of the z-order from other always-on-top windows. */
   const PET_TOPMOST_INTERVAL = 1500;
   function petSize(mode = petMode) {
@@ -176,6 +179,11 @@ else {
     pet.setAlwaysOnTop(true, 'screen-saver');
     pet.moveTop();
   }
+  function reloadPet() {
+    if (!pet || pet.isDestroyed() || quitting) return;
+    petMode = 'pet';
+    pet.webContents.reload();
+  }
   function createPet() {
     petMode = 'pet';
     pet = new BrowserWindow({
@@ -194,12 +202,17 @@ else {
       if (store.settings().petVisible) pet?.showInactive();
     });
     pet.on('show', keepPetOnTop);
+    // A crashed or killed renderer leaves the transparent window empty: load it again.
+    pet.webContents.on('render-process-gone', (_event, details) => {
+      if (details.reason !== 'clean-exit' && !quitting) reloadPet();
+    });
     pet.on('always-on-top-changed', (_event, onTop) => {
       if (!onTop) setImmediate(keepPetOnTop);
     });
     pet.on('close', (e) => {
       if (!quitting) {
         e.preventDefault();
+        petTurnedOff = true;
         pet?.hide();
         store.execute({ type: 'settings', settings: { petVisible: false } });
         broadcast();
@@ -279,8 +292,16 @@ else {
       });
     if (s.petVisible) {
       if (!pet) createPet();
-      else pet.showInactive();
-    } else pet?.hide();
+      else if (petTurnedOff) {
+        // Turning the pet back on also redraws it, whatever state it was left in.
+        petTurnedOff = false;
+        pet.webContents.once('did-finish-load', () => pet?.showInactive());
+        reloadPet();
+      }
+    } else if (pet && !petTurnedOff) {
+      petTurnedOff = true;
+      pet.hide();
+    }
     if (s.alwaysOnTop) keepPetOnTop();
     else pet?.setAlwaysOnTop(false);
   }
@@ -593,6 +614,10 @@ else {
     }
   });
   app.on('window-all-closed', () => {});
+  // Transparent windows can stay blank after the GPU process restarts: redraw the pet.
+  app.on('child-process-gone', (_event, details) => {
+    if (details.type === 'GPU') setTimeout(reloadPet, 500);
+  });
   app.on('before-quit', () => {
     quitting = true;
     clearInterval(timer);
