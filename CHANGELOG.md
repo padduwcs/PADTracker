@@ -1,5 +1,13 @@
 # Lịch sử thay đổi
 
+## 1.5.0
+
+- Thêm pet **Lạp Xưởng**: vẫy đuôi chào, nghiêng đầu, vươn vai, nhảy mừng, đánh hơi, đào bới và ngủ gật.
+- Rái cá được làm lại thành bản toàn thân, nằm sấp đeo tai nghe. Rái cá vẫy chào, đứng thẳng ngó quanh, vỗ tay mừng, chải mặt, chỉnh tai nghe, vươn vai và gật gù theo nhạc trong lúc bạn làm việc.
+- Shiba Tròn có thêm vẫy đuôi, ngáp, lăn ngửa bụng và ngủ gật. Cún Trắng có thêm chắp tay xin xỏ, xoay vòng mừng, rũ lông và gãi tai.
+- Mọi động tác được vẽ lại thành chuỗi khung liền nhau, nên chuyển động mượt, chậm rãi hơn và không còn cảnh hai tư thế chồng lên nhau.
+- Mỗi pet phản ứng theo cách riêng khi được bấm, khi bạn bắt đầu đếm giờ và khi hoàn thành việc. **Thử động tác** cho xem lần lượt mọi động tác của pet đang chọn.
+
 ## 1.4.1
 
 - Shiba Tròn và Cún Trắng chuyển tư thế dứt khoát hơn, không còn khung hình chồng hai tư thế. Pet vẫy chân thật khi chào và lấy đà trước khi nhảy mừng.
