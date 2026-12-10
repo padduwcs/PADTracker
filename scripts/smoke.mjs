@@ -280,21 +280,18 @@ try {
     'Switch task and preserve accumulated actual time',
   );
   await pet.waitForSelector('.desktop-pet');
-  const head = pet.locator('.otter-head');
-  await expect(head).toHaveCSS('animation-name', 'otter-focus');
+  const otterArt = pet.locator('.pet-art');
+  const otterSprite = otterArt.locator('.pet-atlas');
+  // Starting a task: the otter settles its headphones, then bobs to the music.
+  await expect(otterArt).toHaveAttribute('data-pet-motion', 'music', { timeout: 6000 });
   await expect(pet.locator('.pet-notes img')).toHaveCount(2);
-  const paws = pet.locator('.otter-body');
-  const pawBounds = await paws.boundingBox();
-  const pose = await head.evaluate((node) => getComputedStyle(node).transform);
-  await expect.poll(() => head.evaluate((node) => getComputedStyle(node).transform)).not.toBe(pose);
-  await expect.poll(() => paws.boundingBox()).toEqual(pawBounds);
-  await pet.getByRole('button', { name: 'Mở bảng điều khiển pet' }).hover();
-  await expect(head).toHaveCSS('rotate', '-1.35deg');
-  await pet.mouse.move(1, 1);
+  await expect(otterSprite).toHaveCSS('background-image', /otter\/music\.webp/);
+  const beat = await otterSprite.getAttribute('data-frame');
+  await expect.poll(() => otterSprite.getAttribute('data-frame')).not.toBe(beat);
   await pet.emulateMedia({ reducedMotion: 'reduce' });
-  await expect(head).toHaveCSS('animation-name', 'none');
+  await expect(otterSprite).toHaveCSS('background-image', /otter\/rest\.webp/);
   await pet.emulateMedia({ reducedMotion: 'no-preference' });
-  check(true, 'The otter moves its head with its paws planted and respects reduced motion');
+  check(true, 'The otter bobs to its music while a task runs and respects reduced motion');
   check(
     await pet.evaluate(
       () => getComputedStyle(document.documentElement).backgroundColor === 'rgba(0, 0, 0, 0)',
@@ -308,7 +305,7 @@ try {
   await expect
     .poll(() => page.evaluate(async () => (await window.pad.getState()).active))
     .toBeNull();
-  await expect(head).toHaveCSS('animation-name', 'otter-breathe');
+  await expect(otterArt).toHaveAttribute('data-pet-motion', 'idle');
   check(true, 'Pet and main window share one timer in real time');
   const collapsedSlider = petDock.getByRole('slider', {
     name: 'Chỉnh thời gian đã làm của Học tiếng Anh',
@@ -713,13 +710,14 @@ try {
   const otterOption = petOptions.getByRole('button', { name: 'Rái cá', exact: true });
   const shibaOption = petOptions.getByRole('button', { name: 'Shiba Tròn', exact: true });
   const spitzOption = petOptions.getByRole('button', { name: 'Cún Trắng', exact: true });
+  const dachshundOption = petOptions.getByRole('button', { name: 'Lạp Xưởng', exact: true });
   const desktopArt = pet.locator('.pet-art');
   await expect(otterOption).toHaveAttribute('aria-pressed', 'true');
   await shibaOption.click();
   await expect(shibaOption).toHaveAttribute('aria-pressed', 'true');
   await expect(desktopArt).toHaveAttribute('data-pet-kind', 'shiba');
   const sprite = desktopArt.locator('.pet-atlas');
-  await expect(sprite).toHaveCSS('animation-name', 'pet-frames');
+  await expect(sprite).toHaveCSS('background-image', /shiba\/idle\.webp/);
   const initialFrame = await sprite.evaluate((node) => getComputedStyle(node).backgroundPosition);
   await expect
     .poll(() => sprite.evaluate((node) => getComputedStyle(node).backgroundPosition))
@@ -732,15 +730,15 @@ try {
   const testTrick = page.getByRole('button', { name: 'Thử động tác', exact: true });
   await testTrick.click();
   const shibaPreview = shibaOption.locator('.pet-art');
-  await expect(shibaPreview).toHaveAttribute('data-pet-motion', 'stretch');
-  await expect(shibaPreview.locator('.pet-atlas')).toHaveCSS('background-image', /stretch\.webp/);
-  await testTrick.click();
   await expect(shibaPreview).toHaveAttribute('data-pet-motion', 'greet');
   await expect(shibaPreview.locator('.pet-atlas')).toHaveCSS('background-image', /greet\.webp/);
   await testTrick.click();
-  await expect(shibaPreview).toHaveAttribute('data-pet-motion', 'look');
+  await expect(shibaPreview).toHaveAttribute('data-pet-motion', 'wag');
+  await expect(shibaPreview.locator('.pet-atlas')).toHaveCSS('background-image', /wag\.webp/);
+  await testTrick.click();
+  await expect(shibaPreview).toHaveAttribute('data-pet-motion', 'stretch');
   await expect(shibaPreview).toHaveAttribute('data-pet-motion', 'idle');
-  await expect(desktopArt).toHaveAttribute('data-pet-motion', /stretch|greet|look/, {
+  await expect(desktopArt).toHaveAttribute('data-pet-motion', /wag|stretch|look|yawn|roll|nap/, {
     timeout: 14500,
   });
   await pet.emulateMedia({ reducedMotion: 'reduce' });
@@ -753,15 +751,12 @@ try {
   await showPetDock();
   const playWithPet = pet.getByRole('button', { name: 'Chơi với pet' });
   await playWithPet.click();
-  await expect(desktopArt).toHaveAttribute('data-pet-motion', /stretch|greet|look/);
-  const otterGesture = await desktopArt.getAttribute('data-pet-motion');
-  await expect(
-    desktopArt.locator(otterGesture === 'look' ? '.otter-head' : '.otter-motion'),
-  ).toHaveCSS('animation-name', `otter-${otterGesture}`);
+  await expect(desktopArt).toHaveAttribute('data-pet-motion', 'greet');
+  await expect(sprite).toHaveCSS('background-image', /otter\/greet\.webp/);
   await spitzOption.click();
   await expect(spitzOption).toHaveAttribute('aria-pressed', 'true');
   await expect(desktopArt).toHaveAttribute('data-pet-kind', 'spitz');
-  await expect(sprite).toHaveCSS('background-image', /spitz\/(idle|stretch|greet|look)\.webp/);
+  await expect(sprite).toHaveCSS('background-image', /spitz\/\w+\.webp/);
   await showPetDock();
   const grab = await petCharacter.boundingBox();
   const grabX = grab.x + grab.width / 2;
@@ -780,6 +775,15 @@ try {
     true,
     'The new pet runs in either direction while dragged and stops without opening the list',
   );
+  await dachshundOption.click();
+  await expect(dachshundOption).toHaveAttribute('aria-pressed', 'true');
+  await expect(desktopArt).toHaveAttribute('data-pet-kind', 'dachshund');
+  await expect(sprite).toHaveCSS('background-image', /dachshund\/idle\.webp/);
+  await page.mouse.move(450, 30);
+  await leavePet();
+  await pet.screenshot({ path: join(output, 'dachshund-desktop.png'), omitBackground: true });
+  await spitzOption.click();
+  await expect(desktopArt).toHaveAttribute('data-pet-kind', 'spitz');
   check(
     true,
     'Pet selection updates live, gestures play in both windows, and reduced motion holds a still pose',

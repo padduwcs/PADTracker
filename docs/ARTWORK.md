@@ -4,7 +4,7 @@
 
 ## Rái cá và biểu tượng công việc
 
-Các ảnh WebP trong `public/art/clay/` được tạo bằng công cụ ImageGen tích hợp. Ảnh được cắt sát theo kênh alpha rồi thu nhỏ trước khi đóng gói. Rái cá có hai tư thế, cùng tai nghe xanh, mõm kem và chất liệu đất sét mờ. `otter.webp` dùng cho Desktop Pet, thanh bên và Cài đặt. `otter-laptop.webp` và `desk-props.webp` dùng trong thẻ hẹn giờ ở Hôm nay. Desktop Pet giữ nét nhắm mắt cười. Tai nghe và đầu nhúc nhích trong khi hai chân tựa trên đế. Khi hoàn thành việc, rái cá nhún một lần cùng `spark.webp`. Chuyển động tạm dừng khi kéo pet và tuân theo `prefers-reduced-motion`.
+Các ảnh WebP trong `public/art/clay/` được tạo bằng công cụ ImageGen tích hợp. Ảnh được cắt sát theo kênh alpha rồi thu nhỏ trước khi đóng gói. Rái cá có hai tư thế, cùng tai nghe xanh, mõm kem và chất liệu đất sét mờ. `otter.webp` dùng cho thanh bên. `otter-laptop.webp` và `desk-props.webp` dùng trong thẻ hẹn giờ ở Hôm nay. Rái cá của Desktop Pet là bản toàn thân mới, mô tả ở phần Desktop Pet bên dưới.
 
 Âm báo `public/audio/task-chime.wav` gồm ba nốt tổng hợp với âm lượng nhẹ và khoảng nghỉ giữa các lượt phát.
 
@@ -41,11 +41,24 @@ Các chương trình `scripts/cut-otter.py` và `scripts/cut-icons.py` tái tạ
 
 </details>
 
-## Shiba Tròn và Cún Trắng
+## Desktop Pet
 
-Shiba Tròn giữ dáng tròn bè, mặt lim dim, chân ngắn và đuôi cuộn. Cún Trắng có bờm lông xù và đuôi bông. Ảnh nguồn trong `scripts/art/` gồm dáng nghỉ và bảng sáu tư thế riêng cho từng pet. Bảng Shiba dùng nền xanh để tách nền khi kết xuất. Mỗi động tác giữ rõ từng tư thế gốc và chuyển sang tư thế kế tiếp trong một khung hình, nên không có khung trộn hai ảnh. Khi pet còn chạm sàn, thân chỉ co giãn phía trên bàn chân; pet chỉ dịch chuyển hoặc nghiêng cả người khi đang ở trên không.
+Có bốn pet, mỗi pet có bộ động tác hợp với loài:
 
-Để kết xuất lại hoạt ảnh, cài Pillow, NumPy và `opencv-python-headless` cho Python rồi chạy `python scripts/render-pets.py`. Tệp `src/components/petClips.json` lưu số khung hình và thời lượng. Ứng dụng dùng các dải WebP đã kết xuất trong `public/art/shiba/` và `public/art/spitz/` để chạy ngoại tuyến.
+| Pet        | Dáng nghỉ              | Động tác                                                                                                            |
+| ---------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Rái cá     | Nằm sấp, đeo tai nghe  | Vẫy chào, đứng thẳng ngó quanh, vỗ tay mừng, chải mặt, chỉnh tai nghe, vươn vai, gật gù theo nhạc khi đang làm việc |
+| Shiba Tròn | Nằm tròn như ổ bánh mì | Vẫy chân, nghiêng đầu, duỗi người, nhảy mừng, vẫy đuôi, ngáp, lăn ngửa bụng, ngủ gật                                |
+| Cún Trắng  | Ngồi, lông xù          | Chắp tay xin xỏ, vẫy chào, nghiêng đầu, chúi người vươn vai, xoay vòng mừng, rũ lông, gãi tai                       |
+| Lạp Xưởng  | Đứng, tai cụp          | Vẫy đuôi chào, nghiêng đầu, vươn vai, nhảy mừng, đánh hơi, đào bới, ngủ gật                                         |
+
+`src/components/petBehavior.ts` quy định động tác khi bấm pet, khi bắt đầu đếm giờ, khi hoàn thành việc và các động tác pet tự làm lúc rảnh.
+
+Mỗi động tác là một bảng khung hình trong `scripts/art/sheets/`. Một bảng vẽ cùng một nhân vật ở 6 hoặc 8 thời điểm liên tiếp của một chuyển động, trên nền xanh lá thuần. Các bảng được tạo bằng công cụ tạo ảnh của Codex, kèm ảnh dáng nghỉ của pet làm mẫu. Prompt của từng bảng nằm trong `scripts/art/prompts/`. Ảnh mẫu rái cá và lạp xưởng do người dùng cung cấp nằm trong `scripts/art/ref/`. Dáng nghỉ và dáng chạy của Shiba Tròn và Cún Trắng vẫn lấy từ ảnh nguồn cũ trong `scripts/art/`.
+
+`scripts/render-pets.py` tách nền xanh, đưa mỗi bảng về cùng cỡ với dáng nghỉ, đặt chân lên sàn và căn bàn chân theo khung trước. Sau đó script nối các khung bằng vài khung chuyển ngắn. Hai khung kề nhau chỉ khác một chút, nên phần chuyển trông như cử động liền. Khi hai khung khác nhau nhiều, script không trộn hai ảnh mà kéo giãn một ảnh, để không bao giờ lộ hai tư thế chồng lên nhau.
+
+Để kết xuất lại, cài Pillow, NumPy và `opencv-python-headless` cho Python rồi chạy `python scripts/render-pets.py`, hoặc thêm tên pet để chỉ kết xuất pet đó. Mỗi động tác được lưu thành một ảnh lưới WebP trong `public/art/<pet>/`. `src/components/petClips.json` ghi số khung, thời lượng và số cột của lưới. Ứng dụng chạy hoạt ảnh ngoại tuyến từ các ảnh này.
 
 ## Logo và phông chữ
 

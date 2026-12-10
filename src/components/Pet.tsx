@@ -56,7 +56,8 @@ export default function Pet({
   const { petKind, petScale: scale, petVisible } = state.settings;
   const dockOpen = expanded || (!dragging && (hovered || keyboardWithin || dockPressed));
   const mode: PetWindowMode = !petVisible ? 'pet' : expanded ? 'list' : dockOpen ? 'dock' : 'pet';
-  const { action, canAnimate, play, playNext, stop } = usePetMotion({
+  const { action, canAnimate, react, playNext, stop } = usePetMotion({
+    kind: petKind,
     enabled: petVisible,
     ambient: !state.active && !expanded && !dragging && !state.alarm,
   });
@@ -65,9 +66,15 @@ export default function Pet({
   ).length;
   const lastDone = useRef(done);
   useEffect(() => {
-    if (done > lastDone.current) play('cheer');
+    if (done > lastDone.current) react('done');
     lastDone.current = done;
-  }, [done, play]);
+  }, [done, react]);
+  const activeTask = state.active?.taskId ?? null;
+  const lastActive = useRef(activeTask);
+  useEffect(() => {
+    if (activeTask && activeTask !== lastActive.current) react('start');
+    lastActive.current = activeTask;
+  }, [activeTask, react]);
   useEffect(() => window.pad.onPetAlarmSide(setAlarmSide), []);
   useEffect(() => {
     void window.pad.petResize(mode);
@@ -200,7 +207,7 @@ export default function Pet({
             onLostPointerCapture={endPress}
             onClick={(e) => {
               if (e.detail === 0 || !ignoreClick.current) {
-                play('greet');
+                react('click');
                 setExpanded((open) => !open);
               }
             }}
