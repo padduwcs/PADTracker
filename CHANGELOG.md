@@ -1,5 +1,13 @@
 # Lịch sử thay đổi
 
+## 1.4.1
+
+- Shiba Tròn và Cún Trắng chuyển tư thế dứt khoát hơn, không còn khung hình chồng hai tư thế. Pet vẫy chân thật khi chào và lấy đà trước khi nhảy mừng.
+- Khi đứng yên, pet chỉ phập phồng theo nhịp thở, chân vẫn đặt trên sàn.
+- Cún Trắng to hơn để cân với Rái cá và Shiba Tròn.
+- Bỏ động tác nhảy múa.
+- Khi bật **Luôn nổi lên trên**, pet tự trở lại lớp trên cùng nếu cửa sổ khác che mất.
+
 ## 1.4.0
 
 - Chọn giữa Rái cá, Shiba Tròn và Cún Trắng trong Cài đặt. PADTracker ghi nhớ pet đã chọn.
