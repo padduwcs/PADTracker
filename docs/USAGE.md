@@ -31,7 +31,7 @@ Khi thời gian chạm mốc dự kiến, việc hiện **Đạt mục tiêu**. 
 
 ## Pet và khay hệ thống
 
-- Chọn **Rái cá**, **Shiba Tròn** hoặc **Cún Trắng** trong phần **Desktop Pet** của Cài đặt. Bấm **Thử động tác** để xem pet nhảy, duỗi người, vẫy chào hoặc ngoái nhìn. PADTracker lưu pet bạn chọn.
+- Chọn **Rái cá**, **Shiba Tròn** hoặc **Cún Trắng** trong phần **Desktop Pet** của Cài đặt. Bấm **Thử động tác** để xem pet duỗi người, vẫy chào hoặc ngoái nhìn. PADTracker lưu pet bạn chọn.
 - Rê chuột vào pet hoặc chọn pet bằng bàn phím để hiện đồng hồ và các nút. Kéo thanh dưới đồng hồ để chỉnh thời gian. Bấm pet hoặc thẻ đồng hồ để mở danh sách và bấm vào số giờ trong danh sách để nhập chính xác. Thẻ thu lại khi bạn rời pet và danh sách đã đóng.
 - Viền thẻ đồng hồ chuyển đỏ khi kế hoạch vượt thời gian còn lại. Khi có báo việc, một nút loa sẽ xuất hiện bên cạnh pet. Bấm nút loa để tắt chuông.
 - Giữ chuột và kéo pet để di chuyển. Pet chạy theo hướng kéo, tự đổi động tác lúc rảnh và reo mừng khi bạn hoàn thành việc. Nếu hệ thống bật giảm chuyển động, pet sẽ giữ tư thế tĩnh.

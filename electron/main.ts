@@ -104,6 +104,9 @@ else {
   /** Where the collapsed pet was before its panel pushed it up, to return there on collapse. */
   let petRestY: number | null = null;
   let petDrag: ReturnType<typeof setInterval> | undefined;
+  let petTopmost: ReturnType<typeof setInterval> | undefined;
+  /** How often the pet reclaims the top of the z-order from other always-on-top windows. */
+  const PET_TOPMOST_INTERVAL = 1500;
   function petSize(mode = petMode) {
     const scale = store.settings().petScale;
     return {
@@ -161,6 +164,18 @@ else {
     pet.setBounds(core);
     pet.webContents.send('pet:alarm-side', side);
   }
+  /**
+   * Windows lets any other always-on-top window (the taskbar, Start, another app) cover the
+   * pet, and does not raise it again. Reapply the highest level and move the pet back above
+   * them without taking focus. The tray flyout is left on top while it is open.
+   */
+  function keepPetOnTop() {
+    if (!pet || pet.isDestroyed() || !pet.isVisible()) return;
+    if (!store.settings().alwaysOnTop) return;
+    if (flyout?.isVisible()) return;
+    pet.setAlwaysOnTop(true, 'screen-saver');
+    pet.moveTop();
+  }
   function createPet() {
     petMode = 'pet';
     pet = new BrowserWindow({
@@ -177,6 +192,10 @@ else {
     petPosition();
     pet.once('ready-to-show', () => {
       if (store.settings().petVisible) pet?.showInactive();
+    });
+    pet.on('show', keepPetOnTop);
+    pet.on('always-on-top-changed', (_event, onTop) => {
+      if (!onTop) setImmediate(keepPetOnTop);
     });
     pet.on('close', (e) => {
       if (!quitting) {
@@ -219,6 +238,7 @@ else {
     if (!flyout?.isVisible()) return;
     flyout.hide();
     flyoutHiddenAt = Date.now();
+    keepPetOnTop();
   }
   /** Opens the quick panel right above (or below) the notification-area icon, pointing at it. */
   function showFlyout() {
@@ -261,7 +281,8 @@ else {
       if (!pet) createPet();
       else pet.showInactive();
     } else pet?.hide();
-    pet?.setAlwaysOnTop(s.alwaysOnTop);
+    if (s.alwaysOnTop) keepPetOnTop();
+    else pet?.setAlwaysOnTop(false);
   }
   function refreshTray(state: ReturnType<TrackerStore['snapshot']>) {
     const { active, alarm, settings } = state;
@@ -535,6 +556,7 @@ else {
       });
       createFlyout();
       applySettings();
+      petTopmost = setInterval(keepPetOnTop, PET_TOPMOST_INTERVAL);
       refreshTray(store.snapshot());
       if (process.argv.includes('--background')) {
         main?.removeAllListeners('ready-to-show');
@@ -575,6 +597,7 @@ else {
     quitting = true;
     clearInterval(timer);
     clearInterval(petDrag);
+    clearInterval(petTopmost);
     if (store) store.close();
     tray?.destroy();
   });

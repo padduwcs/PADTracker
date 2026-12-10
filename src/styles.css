@@ -2560,6 +2560,7 @@ button.row-time:hover:not(:disabled),
   animation-iteration-count: infinite;
 }
 .pet-art[data-pet-motion='working'] .pet-motion:has(.pet-atlas.has-atlas) {
+  /* Skew around the floor line so the paws stay put while the body leans. */
   transform-origin: 50% 94%;
   animation: pet-focus 2.25s ease-in-out infinite;
 }
@@ -2570,10 +2571,10 @@ button.row-time:hover:not(:disabled),
 }
 @keyframes pet-focus {
   25% {
-    transform: rotate(-2.4deg) scaleY(0.965);
+    transform: skewX(2.2deg) scaleY(0.975);
   }
   72% {
-    transform: rotate(1.8deg) scaleY(1.018);
+    transform: skewX(-1.6deg) scaleY(1.012);
   }
 }
 .otter-motion {
@@ -2604,12 +2605,6 @@ button.row-time:hover:not(:disabled),
 }
 .pet-art[data-pet-motion='greet'] .otter-head {
   animation: otter-greet-head var(--motion-time) ease-in-out both;
-}
-.pet-art[data-pet-motion='dance'] .otter-motion {
-  animation: otter-dance var(--motion-time) ease-in-out both;
-}
-.pet-art[data-pet-motion='dance'] .otter-head {
-  animation: otter-dance-head var(--motion-time) ease-in-out both;
 }
 .pet-art[data-pet-motion='stretch'] .otter-motion {
   animation: otter-stretch var(--motion-time) ease-in-out both;
@@ -2660,13 +2655,13 @@ button.row-time:hover:not(:disabled),
 }
 @keyframes otter-greet {
   29% {
-    transform: translateX(4%) rotate(8deg) scaleY(1.035);
+    transform: skewX(-7deg) scaleY(1.035);
   }
   58% {
-    transform: translateX(-1.5%) rotate(-3deg);
+    transform: skewX(2.5deg);
   }
   83% {
-    transform: rotate(1deg);
+    transform: skewX(-0.8deg);
   }
 }
 @keyframes otter-greet-head {
@@ -2677,47 +2672,15 @@ button.row-time:hover:not(:disabled),
     transform: translateY(-2%) rotate(2deg);
   }
 }
-@keyframes otter-dance {
-  13% {
-    transform: translate(-7%, -5%) rotate(-10deg);
-  }
-  25%,
-  76% {
-    transform: translate(-10%, 0) rotate(-7deg) scale(1.04, 0.94);
-  }
-  38%,
-  87% {
-    transform: translate(3%, -11%) rotate(6deg) scaleY(1.015);
-  }
-  51% {
-    transform: translate(10%, 0) rotate(11deg) scale(1.06, 0.92);
-  }
-  64% {
-    transform: translate(-5%, -9%) rotate(-7deg);
-  }
-}
-@keyframes otter-dance-head {
-  18%,
-  70% {
-    transform: translateY(-1.5%) rotate(3deg);
-  }
-  37%,
-  87% {
-    transform: translateY(1%) rotate(-3deg);
-  }
-  55% {
-    transform: translateY(-1.5%) rotate(-1deg);
-  }
-}
 @keyframes otter-stretch {
   25% {
-    transform: translateX(-3%) rotate(-3deg) scale(1.12, 0.85);
+    transform: skewX(3deg) scale(1.12, 0.85);
   }
   48% {
-    transform: translateX(-4%) rotate(-4deg) scale(1.15, 0.83);
+    transform: skewX(4deg) scale(1.15, 0.83);
   }
   72% {
-    transform: translateX(2%) rotate(3deg) scale(0.96, 1.105);
+    transform: skewX(-3deg) scale(0.96, 1.105);
   }
 }
 @keyframes otter-cheer {
