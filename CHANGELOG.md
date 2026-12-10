@@ -1,5 +1,12 @@
 # Lịch sử thay đổi
 
+## 1.5.1
+
+- Pet chuyển động mượt hơn: mọi động tác và nhịp thở khi đứng yên chạy 30 khung hình mỗi giây, pet lướt qua các tư thế thay vì dừng lại ở từng tư thế, và nhạc của rái cá không còn giật từng nhịp.
+- Pet không còn bị mất phần đầu khi đứng thẳng hay ngẩng lên. Cửa sổ pet có thêm khoảng trống phía trên, và mọi khung hình nằm gọn trong khung.
+- Đổi pet trong lúc pet đang làm động tác không còn làm pet biến mất.
+- Nếu cửa sổ pet gặp sự cố, PADTracker tự vẽ lại pet. Tắt rồi bật **Hiện desktop pet** cũng vẽ lại pet từ đầu.
+
 ## 1.5.0
 
 - Thêm pet **Lạp Xưởng**: vẫy đuôi chào, nghiêng đầu, vươn vai, nhảy mừng, đánh hơi, đào bới và ngủ gật.
