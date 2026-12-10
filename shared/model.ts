@@ -35,6 +35,13 @@ export interface TimeAdjustment {
   createdAt: number;
   delta: number;
 }
+export const PET_KINDS = ['otter', 'shiba'] as const;
+export type PetKind = (typeof PET_KINDS)[number];
+
+export function isPetKind(value: unknown): value is PetKind {
+  return PET_KINDS.some((pet) => pet === value);
+}
+
 export interface Settings {
   autoStart: boolean;
   petVisible: boolean;
@@ -42,6 +49,7 @@ export interface Settings {
   alarmSound: boolean;
   theme: 'light' | 'dark';
   language: 'vi';
+  petKind: PetKind;
   /** Pet size as a zoom factor, PET_SCALE_MIN … PET_SCALE_MAX. */
   petScale: number;
   petX: number | null;
@@ -103,6 +111,7 @@ export const defaultSettings: Settings = {
   alarmSound: true,
   theme: 'light',
   language: 'vi',
+  petKind: 'otter',
   petScale: 1,
   petX: null,
   petY: null,

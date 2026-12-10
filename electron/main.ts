@@ -98,8 +98,8 @@ else {
   }
   // Pet window size at 100 %; the renderer zooms its content by settings.petScale.
   const PET_WIDTH = 330;
-  const PET_HEIGHT = 242;
-  const PET_EXPANDED_HEIGHT = 500;
+  const PET_HEIGHT = 262;
+  const PET_EXPANDED_HEIGHT = 520;
   const PET_ALARM_WIDTH = 180;
   let petExpanded = false;
   let petShowAlarm = false;

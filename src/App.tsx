@@ -328,7 +328,7 @@ export default function App() {
           })}
         </nav>
         <div className="sidebar-bottom">
-          <Otter mood={state.active ? 'working' : 'idle'} />
+          <Otter />
         </div>
       </aside>
       <div className="main-shell">

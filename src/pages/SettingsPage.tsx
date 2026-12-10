@@ -1,9 +1,16 @@
 import { useState } from 'react';
-import { Download, Upload, Sun, Moon, Check, LogOut, Trash2 } from 'lucide-react';
-import { PET_SCALE_MAX, PET_SCALE_MIN, PET_SCALE_STEP, type Snapshot } from '../../shared/model';
+import { Download, Upload, Sun, Moon, Check, LogOut, Sparkles, Trash2 } from 'lucide-react';
+import {
+  PET_KINDS,
+  PET_SCALE_MAX,
+  PET_SCALE_MIN,
+  PET_SCALE_STEP,
+  type Snapshot,
+} from '../../shared/model';
 import type { Run } from '../types';
-import Otter from '../Otter';
+import PetArt, { petNames } from '../components/PetArt';
 import { Dialog, Select, SettingRow, Toggle } from '../components/ui';
+import { usePetMotion } from '../components/usePetMotion';
 
 export default function SettingsPage({
   state,
@@ -19,6 +26,7 @@ export default function SettingsPage({
   clearData: () => Promise<void>;
 }) {
   const [confirmClear, setConfirmClear] = useState(false);
+  const { action, canAnimate, playNext, stop } = usePetMotion();
   const s = state.settings;
   return (
     <div className="settings-layout">
@@ -41,45 +49,78 @@ export default function SettingsPage({
           </SettingRow>
         </section>
         <section className="panel settings-panel">
-          <h2>Desktop Pet</h2>
-          <div className="pet-settings">
-            <div className="pet-preview">
-              <Otter playful />
-              <span className="pet-preview-cushion" />
-            </div>
-            <div>
-              <SettingRow title="Hiện pet trên màn hình">
-                <Toggle
-                  label="Hiện pet trên màn hình"
-                  checked={s.petVisible}
-                  onChange={(petVisible) => run({ type: 'settings', settings: { petVisible } })}
-                />
-              </SettingRow>
-              <SettingRow title="Luôn nổi lên trên">
-                <Toggle
-                  label="Luôn nổi lên trên"
-                  checked={s.alwaysOnTop}
-                  onChange={(alwaysOnTop) => run({ type: 'settings', settings: { alwaysOnTop } })}
-                />
-              </SettingRow>
-              <SettingRow title="Kích thước">
-                <div className="pet-size">
-                  <input
-                    type="range"
-                    aria-label="Kích thước pet"
-                    min={PET_SCALE_MIN}
-                    max={PET_SCALE_MAX}
-                    step={PET_SCALE_STEP}
-                    value={s.petScale}
-                    onChange={(e) =>
-                      run({ type: 'settings', settings: { petScale: Number(e.target.value) } })
-                    }
-                  />
-                  <span className="num">{Math.round(s.petScale * 100)}%</span>
-                </div>
-              </SettingRow>
-            </div>
+          <div className="pet-settings-heading">
+            <h2>Desktop Pet</h2>
+            <button
+              className="soft-button"
+              disabled={!canAnimate}
+              title={canAnimate ? undefined : 'Đang giảm chuyển động theo cài đặt hệ thống'}
+              onClick={playNext}
+            >
+              <Sparkles size={14} />
+              Thử động tác
+            </button>
           </div>
+          <div className="pet-options" role="group" aria-label="Chọn thú cưng">
+            {PET_KINDS.map((kind) => {
+              const selected = kind === s.petKind;
+              return (
+                <button
+                  key={kind}
+                  className="pet-option"
+                  aria-pressed={selected}
+                  onClick={() => {
+                    if (selected) return;
+                    stop();
+                    void run({ type: 'settings', settings: { petKind: kind } });
+                  }}
+                >
+                  <span className="pet-preview" data-kind={kind}>
+                    <span className="pet-preview-cushion" />
+                    <PetArt
+                      kind={kind}
+                      animate={selected && canAnimate}
+                      action={selected ? action : null}
+                    />
+                  </span>
+                  <span className="pet-option-name">
+                    {petNames[kind]}
+                    {selected && <Check size={14} aria-hidden="true" />}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <SettingRow title="Hiện pet trên màn hình">
+            <Toggle
+              label="Hiện pet trên màn hình"
+              checked={s.petVisible}
+              onChange={(petVisible) => run({ type: 'settings', settings: { petVisible } })}
+            />
+          </SettingRow>
+          <SettingRow title="Luôn nổi lên trên">
+            <Toggle
+              label="Luôn nổi lên trên"
+              checked={s.alwaysOnTop}
+              onChange={(alwaysOnTop) => run({ type: 'settings', settings: { alwaysOnTop } })}
+            />
+          </SettingRow>
+          <SettingRow title="Kích thước">
+            <div className="pet-size">
+              <input
+                type="range"
+                aria-label="Kích thước pet"
+                min={PET_SCALE_MIN}
+                max={PET_SCALE_MAX}
+                step={PET_SCALE_STEP}
+                value={s.petScale}
+                onChange={(e) =>
+                  run({ type: 'settings', settings: { petScale: Number(e.target.value) } })
+                }
+              />
+              <span className="num">{Math.round(s.petScale * 100)}%</span>
+            </div>
+          </SettingRow>
         </section>
       </div>
       <div className="settings-right">
