@@ -1,12 +1,13 @@
 # Lịch sử thay đổi
 
-## Chưa phát hành
+## 1.8.0
 
 - PADTracker chạy trên macOS, với một tệp `.dmg` universal cho cả Mac chip Apple và Mac Intel.
 - Trên macOS, cửa sổ chính dùng ba nút đóng, thu nhỏ và phóng to của hệ thống. Nút đỏ ẩn cửa sổ xuống thanh menu, bấm biểu tượng trên Dock để mở lại, và thanh menu có các phím tắt quen thuộc như ⌘C, ⌘V, ⌘W và ⌘Q.
 - Biểu tượng PADTracker trên thanh menu mở bảng nhanh khi bấm và mở menu khi bấm chuột phải.
 - Trên macOS, pet hiện trên mọi Space, kể cả trên ứng dụng toàn màn hình. Chụm hai ngón trên bàn di chuột để phóng to hoặc thu nhỏ pet.
 - **Tự khởi động khi đăng nhập** thêm PADTracker vào Mục đăng nhập của macOS.
+- PADTracker là phần mềm mã nguồn mở theo giấy phép MIT.
 
 ## 1.7.0
 
