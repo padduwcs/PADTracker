@@ -2835,13 +2835,6 @@ html.pet-mode,
 .pet-grab:focus-visible {
   outline: none;
 }
-.pet-grab:focus-visible .pet-art::after {
-  content: '';
-  position: absolute;
-  inset: 12px -4px 2px;
-  border-radius: 40%;
-  outline: 2px solid var(--teal);
-}
 .pet-grab:hover {
   --pet-shadow: 0 4px 5px #142d2b74;
 }
