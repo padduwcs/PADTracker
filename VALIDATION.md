@@ -8,9 +8,22 @@
 | `npm test`             | SQLite, đồng hồ, chuông, chuyển ngày, khôi phục và thống kê             |
 | `npm run test:e2e`     | Các thao tác trong cửa sổ Electron, Desktop Pet và bảng nhanh           |
 | `npm run dist:windows` | Bộ cài NSIS, bản portable và chương trình trong `release/win-unpacked/` |
+| `npm run dist:mac`     | Tệp `.dmg` universal và app trong `release/mac-universal/`              |
 | `npm run dist:linux`   | AppImage, gói `.deb` và chương trình trong `release/linux-unpacked/`    |
 
-GitHub Actions chạy cùng bộ kiểm thử đầu cuối trên `win-unpacked/PADTracker.exe` và `linux-unpacked/padtracker` trước khi cung cấp artifact tải xuống. Xem [Windows build](https://github.com/padduwcs/PADTracker/actions/workflows/windows.yml), [Linux build](https://github.com/padduwcs/PADTracker/actions/workflows/linux.yml) và [lệnh kiểm thử bản đóng gói](docs/DEVELOPMENT.md#kiểm-thử-và-đóng-gói).
+GitHub Actions chạy cùng bộ kiểm thử đầu cuối trên `win-unpacked/PADTracker.exe`, `mac-universal/PADTracker.app` và `linux-unpacked/padtracker` trước khi cung cấp artifact tải xuống. Xem [Windows build](https://github.com/padduwcs/PADTracker/actions/workflows/windows.yml), [macOS build](https://github.com/padduwcs/PADTracker/actions/workflows/macos.yml), [Linux build](https://github.com/padduwcs/PADTracker/actions/workflows/linux.yml) và [lệnh kiểm thử bản đóng gói](docs/DEVELOPMENT.md#kiểm-thử-và-đóng-gói).
+
+## Kết quả bản macOS đầu tiên
+
+Trên macOS 26.7 x64 với một màn hình Retina, kiểm tra định dạng, 47 kiểm thử đơn vị và 68 kiểm tra đầu cuối đều đạt, cả với bản dev lẫn `release/mac-universal/PADTracker.app`. App universal chứa cả x64 và arm64, chữ ký ad-hoc đạt `codesign --verify --deep --strict`.
+
+Trên bản đóng gói, các bước sau được kiểm tra thêm qua Playwright:
+
+- Ba nút cửa sổ của macOS nằm phía trên logo, thanh tiêu đề không còn nút riêng của PADTracker, và menu **Sửa** có Sao chép, Dán, Chọn tất cả.
+- Bảng nhanh nhận focus khi mở và tự đóng khi focus chuyển sang cửa sổ khác.
+- Pet luôn nổi trên cùng và có mặt trên mọi Space.
+
+Chưa kiểm tra: chạy phần arm64 trên Mac chip Apple, bấm biểu tượng thật trên thanh menu, mở tệp `.dmg` tải từ Internet qua Gatekeeper, và đăng nhập lại để thử tự khởi động.
 
 ## Kết quả bản Linux đầu tiên
 

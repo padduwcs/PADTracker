@@ -14,6 +14,10 @@ import PetArt, { type PetDirection } from './PetArt';
 import { CurrentTask, QuickList, quickTasks } from './QuickPanel';
 import { PetAlarmButton } from './TaskAlarm';
 import { usePetMotion } from './usePetMotion';
+import { mac, trayName } from '../platform';
+
+/** A pinch on a Mac trackpad arrives as a wheel event with the Control key held. */
+const zoomHint = mac ? 'chụm hai ngón hoặc Control + cuộn' : 'Ctrl + lăn chuột';
 
 /** Pointer travel in px needed to start dragging. */
 const DRAG_THRESHOLD = 4;
@@ -143,7 +147,7 @@ export default function Pet({
           </button>
           <button
             aria-label="Thu nhỏ pet"
-            title="Thu nhỏ (Ctrl + lăn chuột)"
+            title={`Thu nhỏ (${zoomHint})`}
             disabled={scale <= PET_SCALE_MIN + 1e-9}
             onClick={() => resize(scale - PET_SCALE_STEP)}
           >
@@ -151,7 +155,7 @@ export default function Pet({
           </button>
           <button
             aria-label="Phóng to pet"
-            title="Phóng to (Ctrl + lăn chuột)"
+            title={`Phóng to (${zoomHint})`}
             disabled={scale >= PET_SCALE_MAX - 1e-9}
             onClick={() => resize(scale + PET_SCALE_STEP)}
           >
@@ -160,7 +164,7 @@ export default function Pet({
           <button
             className="pet-hide"
             aria-label="Ẩn pet"
-            title="Ẩn pet — bật lại trong Cài đặt hoặc menu ở khay hệ thống"
+            title={`Ẩn pet — bật lại trong Cài đặt hoặc menu ở ${trayName}`}
             onClick={() => run({ type: 'settings', settings: { petVisible: false } })}
           >
             <X size={13} />
