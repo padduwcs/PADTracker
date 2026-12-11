@@ -1141,7 +1141,13 @@ try {
   );
   check(errors.length === 0, `No renderer exceptions (${errors.join('; ')})`);
   const closed = app.waitForEvent('close');
-  await page.getByRole('button', { name: 'Thoát hẳn' }).click();
+  // The app can exit before Playwright hears back from the click: the close event is the proof.
+  await page
+    .getByRole('button', { name: 'Thoát hẳn' })
+    .click()
+    .catch((error) => {
+      if (!/has been closed/.test(error.message)) throw error;
+    });
   await closed;
   app = null;
   check(true, 'Quit exits all PADTracker windows');
