@@ -23,7 +23,9 @@ Trên bản đóng gói, các bước sau được kiểm tra thêm qua Playwrig
 - Bảng nhanh nhận focus khi mở và tự đóng khi focus chuyển sang cửa sổ khác.
 - Pet luôn nổi trên cùng và có mặt trên mọi Space.
 
-Chưa kiểm tra: chạy phần arm64 trên Mac chip Apple, bấm biểu tượng thật trên thanh menu, mở tệp `.dmg` tải từ Internet qua Gatekeeper, và đăng nhập lại để thử tự khởi động.
+Trên GitHub Actions, workflow macOS build chạy trên máy macOS 15 chip Apple. 68 kiểm tra đầu cuối trên `PADTracker.app` đã đóng gói đều đạt, nên phần arm64 của app universal cũng đã chạy thật.
+
+Chưa kiểm tra: bấm biểu tượng thật trên thanh menu, mở tệp `.dmg` tải từ Internet qua Gatekeeper, và đăng nhập lại để thử tự khởi động.
 
 ## Kết quả bản Linux đầu tiên
 

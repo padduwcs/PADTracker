@@ -17,7 +17,7 @@ Bộ cài và portable chưa ký số nên Windows có thể hiện SmartScreen.
 
 ### Trên macOS
 
-Tải artifact **PADTracker-macOS-universal** từ [macOS build](https://github.com/padduwcs/PADTracker/actions/workflows/macos.yml?query=branch%3Amain+is%3Asuccess) rồi giải nén. Tệp `PADTracker-*-universal.dmg` chạy được trên Mac chip Apple (M1 trở lên) và Mac Intel, từ macOS 12 Monterey trở lên.
+Tải tệp `.dmg` từ [Releases](https://github.com/padduwcs/PADTracker/releases/latest), bắt đầu từ bản 1.8.0, hoặc tải artifact **PADTracker-macOS-universal** từ [macOS build](https://github.com/padduwcs/PADTracker/actions/workflows/macos.yml?query=branch%3Amain+is%3Asuccess) rồi giải nén. Tệp `PADTracker-*-universal.dmg` chạy được trên Mac chip Apple (M1 trở lên) và Mac Intel, từ macOS 12 Monterey trở lên.
 
 1. Mở tệp `.dmg` và kéo **PADTracker** vào thư mục **Applications**.
 2. Mở PADTracker từ Launchpad hoặc thư mục Applications. Bản macOS chưa được Apple công chứng, nên lần đầu macOS báo không thể xác minh ứng dụng. Bấm **Xong**.

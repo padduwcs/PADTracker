@@ -3,7 +3,8 @@
   "productName": "PADTracker",
   "version": "1.7.0",
   "description": "PADTracker — Personal Activity & Duration Tracker",
-  "author": "PADTracker",
+  "author": "Anh-Duc Phan",
+  "license": "MIT",
   "desktopName": "padtracker.desktop",
   "private": true,
   "engines": {
