@@ -5,6 +5,7 @@
 Writes:
   public/icon.png              256 px teal app icon (window, taskbar)
   build/icon.ico               the same at 16-256 px for the installer and the .exe
+  build/icon.png               1024 px macOS icon, from which electron-builder makes the .icns
   public/brand/tile.png        160 px cream tile with the otter and clock (sidebar)
   public/brand/wordmark.png    "PADTracker" with transparent background, recoloured for
                                the dark-teal sidebar: PAD mint, Tracker cream
@@ -13,7 +14,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 root = Path(__file__).resolve().parent.parent
 sheet = Image.open(sys.argv[1]).convert('RGB')
@@ -48,6 +49,17 @@ def tile(box, radius_ratio, size):
 app = tile((112, 516, 349, 747), 0.22, 256)
 app.save(root / 'public/icon.png')
 app.save(root / 'build/icon.ico', sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
+
+# macOS draws every app icon on a 1024 px canvas: an 824 px rounded tile in the middle and
+# a soft shadow below it, so the otter sits at the same size as other apps in the Dock.
+mac_tile = tile((112, 516, 349, 747), 0.225, 824)
+shadow_alpha = Image.new('L', (1024, 1024))
+shadow_alpha.paste(mac_tile.getchannel('A'), (100, 112))
+shadow_alpha = shadow_alpha.filter(ImageFilter.GaussianBlur(14)).point(lambda a: a * 0.3)
+mac_icon = Image.new('RGBA', (1024, 1024), (8, 30, 34, 0))
+mac_icon.putalpha(shadow_alpha)
+mac_icon.alpha_composite(mac_tile, (100, 100))
+mac_icon.save(root / 'build/icon.png')
 out = root / 'public/brand'
 out.mkdir(exist_ok=True)
 tile((458, 522, 676, 745), 0.22, 160).save(out / 'tile.png')

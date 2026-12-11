@@ -6,6 +6,7 @@ import { resolve, join } from 'node:path';
 const dataDir = mkdtempSync(join(tmpdir(), 'padtracker-e2e-'));
 const output = resolve('test-results');
 mkdirSync(output, { recursive: true });
+const mac = process.platform === 'darwin';
 const env = { ...process.env, PAD_TEST_DATA: dataDir };
 delete env.ELECTRON_RUN_AS_NODE;
 delete env.PAD_DEV_SERVER_URL;
@@ -61,6 +62,22 @@ async function launch() {
     throw error;
   }
 }
+/** The × in the title bar, or on macOS the red window button, which closes the window. */
+async function closeMain() {
+  if (!mac) {
+    await app
+      .windows()
+      .find((w) => !/[?&](pet|flyout)=1/.test(w.url()))
+      .getByRole('button', { name: 'Đóng vào khay hệ thống', exact: true })
+      .click();
+    return;
+  }
+  await app.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows()
+      .find((w) => !/[?&](pet|flyout)=1/.test(w.webContents.getURL()))
+      .close(),
+  );
+}
 try {
   let launched = await launch();
   app = launched.instance;
@@ -80,19 +97,42 @@ try {
       );
       return { maximized: window.isMaximized(), minimized: window.isMinimized() };
     });
-  const maximize = page.getByRole('button', { name: 'Phóng to', exact: true });
-  await maximize.click();
-  await expect.poll(async () => (await mainWindowState()).maximized).toBe(true);
-  await maximize.click();
-  await expect.poll(async () => (await mainWindowState()).maximized).toBe(false);
-  await page.getByRole('button', { name: 'Thu nhỏ', exact: true }).click();
-  await expect.poll(async () => (await mainWindowState()).minimized).toBe(true);
-  await app.evaluate(({ BrowserWindow }) => {
-    BrowserWindow.getAllWindows()
-      .find((w) => !/[?&](pet|flyout)=1/.test(w.webContents.getURL()))
-      .restore();
-  });
-  check(true, 'Main window controls minimize, maximize and restore');
+  if (mac) {
+    // macOS draws its own window buttons over the sidebar, and the menu bar holds the
+    // shortcuts that text fields need.
+    await expect(page.locator('.titlebar button')).toHaveCount(0);
+    const native = await app.evaluate(({ BrowserWindow, Menu }) => {
+      const window = BrowserWindow.getAllWindows().find(
+        (w) => !/[?&](pet|flyout)=1/.test(w.webContents.getURL()),
+      );
+      const menu = Menu.getApplicationMenu();
+      return {
+        buttons: window.getWindowButtonPosition(),
+        edit: menu?.items.find((item) => item.label === 'Sửa')?.submenu?.items.map((i) => i.role),
+      };
+    });
+    const brand = await page.locator('.brand-tile').boundingBox();
+    check(
+      native.buttons?.x === 16 &&
+        brand.y >= native.buttons.y + 20 &&
+        ['copy', 'paste', 'selectall'].every((role) => native.edit?.includes(role)),
+      'macOS window buttons sit above the logo and the Edit menu offers copy and paste',
+    );
+  } else {
+    const maximize = page.getByRole('button', { name: 'Phóng to', exact: true });
+    await maximize.click();
+    await expect.poll(async () => (await mainWindowState()).maximized).toBe(true);
+    await maximize.click();
+    await expect.poll(async () => (await mainWindowState()).maximized).toBe(false);
+    await page.getByRole('button', { name: 'Thu nhỏ', exact: true }).click();
+    await expect.poll(async () => (await mainWindowState()).minimized).toBe(true);
+    await app.evaluate(({ BrowserWindow }) => {
+      BrowserWindow.getAllWindows()
+        .find((w) => !/[?&](pet|flyout)=1/.test(w.webContents.getURL()))
+        .restore();
+    });
+    check(true, 'Main window controls minimize, maximize and restore');
+  }
   await page.getByRole('button', { name: 'Xem ngày hôm qua' }).click();
   await expect(page.getByRole('heading', { name: 'Lịch sử', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Ngày sau', exact: true })).toBeEnabled();
@@ -461,7 +501,7 @@ try {
     )
     .toBe(false);
   check(true, 'Opening PADTracker from the flyout closes the flyout');
-  await page.getByRole('button', { name: 'Đóng vào khay hệ thống', exact: true }).click();
+  await closeMain();
   check(
     await app.evaluate(
       ({ BrowserWindow }) =>
@@ -541,7 +581,7 @@ try {
     'The alarm is a compact speaker beside the pet, even when the dock is hidden',
   );
   await pet.screenshot({ path: join(output, 'pet-alarm.png'), omitBackground: true });
-  await page.getByRole('button', { name: 'Đóng vào khay hệ thống' }).click();
+  await closeMain();
   await expect.poll(() => audio.evaluate((player) => !player.paused)).toBe(true);
   await pet.getByRole('button', { name: 'Tắt chuông' }).click();
   await expect(audio).toHaveCount(0);

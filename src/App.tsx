@@ -26,6 +26,7 @@ import Pet from './components/Pet';
 import QuickPanel from './components/QuickPanel';
 import { TaskAlarmAudio, TaskAlarmNotice } from './components/TaskAlarm';
 import { Dialog } from './components/ui';
+import { mac } from './platform';
 const StatsPage = lazy(() => import('./pages/StatsPage'));
 
 type Page = 'today' | 'library' | 'history' | 'stats' | 'settings';
@@ -334,22 +335,25 @@ export default function App() {
       <div className="main-shell">
         <div className="titlebar">
           <span />
-          <div>
-            <button aria-label="Thu nhỏ" onClick={() => window.pad.window('minimize')}>
-              <Minus size={15} />
-            </button>
-            <button aria-label="Phóng to" onClick={() => window.pad.window('maximize')}>
-              <Square size={11} />
-            </button>
-            <button
-              className="window-close"
-              aria-label="Đóng vào khay hệ thống"
-              title="Ẩn xuống khay hệ thống (đồng hồ vẫn chạy)"
-              onClick={() => window.pad.window('close')}
-            >
-              <X size={16} />
-            </button>
-          </div>
+          {/* macOS draws its own window buttons at the top of the sidebar. */}
+          {!mac && (
+            <div>
+              <button aria-label="Thu nhỏ" onClick={() => window.pad.window('minimize')}>
+                <Minus size={15} />
+              </button>
+              <button aria-label="Phóng to" onClick={() => window.pad.window('maximize')}>
+                <Square size={11} />
+              </button>
+              <button
+                className="window-close"
+                aria-label="Đóng vào khay hệ thống"
+                title="Ẩn xuống khay hệ thống (đồng hồ vẫn chạy)"
+                onClick={() => window.pad.window('close')}
+              >
+                <X size={16} />
+              </button>
+            </div>
+          )}
         </div>
         <main key={page}>
           {page === 'today' ? (

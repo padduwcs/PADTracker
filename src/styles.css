@@ -65,6 +65,11 @@
   padding: 26px 20px 25px;
   -webkit-app-region: drag;
 }
+/* The macOS close, minimize and zoom buttons sit above the logo. */
+:root[data-platform='darwin'] .brand {
+  padding-top: 42px;
+  padding-bottom: 19px;
+}
 .brand-tile {
   width: 38px;
   height: 38px;

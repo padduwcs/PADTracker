@@ -13,6 +13,9 @@ import '@fontsource/be-vietnam-pro/latin-700.css';
 import App from './App';
 import './styles.css';
 
+// Lets the stylesheet make room for the macOS window buttons.
+document.documentElement.dataset.platform = window.pad.platform;
+
 const RECOVERY_KEY = 'pad-recoveries';
 
 /**
