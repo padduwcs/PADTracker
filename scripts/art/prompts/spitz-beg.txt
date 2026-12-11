@@ -1,13 +1,23 @@
 Use your built-in image generation tool to create exactly ONE image, then save it unchanged as spitz-beg.png in the current working directory (PNG). Do not write code to draw or edit it, and do not post-process the generated pixels.
 
-The image is an animation keyframe sheet, 1536x1024, an invisible grid of exactly 3 columns x 2 rows = 6 equal cells, read left to right, top to bottom. Every cell shows the SAME character: the fluffy white clay/felt spitz puppy in the attached reference (cream-white very fluffy fur and mane, pointed ears with pink insides, small black nose, closed smiling crescent eyes, open smiling mouth with a pink tongue, big fluffy curled tail, soft matte felt texture). Keep identical proportions, colors, materials, face, lighting (soft studio light from upper left) and the SAME size in every cell, as if every cell were a frame of one continuous 3D animation filmed by one fixed camera. Camera: front three-quarter view, body facing left-front, exactly like the reference. All paws that touch the ground rest on the same invisible floor line near the bottom of each cell. Every cell keeps the whole character fully inside the cell with clear margin on all sides; nothing crosses into a neighbouring cell.
+The image is an animation keyframe sheet, 1536x1024, an invisible grid of exactly 4 columns x 3 rows = 12 equal cells, read left to right, top to bottom. Every cell shows the SAME character: the fluffy clay/felt white Japanese Spitz puppy in the attached reference (very fluffy cream-white felt fur with a big fluffy ruff around the neck and chest, small pointed upright ears with pink insides, closed smiling crescent eyes, small dark brown nose, open smiling mouth with a little pink tongue, a big fluffy plume tail curled up beside its body on the viewer's right, short fluffy legs, soft matte felt texture). Keep identical proportions, colors, materials, face, lighting (soft studio light from upper left) and the SAME size in every cell, as if every cell were a frame of one continuous 3D animation filmed by one fixed camera. Camera: front view, the body turned very slightly toward the viewer's left, exactly like the reference. All paws that touch the ground rest on the same invisible floor line near the bottom of each cell. Every cell keeps the whole character fully inside the cell with clear margin on all sides; nothing crosses into a neighbouring cell.
 
-Frames (consecutive moments, small evenly spaced changes between neighbours):
+Animation rules: neighbouring cells are real in-between frames, so each differs from the one before only slightly. Whatever a frame does not mention stays exactly where it was in the cell before: same head position and angle, same body, same tail, same planted paws. The character stays in the same spot of its cell unless the frame says it moves.
+
+Anatomy, checked in every cell: exactly four legs, one plume tail, two ears and one face. A lifted paw is no longer on the floor. No extra, missing, merged or duplicated limbs, ears, tails or faces. In frames 4 to 8 only the two hind legs touch the floor; the two front paws are up together.
+
+Frames (consecutive moments about 1/10 of a second apart):
 1. sitting upright exactly like the reference pose
-2. rising onto its hind legs
-3. sitting up on its hind legs, both front paws held together in front of its chest, begging, sweet smile
-4. begging, front paws bobbing slightly higher
-5. front paws lowering
-6. sitting upright like frame 1
+2. leaning back slightly onto the hind legs
+3. front paws lifting off the floor
+4. sitting up on its hind legs, both front paws held together in front of the chest, begging
+5. begging, front paws bobbing up
+6. begging, front paws bobbing down
+7. begging, front paws bobbing up, tongue out
+8. begging, front paws bobbing down
+9. front paws lowering
+10. front paws touching the floor
+11. sitting, little wiggle
+12. sitting upright like frame 1
 
-Background: perfectly flat uniform pure chroma-key green (#00FF00) across the whole image; no gradient, no floor, no cast or contact shadow, no grid lines, no borders, no numbers, no text, no motion lines, no extra props unless described.
+Background: perfectly flat uniform pure chroma-key green (#00FF00) across the whole image; no gradient, no floor, no cast or contact shadow, no grid lines, no borders, no numbers, no text, no motion lines, no extra props.

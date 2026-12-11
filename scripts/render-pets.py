@@ -36,6 +36,8 @@ ATLAS_COLUMNS = 16
 HOLD, BLEND = 0.3, 0.07
 # Added to the hold of a clip that sets its own pace, so its beat stays as before.
 PACE = HOLD - 0.22
+# The hold of a drawing on a sheet of twelve in-betweens: about six drawings a second.
+FINE_HOLD = 0.08
 GRID_X, GRID_Y = np.meshgrid(np.arange(WIDTH, dtype=np.float32), np.arange(HEIGHT, dtype=np.float32))
 GREEN = np.array([0, 1, 0], dtype=np.float32)
 
@@ -73,18 +75,6 @@ def key_green(image):
     rgb = np.clip((rgb - (1 - alpha[..., None]) * GREEN) / np.maximum(alpha[..., None], 0.01), 0, 1)
     # No pet is greener than it is red or blue: drop the green spill on the fur.
     rgb[..., 1] = np.minimum(rgb[..., 1], np.maximum(rgb[..., 0], rgb[..., 2]))
-    rgb, alpha = clean_edge(rgb, alpha)
-    return np.dstack((rgb * alpha[..., None], alpha)).astype(np.float32)
-
-
-def key_blue(image):
-    """Premultiplied RGBA from the Shiba pose sheet, painted on blue."""
-    rgb = np.array(image.convert("RGB"), dtype=np.float32) / 255
-    blue = rgb[..., 2] - np.maximum(rgb[..., 0], rgb[..., 1])
-    alpha = 1 - np.clip((blue - 0.035) / 0.58, 0, 1)
-    backdrop = np.array([0.015, 0.35, 1], dtype=np.float32)
-    rgb = np.clip((rgb - (1 - alpha[..., None]) * backdrop) / np.maximum(alpha[..., None], 0.01), 0, 1)
-    rgb[..., 2] = np.minimum(rgb[..., 2], rgb[..., 1])
     rgb, alpha = clean_edge(rgb, alpha)
     return np.dstack((rgb * alpha[..., None], alpha)).astype(np.float32)
 
@@ -169,27 +159,6 @@ def rest_pose(kind, spec):
     return place(cutout, (WIDTH - w) // 2, FLOOR)
 
 
-def legacy_run(kind, rest):
-    """The running cycle of Shiba and Cún Trắng from their original pose sheets."""
-    sheet = Image.open(ART / f"{kind}-poses.webp")
-    cell_w, cell_h = sheet.width // 3, sheet.height // 2
-    key = key_blue if kind == "shiba" else key_alpha
-    poses = []
-    # Cells 4 and 5 of the original sheet: stretched out, then gathered up.
-    for index, (wide, tall) in ((3, (222, 141)), (4, (216, 144))):
-        x, y = index % 3 * cell_w, index // 3 * cell_h
-        cutout, _ = crop(key(sheet.crop((x, y, x + cell_w, y + cell_h))), 400)
-        h, w = cutout.shape[:2]
-        scale = wide / w if kind == "shiba" else tall / h
-        cutout = scaled(cutout, scale)
-        h, w = cutout.shape[:2]
-        pose = place(cutout, (WIDTH - w) // 2, FLOOR)
-        poses.append(shift_color(pose, color_shift(pose, rest)))
-    extended = cv2.warpAffine(poses[0], np.float32([[1, 0, 0], [0, 1, -8]]), (WIDTH, HEIGHT))
-    gathered = cv2.warpAffine(poses[1], cv2.getRotationMatrix2D((WIDTH / 2, FLOOR), -2, 1), (WIDTH, HEIGHT))
-    return [gathered, extended]
-
-
 # --------------------------------------------------------------------- keyframe sheets
 
 def band_iou(a, b, top, bottom=FLOOR):
@@ -210,13 +179,14 @@ def fit(pose):
     return cv2.warpAffine(pose, matrix, (WIDTH, HEIGHT))
 
 
-def load_sheet(kind, name, cols, rows, rest, anchor=1, air=(), width=None):
+def load_sheet(kind, name, cols, rows, rest, anchor=1, air=(), width=None, area=None):
     """Cut a keyframe sheet into frames registered to the pet's rest pose.
 
     anchor is the 1-based frame drawn in the rest pose: the whole sheet is scaled so that
     frame matches the rest pose. Frames listed in air keep their height above the floor
-    as drawn; every other frame stands on the floor. width sizes a sheet with no rest
-    frame (a running cycle) by its first frame instead.
+    as drawn; every other frame stands on the floor. A sheet with no rest frame (a running
+    cycle) is sized instead by width, the width of its first frame, or by area, its
+    typical body area as a share of the rest pose's.
     """
     image = Image.open(SHEETS / f"{kind}-{name}.webp")
     cell_w, cell_h = image.width / cols, image.height / rows
@@ -227,8 +197,15 @@ def load_sheet(kind, name, cols, rows, rest, anchor=1, air=(), width=None):
         cell = cutout[y0:round(y0 + cell_h), x0:x0 + round(cell_w)]
         piece, (left, top) = crop(cell, cell.shape[0] * cell.shape[1] * 0.0006)
         frames.append((piece, left, top))
+    lifts = air_lifts(frames, cols, air)
     rx0, ry0, rx1, ry1 = bounds(rest)
-    if width:
+    if area:
+        # The body keeps the rest pose's bulk on average, so starting to run does not
+        # make the pet shrink or grow; scaling by one stretched-out stride did.
+        bulk = np.median([(piece[..., 3] > 0.5).sum() for piece, _, _ in frames])
+        scale = (area * (rest[..., 3] > 0.5).sum() / bulk) ** 0.5
+        width = True
+    elif width:
         scale = width / frames[0][0].shape[1]
     else:
         piece = frames[anchor - 1][0]
@@ -236,12 +213,12 @@ def load_sheet(kind, name, cols, rows, rest, anchor=1, air=(), width=None):
     if not width:
         # A gesture keeps the rest pose's size; only a frame that would leave the stage,
         # such as the otter standing up tall, is drawn a little smaller.
-        poses = [fit(p) for p in arrange_frames(frames, scale, rest, anchor, air)]
+        poses = [fit(p) for p in arrange_frames(frames, scale, rest, anchor, lifts)]
         shift = color_shift(poses[anchor - 1], rest)
         return [shift_color(p, shift) for p in poses]
     for attempt in range(6):
         # A cycle is scaled as a whole: frames of different sizes would make it jitter.
-        poses = arrange_frames(frames, scale, rest, anchor, air, fit_each=False, by_body=True)
+        poses = arrange_frames(frames, scale, rest, anchor, lifts, fit_each=False, by_body=True)
         lowest_top = min(bounds(p)[1] for p in poses)
         widest = max(max(bounds(p)[2], WIDTH - bounds(p)[0]) for p in poses)
         if lowest_top >= HEADROOM and widest <= WIDTH - 1:
@@ -255,24 +232,39 @@ def load_sheet(kind, name, cols, rows, rest, anchor=1, air=(), width=None):
     return [shift_color(p, shift) for p in poses]
 
 
-def arrange_frames(frames, scale, rest, anchor, air, fit_each=True, by_body=False):
+def air_lifts(frames, cols, air):
+    """How high each frame listed in air is drawn above the floor, in sheet pixels.
+
+    The height is measured from the floor of the frames standing in the same row of the
+    sheet: an image model does not always draw every row's floor at the same height.
+    """
+    bottoms = [top + piece.shape[0] for piece, _, top in frames]
+    grounded = [i for i in range(len(frames)) if i + 1 not in air]
+    lifts = {}
+    for number in air:
+        row = [i for i in grounded if i // cols == (number - 1) // cols] or grounded
+        floor = float(np.median([bottoms[i] for i in row]))
+        lifts[number] = max(0.0, floor - bottoms[number - 1])
+    return lifts
+
+
+def arrange_frames(frames, scale, rest, anchor, lifts, fit_each=True, by_body=False):
     """Stand each frame on the floor and line it up with the frame before.
 
     Standing gestures line up the planted paws. A run (by_body) lines up the body
     instead: pinning the paws of a stride would make a leg look stuck while the body
-    slides over it.
+    slides over it. A frame in lifts (a jump) hangs that far above the floor instead.
     """
     rx0, _, rx1, ry1 = bounds(rest)
     pieces = [(scaled(piece, scale), left * scale, top * scale) for piece, left, top in frames]
-    a_piece, a_left, a_top = pieces[anchor - 1]
+    a_piece, a_left, _ = pieces[anchor - 1]
     offset_x = (rx0 + rx1) / 2 - (a_left + a_piece.shape[1] / 2)
-    offset_y = FLOOR - (a_top + a_piece.shape[0])
     height = ry1 - bounds(rest)[1]
     band, band_end = (FLOOR - int(height * 0.85), FLOOR - int(height * 0.35)) if by_body \
         else (FLOOR - int(height * 0.3), FLOOR)
     poses, previous = [], None
     for index, (piece, left, top) in enumerate(pieces):
-        bottom = FLOOR if index + 1 not in air else round(top + piece.shape[0] + offset_y)
+        bottom = FLOOR - round(lifts.get(index + 1, 0) * scale)
         x = round(left + offset_x)
         # A pose too tall or wide for the stage, such as the otter standing up, is drawn a
         # little smaller around its paws, before anything is cut off at the edge.
@@ -281,7 +273,7 @@ def arrange_frames(frames, scale, rest, anchor, air, fit_each=True, by_body=Fals
         if fit_each and factor < 1:
             piece = scaled(piece, factor)
             x += round((w - piece.shape[1]) / 2)
-        if previous is not None and index + 1 not in air:
+        if previous is not None and index + 1 not in lifts:
             # Keep the planted paws where they were in the frame before.
             x += max(range(-18, 19), key=lambda dx: band_iou(
                 place(piece, x + dx, bottom)[..., 3], previous[..., 3], band, band_end)
@@ -405,15 +397,19 @@ def render(segments, seconds, morph, loop):
 
 # --------------------------------------------------------------------------- pets
 
-def steps(poses, sequence, hold=HOLD):
-    """Turn a sequence of 'rest', keyframe numbers or (keyframe, seconds) into steps."""
+def steps(poses, sequence, hold=HOLD, loop=False):
+    """Turn a sequence of 'rest', keyframe numbers or (keyframe, seconds) into steps.
+
+    A gesture ends on its last drawing; a loop holds it like the others before it wraps.
+    """
     result = []
     for item in sequence:
         frame, seconds = item if isinstance(item, tuple) else (item, hold)
         if frame == "rest":
             seconds = 0 if not result else seconds
         result.append((poses[frame], seconds))
-    result[-1] = (result[-1][0], 0)
+    if not loop:
+        result[-1] = (result[-1][0], 0)
     return result
 
 
@@ -423,39 +419,47 @@ def gestures(kind, rest):
         frames = load_sheet(kind, name, cols, rows, rest, **options)
         return {"rest": rest, **{i + 1: pose for i, pose in enumerate(frames)}}
 
+    def fine(name, **options):
+        return sheet(name, 4, 3, **options)
+
+    def span(first, last):
+        return list(range(first, last + 1))
+
     clips = {}
 
-    def clip(name, poses, sequence, loop=False, hold=HOLD, blend=BLEND):
-        clips[name] = (steps(poses, sequence, hold), loop, blend)
+    def clip(name, poses, sequence, loop=False, hold=None, blend=BLEND):
+        if hold is None:
+            hold = FINE_HOLD if len(poses) > 7 else HOLD
+        clips[name] = (steps(poses, sequence, hold, loop), loop, blend)
 
+    # Shiba, Cún Trắng and the otter are drawn on 4 x 3 sheets of twelve close in-betweens
+    # (scripts/art/pet-prompts.py), so each drawing is held only briefly.
     if kind == "shiba":
-        clip("greet", sheet("greet"), ["rest", 1, 2, 3, 4, 5, 4, 5, 3, 6, "rest"])
-        clip("look", sheet("look"), ["rest", 1, 2, (3, 0.5), 4, (4, 0.4), 5, 6, "rest"])
-        clip("stretch", sheet("stretch"), ["rest", 1, 2, 3, (4, 0.6), 5, 6, "rest"])
-        clip("cheer", sheet("cheer", air={3, 4}), ["rest", 1, 2, 3, (4, 0.12), 5, 6, "rest"], hold=0.2+PACE)
-        clip("wag", sheet("wag"), ["rest", 1, 2, 3, 4, 5, 2, 3, 6, "rest"], hold=0.2+PACE)
-        clip("yawn", sheet("yawn"), ["rest", 1, 2, 3, (4, 0.6), 5, (6, 0.4), "rest"])
-        clip("roll", sheet("roll", 4, 2), ["rest", 1, 2, 3, 4, (5, 0.4), 4, 5, 6, 7, 8, "rest"])
-        nap = sheet("nap")
-        clip("nap", nap, ["rest", 1, 2, (3, 0.8), (4, 0.8), (3, 0.8), (4, 0.8), (3, 0.6), 5, 6, "rest"])
+        clip("greet", fine("greet"), ["rest", *span(1, 5), (6, 0.15), *span(7, 10), *span(7, 10), 11, 12, "rest"])
+        clip("look", fine("look"), ["rest", 1, 2, 3, 4, (5, 0.4), (6, 0.3), 7, 8, 9, (10, 0.4), 11, 12, "rest"])
+        clip("stretch", fine("stretch"), ["rest", *span(1, 4), (5, 0.5), *span(6, 12), "rest"])
+        clip("cheer", fine("cheer", air={4, 5, 6}), ["rest", *span(1, 4), (5, 0.06), *span(6, 12), "rest"], hold=0.05)
+        clip("wag", fine("wag"), ["rest", *span(1, 10), *span(3, 10), 11, 12, "rest"], hold=0.05)
+        clip("yawn", fine("yawn"), ["rest", *span(1, 4), (5, 0.5), *span(6, 12), "rest"])
+        clip("roll", fine("roll"), ["rest", *span(1, 4), (5, 0.2), 6, (7, 0.2), *span(8, 12), "rest"])
+        clip("nap", fine("nap"), ["rest", 1, 2, (3, 0.3), *[(f, 0.55) for f in (4, 5, 6, 7, 4, 5, 6, 7)], *span(8, 12), "rest"])
     elif kind == "spitz":
-        clip("greet", sheet("greet"), ["rest", 1, 2, 3, 4, 5, 4, 5, 3, 6, "rest"])
-        clip("look", sheet("look"), ["rest", 1, 2, (3, 0.5), 4, (4, 0.4), 5, 6, "rest"])
-        clip("stretch", sheet("stretch"), ["rest", 1, 2, 3, (4, 0.6), 5, 6, "rest"])
-        clip("spin", sheet("spin", 4, 2, anchor=8), ["rest", 8, 1, 2, 3, 4, 5, 6, 7, 8, "rest"], hold=0.16+PACE)
-        clip("shake", sheet("shake"), ["rest", 1, 2, 3, 2, 3, 4, 5, 6, "rest"], hold=0.18+PACE)
-        clip("beg", sheet("beg"), ["rest", 1, 2, 3, 4, 3, 4, 5, 6, "rest"])
-        clip("scratch", sheet("scratch"), ["rest", 1, 2, 3, 4, 3, 4, 3, 5, 6, "rest"], hold=0.18+PACE)
+        clip("greet", fine("greet"), ["rest", 1, 2, 3, (4, 0.15), *span(5, 9), *span(5, 9), 10, 11, 12, "rest"])
+        clip("look", fine("look"), ["rest", 1, 2, 3, (4, 0.4), 5, 6, (7, 0.2), 8, (9, 0.4), 10, 11, 12, "rest"])
+        clip("stretch", fine("stretch"), ["rest", *span(1, 4), (5, 0.4), *span(6, 12), "rest"])
+        clip("spin", fine("spin"), ["rest", *span(1, 12), "rest"], hold=0.07)
+        clip("shake", fine("shake"), ["rest", *span(1, 7), (8, 0.2), *span(9, 12), "rest"], hold=0.04)
+        clip("beg", fine("beg"), ["rest", *span(1, 8), *span(5, 8), *span(9, 12), "rest"])
+        clip("scratch", fine("scratch"), ["rest", *span(1, 9), *span(4, 9), 10, 11, 12, "rest"], hold=0.04)
     elif kind == "otter":
-        clip("greet", sheet("greet"), ["rest", 1, 2, 3, 4, 5, 4, 5, 3, 6, "rest"])
-        clip("look", sheet("look"), ["rest", 1, 2, (3, 0.6), (4, 0.6), 5, 6, "rest"])
-        clip("cheer", sheet("cheer"), ["rest", 1, 2, 3, 4, 5, 4, 5, 6, "rest"], hold=0.18+PACE)
-        clip("groom", sheet("groom"), ["rest", 1, 2, 3, 2, 3, 4, 5, 6, "rest"])
-        clip("headphones", sheet("headphones"), ["rest", 1, 2, (3, 0.5), (4, 0.5), 5, 6, "rest"])
-        clip("stretch", sheet("stretch"), ["rest", 1, 2, 3, (4, 0.6), 5, 6, "rest"])
-        music = sheet("music")
-        # Bobbing to the beat reads best as crisp stop-motion steps.
-        clip("music", music, [1, 2, 3, 4, 5, 6], loop=True, hold=0.26, blend=0.05)
+        clip("greet", fine("greet"), ["rest", *span(1, 5), (6, 0.15), 7, 8, 9, 7, 8, 9, 10, 11, 12, "rest"])
+        clip("look", fine("look"), ["rest", 1, 2, 3, (4, 0.2), (5, 0.3), (6, 0.4), 7, (8, 0.4), *span(9, 12), "rest"])
+        clip("cheer", fine("cheer"), ["rest", *span(1, 8), (9, 0.2), 10, 11, 12, "rest"], hold=0.06)
+        clip("groom", fine("groom"), ["rest", *span(1, 7), *span(4, 12), "rest"])
+        clip("headphones", fine("headphones"), ["rest", 1, 2, 3, (4, 0.2), 5, 6, 7, (8, 0.3), *span(9, 12), "rest"])
+        clip("stretch", fine("stretch"), ["rest", 1, 2, 3, (4, 0.4), (5, 0.3), *span(6, 12), "rest"])
+        # Bobbing to the beat: eight drawings held a moment each, looping.
+        clip("music", sheet("music", 4, 2), span(1, 8), loop=True, hold=0.13)
     elif kind == "dachshund":
         clip("greet", sheet("greet"), ["rest", 1, 2, 3, 2, 3, 4, 5, 6, "rest"], hold=0.2+PACE)
         clip("look", sheet("look"), ["rest", 1, 2, (3, 0.5), 4, (4, 0.4), 5, 6, "rest"])
@@ -489,7 +493,7 @@ def gestures(kind, rest):
         clip("cheer", sheet("cheer", air={3, 4}), ["rest", 1, 2, 3, (4, 0.12), 5, 6, "rest"], hold=0.2+PACE)
         clip("nap", sheet("nap"), ["rest", 1, 2, (3, 0.8), (4, 0.8), (3, 0.8), (4, 0.8), (3, 0.6), 5, 6, "rest"])
     elif kind == "redpanda":
-        clip("greet", sheet("greet"), ["rest", 1, 2, 3, 4, 5, 4, 5, 3, 6, "rest"])
+        clip("greet", fine("greet"), ["rest", 1, 2, 3, (4, 0.15), *span(5, 9), *span(5, 9), 10, 11, 12, "rest"])
         clip("cheer", sheet("cheer"), ["rest", 1, 2, (3, 0.5), (4, 0.4), 5, 6, "rest"])
         clip("look", sheet("look"), ["rest", 1, 2, (3, 0.5), (4, 0.5), 5, 6, "rest"])
         clip("groom", sheet("groom"), ["rest", 1, 2, 3, 2, 3, 4, 5, 4, 5, 6, "rest"])
@@ -500,9 +504,11 @@ def gestures(kind, rest):
 
 
 PETS = {
-    "shiba": {"rest": (ART / "shiba-rest.webp", key_alpha), "width": 218, "run": "legacy"},
-    "spitz": {"rest": (ART / "spitz-rest.webp", key_alpha), "height": 174, "run": "legacy"},
-    "otter": {"rest": (SHEETS / "otter-rest.webp", key_green), "width": 214, "run": 206},
+    # run: the width of a 3 x 2 cycle's first stride, or an eight-stride 4 x 2 cycle sized
+    # by its body area as a share of the rest pose's, with the frames drawn in the air.
+    "shiba": {"rest": (ART / "shiba-rest.webp", key_alpha), "width": 218, "run": {"area": 1.0, "air": {3, 4, 5}}},
+    "spitz": {"rest": (ART / "spitz-rest.webp", key_alpha), "height": 174, "run": {"area": 1.0}},
+    "otter": {"rest": (SHEETS / "otter-rest.webp", key_green), "width": 214, "run": {"area": 1.0}},
     "dachshund": {"rest": (SHEETS / "dachshund-rest.webp", key_green), "width": 226, "run": 226},
     "hedgehog": {"rest": (SHEETS / "hedgehog-rest.webp", key_green), "width": 204, "run": 204},
     "cat": {"rest": (SHEETS / "cat-rest.webp", key_green), "height": 172, "run": 214},
@@ -547,16 +553,17 @@ def bake(kind, spec):
         idle.append(plant(rest, lift=0.02 * breath, widen=0.013 * breath, sway=0.7 * sin(phase)))
     save(kind, "idle", idle, idle_seconds, True, manifest)
 
-    if spec["run"] == "legacy":
-        cycle = legacy_run(kind, rest)
-        run_steps = [(cycle[0], 0), (cycle[1], 0)]
+    if isinstance(spec["run"], dict):
+        frames = load_sheet(kind, "run", 4, 2, rest, area=spec["run"]["area"],
+                            air=spec["run"].get("air", ()))
+        cycle = 0.64
     else:
         frames = load_sheet(kind, "run", 3, 2, rest, width=spec["run"])
-        # Six drawn strides: show each as drawn, with only a one-frame ease between them,
-        # since an optical-flow in-between of swinging legs smears them.
-        run_steps = [(pose, 0.058) for pose in frames]
-    # Two poses need in-betweens to read as running; six drawn strides barely do.
-    blend = 0.58 / len(run_steps) - run_steps[0][1]
+        cycle = 0.58
+    # Each drawn stride is shown as drawn, with only a short ease between them, since an
+    # optical-flow in-between of swinging legs smears them.
+    run_steps = [(pose, 0.05 if len(frames) > 6 else 0.058) for pose in frames]
+    blend = cycle / len(run_steps) - run_steps[0][1]
     segments, seconds = timeline(run_steps, loop=True, blend=blend)
     save(kind, "run", render(segments, seconds, Morph(swap=False), True), seconds, True, manifest)
 

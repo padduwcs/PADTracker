@@ -43,7 +43,7 @@ Các chương trình `scripts/cut-otter.py` và `scripts/cut-icons.py` tái tạ
 
 ## Desktop Pet
 
-Có bốn pet, mỗi pet có bộ động tác hợp với loài:
+Có tám pet, mỗi pet có bộ động tác hợp với loài:
 
 | Pet         | Dáng nghỉ              | Động tác                                                                                                            |
 | ----------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------- |
@@ -58,9 +58,11 @@ Có bốn pet, mỗi pet có bộ động tác hợp với loài:
 
 `src/components/petBehavior.ts` quy định động tác khi bấm pet, khi bắt đầu đếm giờ, khi hoàn thành việc và các động tác pet tự làm lúc rảnh.
 
-Mỗi động tác là một bảng khung hình trong `scripts/art/sheets/`. Một bảng vẽ cùng một nhân vật ở 6 hoặc 8 thời điểm liên tiếp của một chuyển động, trên nền xanh lá thuần. Các bảng được tạo bằng công cụ tạo ảnh của Codex, kèm ảnh dáng nghỉ của pet làm mẫu. Prompt của từng bảng nằm trong `scripts/art/prompts/`. Ảnh mẫu rái cá, lạp xưởng, nhím, mèo tam thể, thỏ tai cụp và gấu trúc đỏ do người dùng cung cấp nằm trong `scripts/art/ref/`. Dáng nghỉ và dáng chạy của Shiba Tròn và Cún Trắng vẫn lấy từ ảnh nguồn cũ trong `scripts/art/`.
+Mỗi động tác là một bảng khung hình trong `scripts/art/sheets/`. Một bảng vẽ cùng một nhân vật ở nhiều thời điểm liên tiếp của một chuyển động, trên nền xanh lá thuần. Các bảng được tạo bằng công cụ tạo ảnh của Codex, kèm ảnh dáng nghỉ của pet làm mẫu. Prompt của từng bảng nằm trong `scripts/art/prompts/`. Ảnh mẫu rái cá, lạp xưởng, nhím, mèo tam thể, thỏ tai cụp và gấu trúc đỏ do người dùng cung cấp nằm trong `scripts/art/ref/`. Dáng nghỉ của Shiba Tròn và Cún Trắng lấy từ ảnh nguồn trong `scripts/art/`.
 
-`scripts/render-pets.py` tách nền xanh, đưa mỗi bảng về cùng cỡ với dáng nghỉ, đặt chân lên sàn và căn bàn chân theo khung trước. Sau đó script giữ từng khung vẽ một lúc rồi đổi sang khung sau chỉ trong khoảng hai khung hình, ở 30 khung hình mỗi giây. Người xem luôn thấy đúng hình đã vẽ, chuyển tư thế dứt khoát như hoạt hình từng khung, không có đoạn hình bị kéo giãn trông như chảy. Dáng chạy là sáu bước vẽ sẵn, được căn theo thân chứ không theo bàn chân, để chân chuyển động đúng như hình vẽ. Riêng Shiba Tròn và Cún Trắng chỉ có hai tư thế chạy nên được hòa liền vào nhau. Tư thế quá cao hoặc quá rộng được vẽ nhỏ lại một chút quanh bàn chân, để không phần nào bị cắt ở mép khung.
+Rái cá, Shiba Tròn, Cún Trắng và động tác vẫy chào của Gấu Trúc Đỏ dùng bảng 12 khung (4 × 3) cho mỗi động tác và bảng 8 khung (4 × 2) cho dáng chạy và vòng lặp nghe nhạc. Khung cạnh nhau chỉ khác nhau một chút, nên chuyển động mượt hơn bảng 6 khung của các pet còn lại. Prompt của các bảng này được sinh bởi `python scripts/art/pet-prompts.py`, kèm quy tắc giải phẫu như chân nào đang nhấc thì không còn đặt dưới sàn.
+
+`scripts/render-pets.py` tách nền xanh, đưa mỗi bảng về cùng cỡ với dáng nghỉ, đặt chân lên sàn và căn bàn chân theo khung trước. Sau đó script giữ từng khung vẽ một lúc rồi đổi sang khung sau chỉ trong khoảng hai khung hình, ở 30 khung hình mỗi giây. Người xem luôn thấy đúng hình đã vẽ, chuyển tư thế dứt khoát như hoạt hình từng khung, không có đoạn hình bị kéo giãn trông như chảy. Với bảng 12 khung, mỗi khung chỉ được giữ khoảng 0,08 giây rồi hòa sang khung sau, khoảng sáu hình vẽ mỗi giây. Dáng chạy là sáu hoặc tám bước vẽ sẵn, được căn theo thân chứ không theo bàn chân, để chân chuyển động đúng như hình vẽ. Dáng chạy tám bước được thu phóng sao cho thân có cùng diện tích với dáng nghỉ, nên pet không co lại hay phình ra khi bắt đầu chạy. Khung nhảy lên giữ độ cao so với mặt sàn của các khung cùng hàng trong bảng. Tư thế quá cao hoặc quá rộng được vẽ nhỏ lại một chút quanh bàn chân, để không phần nào bị cắt ở mép khung.
 
 Để kết xuất lại, cài Pillow, NumPy và `opencv-python-headless` cho Python rồi chạy `python scripts/render-pets.py`, hoặc thêm tên pet để chỉ kết xuất pet đó. Mỗi động tác được lưu thành một ảnh lưới WebP trong `public/art/<pet>/`. `src/components/petClips.json` ghi số khung, thời lượng và số cột của lưới. Ứng dụng chạy hoạt ảnh ngoại tuyến từ các ảnh này.
 

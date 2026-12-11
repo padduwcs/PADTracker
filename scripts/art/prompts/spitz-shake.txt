@@ -1,13 +1,23 @@
 Use your built-in image generation tool to create exactly ONE image, then save it unchanged as spitz-shake.png in the current working directory (PNG). Do not write code to draw or edit it, and do not post-process the generated pixels.
 
-The image is an animation keyframe sheet, 1536x1024, an invisible grid of exactly 3 columns x 2 rows = 6 equal cells, read left to right, top to bottom. Every cell shows the SAME character: the fluffy white clay/felt spitz puppy in the attached reference (cream-white very fluffy fur and mane, pointed ears with pink insides, small black nose, closed smiling crescent eyes, open smiling mouth with a pink tongue, big fluffy curled tail, soft matte felt texture). Keep identical proportions, colors, materials, face, lighting (soft studio light from upper left) and the SAME size in every cell, as if every cell were a frame of one continuous 3D animation filmed by one fixed camera. Camera: front three-quarter view, body facing left-front, exactly like the reference. All paws that touch the ground rest on the same invisible floor line near the bottom of each cell. Every cell keeps the whole character fully inside the cell with clear margin on all sides; nothing crosses into a neighbouring cell.
+The image is an animation keyframe sheet, 1536x1024, an invisible grid of exactly 4 columns x 3 rows = 12 equal cells, read left to right, top to bottom. Every cell shows the SAME character: the fluffy clay/felt white Japanese Spitz puppy in the attached reference (very fluffy cream-white felt fur with a big fluffy ruff around the neck and chest, small pointed upright ears with pink insides, closed smiling crescent eyes, small dark brown nose, open smiling mouth with a little pink tongue, a big fluffy plume tail curled up beside its body on the viewer's right, short fluffy legs, soft matte felt texture). Keep identical proportions, colors, materials, face, lighting (soft studio light from upper left) and the SAME size in every cell, as if every cell were a frame of one continuous 3D animation filmed by one fixed camera. Camera: front view, the body turned very slightly toward the viewer's left, exactly like the reference. All paws that touch the ground rest on the same invisible floor line near the bottom of each cell. Every cell keeps the whole character fully inside the cell with clear margin on all sides; nothing crosses into a neighbouring cell.
 
-Frames (consecutive moments, small evenly spaced changes between neighbours):
-1. standing on all four paws, front three-quarter view
-2. shaking: head and fluffy fur swinging to the viewer's left, fur puffed out, ears flapping
-3. shaking: swinging to the viewer's right, fur puffed out wide
-4. shaking: swinging left again, fur even fluffier
-5. fur settling, extra fluffy and messy, happy
-6. sitting upright exactly like the reference pose
+Animation rules: neighbouring cells are real in-between frames, so each differs from the one before only slightly. Whatever a frame does not mention stays exactly where it was in the cell before: same head position and angle, same body, same tail, same planted paws. The character stays in the same spot of its cell unless the frame says it moves.
 
-Background: perfectly flat uniform pure chroma-key green (#00FF00) across the whole image; no gradient, no floor, no cast or contact shadow, no grid lines, no borders, no numbers, no text, no motion lines, no extra props unless described.
+Anatomy, checked in every cell: exactly four legs, one plume tail, two ears and one face. A lifted paw is no longer on the floor. No extra, missing, merged or duplicated limbs, ears, tails or faces. The paws stay planted on the floor during the shake; the fur moves, not the feet.
+
+Frames (consecutive moments about 1/10 of a second apart):
+1. sitting upright exactly like the reference pose
+2. standing up on all four legs, bracing
+3. head and shoulders twisting to the viewer's left, fur swinging the other way
+4. body twisting to the viewer's right, fluffy fur flying outward
+5. twisting to the viewer's left again, fur flaring
+6. twisting to the viewer's right again, fur flaring
+7. twisting to the viewer's left, a smaller shake
+8. facing front, fur puffed up extra fluffy all over
+9. fur settling down, still standing
+10. sitting down, fur almost settled
+11. sitting, happy open-mouth smile, tongue out
+12. sitting upright like frame 1
+
+Background: perfectly flat uniform pure chroma-key green (#00FF00) across the whole image; no gradient, no floor, no cast or contact shadow, no grid lines, no borders, no numbers, no text, no motion lines, no extra props.

@@ -1,0 +1,19 @@
+Use your built-in image generation tool to create exactly ONE image, then save it unchanged as shiba-run.png in the current working directory (PNG). Do not write code to draw or edit it, and do not post-process the generated pixels.
+
+The image is an animation keyframe sheet, 1536x1024, an invisible grid of exactly 4 columns x 2 rows = 8 equal cells, read left to right, top to bottom. Every cell shows the SAME character: the round chubby clay/felt Shiba Inu in the attached reference (very round soft orange body lying flat like a bread loaf, tiny short orange legs, cream muzzle, cheeks and chest, two small white eyebrow dots, small triangular ears with cream insides, a curled ball-shaped tail on its back, closed smiling crescent eyes, soft matte felt texture). Keep identical proportions, colors, materials, face, lighting (soft studio light from upper left) and the SAME size in every cell, as if every cell were a frame of one continuous 3D animation filmed by one fixed camera. Camera: three-quarter view with the head on the LEFT facing left-front, exactly like the reference. All paws that touch the ground rest on the same invisible floor line near the bottom of each cell. Every cell keeps the whole character fully inside the cell with clear margin on all sides; nothing crosses into a neighbouring cell.
+
+Animation rules: neighbouring cells are real in-between frames, so each differs from the one before only slightly. Whatever a frame does not mention stays exactly where it was in the cell before: same head position and angle, same body, same tail, same planted paws. The character stays in the same spot of its cell unless the frame says it moves.
+
+Anatomy, checked in every cell: exactly four short legs, one curled tail, two ears and one face. A lifted paw is no longer on the floor. No extra, missing, merged or duplicated limbs, ears, tails or faces. A seamless loop of one bouncy hop: frame 8 leads straight back into frame 1. The legs are tiny but clearly visible and in a different position in every frame. In frames 3, 4 and 5 there is a clear gap between the belly and the floor line.
+
+Frames (consecutive moments of one looping motion, evenly spaced):
+1. hopping run toward the viewer's left: body squashed low and wide on the floor line, all four tiny legs splayed out sideways, ears flattened back
+2. springing up: body stretched a little taller and narrower, tiny legs pushing down, belly just lifting off the floor
+3. in the air: clear gap of green between the belly and the floor line, tiny front legs stretched forward, tiny hind legs stretched back, ears up, cheeks bouncing
+4. top of the hop: highest above the floor line, all four tiny legs tucked under the round belly, curled tail bouncing up
+5. falling: still in the air, tiny front legs reaching down toward the floor line
+6. landing: tiny front paws touching the floor line first, hind legs still in the air
+7. squash on landing: body squashed low and extra wide, cheeks puffed, all four paws on the floor line
+8. recovering from the squash, gathering to spring again into frame 1
+
+Background: perfectly flat uniform pure chroma-key green (#00FF00) across the whole image; no gradient, no floor, no cast or contact shadow, no grid lines, no borders, no numbers, no text, no motion lines, no extra props.

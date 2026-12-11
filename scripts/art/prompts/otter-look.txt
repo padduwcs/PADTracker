@@ -1,13 +1,23 @@
 Use your built-in image generation tool to create exactly ONE image, then save it unchanged as otter-look.png in the current working directory (PNG). Do not write code to draw or edit it, and do not post-process the generated pixels.
 
-The image is an animation keyframe sheet, 1536x1024, an invisible grid of exactly 3 columns x 2 rows = 6 equal cells, read left to right, top to bottom. Every cell shows the SAME character: the cute clay/felt river otter in the attached reference (warm cinnamon-brown soft felt fur, cream face, muzzle and chest, small rounded ears, dark brown nose, closed smiling crescent eyes, tiny freckle dots and thin dark whiskers, chunky muted teal-blue over-ear headphones always worn on its head, short front paws, long thick tapered tail). Keep identical proportions, colors, materials, face, lighting (soft studio light from upper left) and the SAME size in every cell, as if every cell were a frame of one continuous 3D animation filmed by one fixed camera. Camera: three-quarter view with the head on the LEFT facing left-front, exactly like the reference. All paws that touch the ground rest on the same invisible floor line near the bottom of each cell. Every cell keeps the whole character fully inside the cell with clear margin on all sides; nothing crosses into a neighbouring cell.
+The image is an animation keyframe sheet, 1536x1024, an invisible grid of exactly 4 columns x 3 rows = 12 equal cells, read left to right, top to bottom. Every cell shows the SAME character: the cute clay/felt river otter in the attached reference (warm cinnamon-brown soft felt fur, cream face, muzzle and chest, small rounded ears, dark brown nose, closed smiling crescent eyes, tiny freckle dots and thin dark whiskers, chunky muted teal-blue over-ear headphones always worn on its head, short front paws, long thick tapered tail). Keep identical proportions, colors, materials, face, lighting (soft studio light from upper left) and the SAME size in every cell, as if every cell were a frame of one continuous 3D animation filmed by one fixed camera. Camera: three-quarter view with the head on the LEFT facing left-front, exactly like the reference. All paws that touch the ground rest on the same invisible floor line near the bottom of each cell. Every cell keeps the whole character fully inside the cell with clear margin on all sides; nothing crosses into a neighbouring cell.
 
-Frames (consecutive moments, small evenly spaced changes between neighbours):
+Animation rules: neighbouring cells are real in-between frames, so each differs from the one before only slightly. Whatever a frame does not mention stays exactly where it was in the cell before: same head position and angle, same body, same tail, same planted paws. The character stays in the same spot of its cell unless the frame says it moves.
+
+Anatomy, checked in every cell: exactly four short legs, one long tail, two ears, one face and one pair of headphones. A lifted paw is no longer on the floor. No extra, missing, merged or duplicated limbs, ears, tails or faces. Standing tall, it is drawn at the same scale and still fits inside its cell.
+
+Frames (consecutive moments about 1/10 of a second apart):
 1. lying on its belly exactly like the reference pose
-2. rising up onto its hind legs
-3. standing tall and upright like a periscope, front paws tucked against its chest, looking to the left
-4. standing tall, looking to the right
-5. lowering back down
-6. lying on its belly like frame 1
+2. head lifting, ears alert
+3. chest rising onto its front paws
+4. sitting up tall on its hind legs, front paws tucked against its chest
+5. standing tall, head turned toward the viewer's left, curious
+6. standing tall, head turned to the viewer's left, sniffing the air
+7. standing tall, head turning back to the middle
+8. standing tall, head turned toward the viewer's right, curious
+9. standing tall, head turning back to the middle
+10. lowering back onto its front paws
+11. chest lowering
+12. lying on its belly like frame 1
 
-Background: perfectly flat uniform pure chroma-key green (#00FF00) across the whole image; no gradient, no floor, no cast or contact shadow, no grid lines, no borders, no numbers, no text, no motion lines, no extra props unless described.
+Background: perfectly flat uniform pure chroma-key green (#00FF00) across the whole image; no gradient, no floor, no cast or contact shadow, no grid lines, no borders, no numbers, no text, no motion lines, no extra props.
