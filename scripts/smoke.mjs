@@ -821,7 +821,16 @@ try {
   await pet.mouse.down();
   await pet.mouse.move(grabX + 25, grabY);
   await expect(desktopArt).toHaveAttribute('data-facing', 'right');
-  await expect(sprite).toHaveCSS('background-image', /spitz\/run\.webp/);
+  // Keep dragging, as a person does: the pet stops running soon after the pointer rests,
+  // which on a slow machine can come before its run cycle has been decoded.
+  let dragX = grabX + 25;
+  await expect
+    .poll(async () => {
+      dragX += 1;
+      await pet.mouse.move(dragX, grabY);
+      return sprite.evaluate((node) => getComputedStyle(node).backgroundImage);
+    })
+    .toMatch(/spitz\/run\.webp/);
   await pet.mouse.move(grabX - 20, grabY);
   await expect(desktopArt).toHaveAttribute('data-facing', 'left');
   await pet.mouse.up();
