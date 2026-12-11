@@ -1,5 +1,13 @@
 # Lịch sử thay đổi
 
+## 1.8.1
+
+- Rái cá, Shiba Tròn và Cún Trắng được vẽ lại toàn bộ động tác với số khung hình gấp đôi, nên cử động mượt và tự nhiên hơn.
+- Shiba Tròn chạy bằng những cú nảy tưng tưng, Cún Trắng phi tám bước, còn rái cá không còn co lại khi bắt đầu chạy.
+- Cún Trắng xoay một vòng trọn vẹn và rũ bộ lông bông xù trông thật hơn.
+- Gấu Trúc Đỏ không còn mọc thêm một chân khi vẫy chào.
+- Pet không còn hiện viền xanh quanh mình sau khi thu gọn bảng điều khiển.
+
 ## 1.8.0
 
 - PADTracker chạy trên macOS, với một tệp `.dmg` universal cho cả Mac chip Apple và Mac Intel.
