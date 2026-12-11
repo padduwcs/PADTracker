@@ -17,6 +17,7 @@ import type { Command, PetAlarmSide, PetWindowMode } from '../shared/model';
 
 const testing = !!process.env.PAD_TEST_DATA;
 const linux = process.platform === 'linux';
+const mac = process.platform === 'darwin';
 /** The display backend given on the command line; Chromium fills in its own choice later. */
 const ozoneArgument = process.argv.find((arg) => arg.startsWith('--ozone-platform='));
 if (testing) app.setPath('userData', process.env.PAD_TEST_DATA!);
@@ -45,6 +46,7 @@ else {
   let flyoutHiddenAt = 0;
   let tray: Tray | null = null;
   let trayStatus = '';
+  let trayMenu: Menu | null = null;
   let store: TrackerStore;
   let quitting = false;
   let timer: ReturnType<typeof setInterval> | undefined;
@@ -58,11 +60,13 @@ else {
     const source = icon();
     // Linux panels scale the icon to their own size: give them one sharp image.
     if (linux) return source.resize({ width: 64, quality: 'best' });
+    // The macOS menu bar fits an 18 pt icon, on Retina displays at twice the pixels.
+    const size = mac ? 18 : 16;
     const image = nativeImage.createEmpty();
-    for (const scaleFactor of [1, 1.25, 1.5, 2])
+    for (const scaleFactor of mac ? [1, 2] : [1, 1.25, 1.5, 2])
       image.addRepresentation({
         scaleFactor,
-        buffer: source.resize({ width: Math.round(16 * scaleFactor), quality: 'best' }).toPNG(),
+        buffer: source.resize({ width: Math.round(size * scaleFactor), quality: 'best' }).toPNG(),
       });
     return image;
   };
@@ -103,7 +107,10 @@ else {
       height: 660,
       minWidth: 1000,
       minHeight: 620,
-      frame: false,
+      // macOS keeps its own close, minimize and zoom buttons over the sidebar instead of ours.
+      ...(mac
+        ? { titleBarStyle: 'hidden' as const, trafficLightPosition: { x: 16, y: 14 } }
+        : { frame: false }),
       show: false,
       backgroundColor: '#f6f2ec',
       title: 'PADTracker — Personal Activity & Duration Tracker',
@@ -139,6 +146,11 @@ else {
    * without focus. Window managers keep toolbar windows out of both, and they still take focus.
    */
   const linuxPanel = linux ? { type: 'toolbar' } : {};
+  /**
+   * On macOS a panel floats over full-screen apps, appears on every Space and takes clicks
+   * without bringing PADTracker and its main window to the front.
+   */
+  const floatingPanel = linux ? linuxPanel : mac ? { type: 'panel' } : {};
   function petSize(mode = petMode) {
     const scale = store.settings().petScale;
     return {
@@ -200,13 +212,14 @@ else {
    * Windows lets any other always-on-top window (the taskbar, Start, another app) cover the
    * pet, and does not raise it again. Reapply the highest level and move the pet back above
    * them without taking focus. The tray flyout is left on top while it is open.
-   * Linux window managers keep an always-on-top window above on their own: only restore the flag.
+   * Linux window managers and macOS keep an always-on-top window above on their own: only
+   * restore the flag.
    */
   function keepPetOnTop() {
     if (!pet || pet.isDestroyed() || !pet.isVisible()) return;
     if (!store.settings().alwaysOnTop) return;
     if (flyout?.isVisible()) return;
-    if (linux) {
+    if (linux || mac) {
       if (!pet.isAlwaysOnTop()) pet.setAlwaysOnTop(true);
       return;
     }
@@ -230,7 +243,7 @@ else {
       hasShadow: false,
       alwaysOnTop: store.settings().alwaysOnTop,
       webPreferences,
-      ...linuxPanel,
+      ...floatingPanel,
     });
     petPosition();
     pet.once('ready-to-show', () => {
@@ -276,7 +289,7 @@ else {
       hasShadow: false,
       alwaysOnTop: true,
       webPreferences,
-      ...linuxPanel,
+      ...floatingPanel,
     });
     flyout.on('blur', () => hideFlyout());
     flyout.on('close', (e) => {
@@ -351,6 +364,10 @@ else {
         if (!autostartFailed) dialog.showErrorBox('Không thể đặt tự khởi động', String(error));
         autostartFailed = true;
       }
+    } else if (mac) {
+      // A login item points at the app bundle: an unpacked build would register bare Electron.
+      if (app.isPackaged && app.getLoginItemSettings().openAtLogin !== s.autoStart)
+        app.setLoginItemSettings({ openAtLogin: s.autoStart });
     } else
       app.setLoginItemSettings({
         openAtLogin: s.autoStart,
@@ -372,12 +389,17 @@ else {
     if (s.alwaysOnTop) keepPetOnTop();
     else pet?.setAlwaysOnTop(false);
   }
+  /** On macOS a menu set on the icon opens on every click: keep the left click for the panel. */
+  function setTrayMenu(menu: Menu) {
+    trayMenu = menu;
+    if (!mac) tray?.setContextMenu(menu);
+  }
   function refreshTray(state: ReturnType<TrackerStore['snapshot']>) {
     const { active, alarm, settings } = state;
     const status = JSON.stringify([!!active, alarm?.taskId, settings.petVisible]);
     if (!tray || trayStatus === status) return;
     trayStatus = status;
-    tray.setContextMenu(
+    setTrayMenu(
       Menu.buildFromTemplate([
         // Most Linux panels open this menu on a left click too, so offer the quick panel here.
         ...(linux ? [{ label: 'Bảng nhanh', click: showFlyout }] : []),
@@ -422,6 +444,45 @@ else {
         },
       ]),
     );
+  }
+  /** The macOS menu bar: Vietnamese labels, and the shortcuts text fields need, such as ⌘C. */
+  function macMenu() {
+    return Menu.buildFromTemplate([
+      {
+        label: app.name,
+        submenu: [
+          { role: 'about', label: 'Giới thiệu PADTracker' },
+          { type: 'separator' },
+          { role: 'hide', label: 'Ẩn PADTracker' },
+          { role: 'hideOthers', label: 'Ẩn các ứng dụng khác' },
+          { role: 'unhide', label: 'Hiện tất cả' },
+          { type: 'separator' },
+          { role: 'quit', label: 'Thoát PADTracker' },
+        ],
+      },
+      {
+        label: 'Sửa',
+        submenu: [
+          { role: 'undo', label: 'Hoàn tác' },
+          { role: 'redo', label: 'Làm lại' },
+          { type: 'separator' },
+          { role: 'cut', label: 'Cắt' },
+          { role: 'copy', label: 'Sao chép' },
+          { role: 'paste', label: 'Dán' },
+          { role: 'selectAll', label: 'Chọn tất cả' },
+        ],
+      },
+      {
+        label: 'Cửa sổ',
+        submenu: [
+          { role: 'minimize', label: 'Thu nhỏ' },
+          { role: 'zoom', label: 'Phóng to' },
+          { role: 'close', label: 'Đóng cửa sổ' },
+          { type: 'separator' },
+          { label: 'Mở PADTracker', accelerator: 'CommandOrControl+0', click: showMain },
+        ],
+      },
+    ]);
   }
   app.on('second-instance', () => {
     if (ready) showMain();
@@ -638,19 +699,28 @@ else {
         );
         return result.filePath;
       });
+      if (mac) {
+        Menu.setApplicationMenu(macMenu());
+        // A packaged app takes its Dock icon from the bundle; Electron's own would show in dev.
+        if (!app.isPackaged) app.dock?.setIcon(icon());
+      }
       createMain();
       tray = new Tray(trayIcon());
       tray.setToolTip('PADTracker');
       tray.on('click', toggleFlyout);
-      tray.on('double-click', () => {
-        hideFlyout();
-        showMain();
-      });
+      if (mac) tray.on('right-click', () => trayMenu && tray?.popUpContextMenu(trayMenu));
+      else
+        tray.on('double-click', () => {
+          hideFlyout();
+          showMain();
+        });
       createFlyout();
       applySettings();
       petTopmost = setInterval(keepPetOnTop, PET_TOPMOST_INTERVAL);
       refreshTray(store.snapshot());
-      if (process.argv.includes('--background')) {
+      // macOS starts a login item without arguments, but says it opened it at login.
+      const openedAtLogin = mac && app.getLoginItemSettings().wasOpenedAtLogin;
+      if (process.argv.includes('--background') || openedAtLogin) {
         main?.removeAllListeners('ready-to-show');
       }
       timer = setInterval(() => {
